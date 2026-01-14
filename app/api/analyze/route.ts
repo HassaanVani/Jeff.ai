@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { analyzeDocuments, processFiles, AnalysisResult } from "@/lib/gemini/client";
+
+export const maxDuration = 60; // Allow up to 60 seconds for analysis
+
+interface FileData {
+    base64: string;
+    mimeType: string;
+    name: string;
+}
+
+export async function POST(request: NextRequest) {
+    try {
+        const body = await request.json();
+        const { files, textContext } = body as {
+            files: FileData[];
+            textContext?: string;
+        };
+
+        if (!files || files.length === 0) {
+            return NextResponse.json(
+                { error: "No files provided" },
+                { status: 400 }
+            );
+        }
+
+        // Check for API key
+        if (!process.env.GEMINI_API_KEY) {
+            return NextResponse.json(
+                { error: "Gemini API key not configured" },
+                { status: 500 }
+            );
+        }
+
+        // Convert files to Gemini format
+        const fileParts = processFiles(
+            files.map((f) => ({
+                base64: f.base64,
+                mimeType: f.mimeType,
+            }))
+        );
+
+        // Run analysis
+        const analysis: AnalysisResult = await analyzeDocuments(fileParts, textContext);
+
+        return NextResponse.json({
+            success: true,
+            analysis,
+            filesProcessed: files.length,
+        });
+    } catch (error) {
+        console.error("Analysis API error:", error);
+        return NextResponse.json(
+            {
+                error: error instanceof Error ? error.message : "Analysis failed",
+            },
+            { status: 500 }
+        );
+    }
+}
