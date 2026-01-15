@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Practice exam data (local only)
+/data/
+
+# JERK Monte Carlo analyzer (separate project)
+# Not part of main JEFF repo
