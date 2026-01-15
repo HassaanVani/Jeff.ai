@@ -6,17 +6,17 @@
 }
 
 .title {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
     margin-bottom: var(--space-5);
 }
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: var(--space-3);
     margin-bottom: var(--space-5);
 }
@@ -24,8 +24,8 @@
 .card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4);
+    gap: var(--space-1);
+    padding: var(--space-3);
     background: var(--bg-tertiary);
     border-radius: var(--radius-md);
 }
@@ -34,20 +34,19 @@
     font-size: 0.6875rem;
     font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     color: var(--text-muted);
 }
 
 .cardValue {
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .difficulty {
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    text-transform: capitalize;
 }
 
 .difficulty.introductory {
@@ -73,10 +72,12 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: var(--space-4);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-3);
 }
 
 /* Question Types */
@@ -88,32 +89,32 @@
 
 .questionType {
     display: grid;
-    grid-template-columns: 120px 1fr 40px;
+    grid-template-columns: 100px 1fr 36px;
     gap: var(--space-3);
     align-items: center;
 }
 
 .typeName {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     color: var(--text-primary);
     text-transform: capitalize;
 }
 
 .typeBar {
-    height: 6px;
+    height: 4px;
     background: var(--bg-tertiary);
-    border-radius: var(--radius-full);
+    border-radius: 2px;
     overflow: hidden;
 }
 
 .typeFill {
     height: 100%;
     background: var(--accent-primary);
-    border-radius: var(--radius-full);
+    border-radius: 2px;
 }
 
 .typePercent {
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     font-family: var(--font-mono);
     color: var(--text-muted);
     text-align: right;
@@ -132,16 +133,25 @@
 .tendenciesList li {
     position: relative;
     padding-left: var(--space-5);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     color: var(--text-secondary);
     line-height: 1.5;
 }
 
 .trapsList li::before {
-    content: "⚠";
+    content: "!";
     position: absolute;
     left: 0;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.625rem;
+    font-weight: 700;
+    background: rgba(245, 158, 11, 0.2);
     color: var(--warning);
+    border-radius: 2px;
 }
 
 .tendenciesList li::before {

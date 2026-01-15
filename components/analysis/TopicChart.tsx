@@ -8,16 +8,14 @@ interface TopicChartProps {
 }
 
 const COLORS = [
-    "#6366f1", // Indigo
-    "#8b5cf6", // Violet
-    "#a855f7", // Purple
-    "#d946ef", // Fuchsia
-    "#ec4899", // Pink
-    "#f43f5e", // Rose
-    "#f97316", // Orange
-    "#eab308", // Yellow
-    "#22c55e", // Green
-    "#14b8a6", // Teal
+    "#f97316", // Orange 500
+    "#fb923c", // Orange 400
+    "#fdba74", // Orange 300
+    "#ea580c", // Orange 600
+    "#c2410c", // Orange 700
+    "#fed7aa", // Orange 200
+    "#ffedd5", // Orange 100
+    "#9a3412", // Orange 800
 ];
 
 export default function TopicChart({ topics }: TopicChartProps) {
