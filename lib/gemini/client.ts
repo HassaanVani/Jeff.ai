@@ -1,12 +1,6 @@
 import { GoogleGenerativeAI, GenerativeModel, Part } from "@google/generative-ai";
 
-// Initialize Gemini client
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-
-export interface GeminiResponse {
-    text: string;
-    error?: string;
-}
 
 export interface AnalysisResult {
     topics: TopicDistribution[];
@@ -38,6 +32,7 @@ export interface GeneratedExam {
     instructions: string;
     totalPoints: number;
     timeLimit: string;
+    formatNotes?: string;
     questions: ExamQuestion[];
 }
 
@@ -52,9 +47,6 @@ export interface ExamQuestion {
     relatedTopics: string[];
 }
 
-/**
- * Get the Gemini 2.5 Pro model for high-reasoning tasks
- */
 export function getModel(): GenerativeModel {
     return genAI.getGenerativeModel({
         model: "gemini-2.5-flash",
@@ -66,9 +58,6 @@ export function getModel(): GenerativeModel {
     });
 }
 
-/**
- * Convert file to base64 for Gemini multimodal input
- */
 export function fileToGenerativePart(base64Data: string, mimeType: string): Part {
     return {
         inlineData: {
@@ -78,49 +67,31 @@ export function fileToGenerativePart(base64Data: string, mimeType: string): Part
     };
 }
 
-/**
- * Process multiple files into Gemini-compatible parts
- */
 export function processFiles(files: { base64: string; mimeType: string }[]): Part[] {
     return files.map(file => fileToGenerativePart(file.base64, file.mimeType));
 }
 
-/**
- * Analyze uploaded materials to extract pedagogical patterns
- */
 export async function analyzeDocuments(
     fileParts: Part[],
     textContent?: string
 ): Promise<AnalysisResult> {
     const model = getModel();
 
-    const analysisPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework), a world-class educational analyst.
+    const analysisPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework), an educational analyst.
 
-Analyze the following course materials (notes, past exams, study guides) and extract:
+Analyze the following course materials and extract:
 
-1. **Topic Distribution**: Identify all topics covered and estimate what percentage of questions focus on each topic.
+1. Topic Distribution: Topics covered and percentage estimates
+2. Style Patterns: Question types, wordiness, math level, traps
+3. Instructor Tendencies: What the instructor values
+4. Difficulty Level: introductory/intermediate/advanced
+5. Recommendations: What to focus on
 
-2. **Style Patterns**: Detect the instructor's question style:
-   - Question types (multiple choice, short answer, free response, calculations)
-   - Are questions wordy or concise?
-   - Is the math calculus-heavy or algebra-focused?
-   - Any specific significant figure requirements?
-   - Common "traps" or trick questions
-   - Average question length
+${textContent ? `Context: ${textContent}` : ""}
 
-3. **Instructor Tendencies**: What patterns suggest what the instructor values?
-
-4. **Difficulty Level**: Overall difficulty (introductory, intermediate, advanced)
-
-5. **Recommendations**: What should students focus on most?
-
-${textContent ? `Additional context: ${textContent}` : ""}
-
-Respond ONLY with valid JSON matching this structure:
+Respond ONLY with valid JSON:
 {
-  "topics": [
-    { "topic": "Topic Name", "percentage": 30, "subtopics": ["subtopic1", "subtopic2"] }
-  ],
+  "topics": [{ "topic": "Name", "percentage": 30, "subtopics": ["sub1"] }],
   "stylePatterns": {
     "questionTypes": [{ "type": "multiple-choice", "frequency": 40 }],
     "isWordyQuestions": true,
@@ -129,32 +100,20 @@ Respond ONLY with valid JSON matching this structure:
     "hasMultipleChoice": true,
     "hasFreeResponse": true,
     "averageQuestionLength": "medium",
-    "commonTraps": ["Unit conversion errors", "Sign mistakes"]
+    "commonTraps": ["Unit errors"]
   },
-  "instructorTendencies": ["Values conceptual understanding", "Tests edge cases"],
+  "instructorTendencies": ["Values concepts"],
   "difficultyLevel": "intermediate",
-  "recommendations": ["Focus on problem-solving strategies", "Review unit conversions"]
+  "recommendations": ["Focus on X"]
 }`;
 
-    try {
-        const result = await model.generateContent([analysisPrompt, ...fileParts]);
-        const response = result.response;
-        const text = response.text();
-
-        // Extract JSON from response (handles markdown code blocks)
-        const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-        const jsonStr = jsonMatch[1]?.trim() || text.trim();
-
-        return JSON.parse(jsonStr) as AnalysisResult;
-    } catch (error) {
-        console.error("Analysis error:", error);
-        throw new Error(`Failed to analyze documents: ${error instanceof Error ? error.message : "Unknown error"}`);
-    }
+    const result = await model.generateContent([analysisPrompt, ...fileParts]);
+    const text = result.response.text();
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
+    const jsonStr = jsonMatch[1]?.trim() || text.trim();
+    return JSON.parse(jsonStr) as AnalysisResult;
 }
 
-/**
- * Generate a synthetic exam based on analysis
- */
 export async function generateExam(
     fileParts: Part[],
     analysis: AnalysisResult,
@@ -165,73 +124,39 @@ export async function generateExam(
     }
 ): Promise<GeneratedExam> {
     const model = getModel();
-
     const numQuestions = options?.numQuestions || 10;
     const examTitle = options?.examTitle || "Practice Exam";
     const timeLimit = options?.timeLimit || "60 minutes";
 
-    const generationPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework). Based on the analysis of course materials, generate a NEW practice exam.
+    const prompt = `Generate a ${numQuestions}-question practice exam.
 
-**CRITICAL: FORMAT MATCHING**
-Look at the uploaded materials carefully. If ANY practice tests, past exams, or quizzes are included:
-- You MUST replicate their EXACT formatting structure
-- Match the header style, question numbering format, point notation
-- Copy the exact spacing and layout conventions
-- If they use "Question 1.", you use "Question 1." 
-- If they use "1)" you use "1)"
-- If points are shown as "[10 pts]" vs "(10 points)" - match it exactly
-- Match multiple choice format (A. vs a) vs A) etc.)
+CRITICAL: If any practice tests are in the materials, match their EXACT format (numbering, point notation, MCQ style).
 
-**Analysis Results:**
-${JSON.stringify(analysis, null, 2)}
+Analysis: ${JSON.stringify(analysis)}
 
-**Requirements:**
-1. Generate exactly ${numQuestions} questions
-2. Match the topic distribution from the analysis
-3. Replicate the instructor's question style EXACTLY - if you see a past exam, yours must look identical
-4. Include the same types of "traps" identified
-5. Match the difficulty level: ${analysis.difficultyLevel}
-6. MOST IMPORTANT: The generated exam should be INDISTINGUISHABLE in format from any practice tests in the inputs
-
-**For EACH question, you MUST provide:**
-- A "rationalization" explaining WHY this topic/format was predicted based on the source materials
-- A complete step-by-step solution using methods from the student's notes
-
-**Output Format (JSON only):**
+Respond ONLY with valid JSON:
 {
   "title": "${examTitle}",
-  "instructions": "General instructions for the exam...",
+  "instructions": "Instructions here",
   "totalPoints": 100,
   "timeLimit": "${timeLimit}",
-  "formatNotes": "Description of the format style being matched (e.g., 'Matching Dr. Smith Chemistry 101 Exam 2 format')",
   "questions": [
     {
       "number": 1,
       "points": 10,
       "type": "multiple-choice",
-      "question": "The full question text...",
-      "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
-      "solution": "Step-by-step solution...",
-      "rationalization": "This topic appeared in 3 of 5 past exams...",
-      "relatedTopics": ["Topic 1", "Topic 2"]
+      "question": "Question text",
+      "options": ["A) Opt1", "B) Opt2", "C) Opt3", "D) Opt4"],
+      "solution": "A) because...",
+      "rationalization": "Topic appeared often",
+      "relatedTopics": ["Topic1"]
     }
   ]
-}
+}`;
 
-Generate an ISOMORPHIC exam - it should feel like the SAME test style but with different numbers and scenarios.`;
-
-    try {
-        const result = await model.generateContent([generationPrompt, ...fileParts]);
-        const response = result.response;
-        const text = response.text();
-
-        // Extract JSON from response
-        const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-        const jsonStr = jsonMatch[1]?.trim() || text.trim();
-
-        return JSON.parse(jsonStr) as GeneratedExam;
-    } catch (error) {
-        console.error("Generation error:", error);
-        throw new Error(`Failed to generate exam: ${error instanceof Error ? error.message : "Unknown error"}`);
-    }
+    const result = await model.generateContent([prompt, ...fileParts]);
+    const text = result.response.text();
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
+    const jsonStr = jsonMatch[1]?.trim() || text.trim();
+    return JSON.parse(jsonStr) as GeneratedExam;
 }
