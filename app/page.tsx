@@ -139,66 +139,43 @@ export default function Home() {
   };
 
   return (
-    <div className={styles.container}>
-      {/* Sidebar */}
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarTop}>
-          <div className={styles.brand}>
-            <Image
-              src="/JEFF_transparent-removebg-preview.png"
-              alt="JEFF"
-              width={40}
-              height={40}
-            />
-          </div>
-          <nav className={styles.nav}>
-            <button
-              className={`${styles.navItem} ${state === "ready" ? styles.active : ""}`}
-              onClick={handleReset}
-            >
-              <span className={styles.navIcon}>📁</span>
-              <span>Upload</span>
-            </button>
-            {analysis && (
-              <button
-                className={`${styles.navItem} ${state === "analysis" ? styles.active : ""}`}
-                onClick={() => setState("analysis")}
-              >
-                <span className={styles.navIcon}>📊</span>
-                <span>Analysis</span>
-              </button>
-            )}
-            {exam && (
-              <button
-                className={`${styles.navItem} ${state === "exam" ? styles.active : ""}`}
-                onClick={() => setState("exam")}
-              >
-                <span className={styles.navIcon}>📝</span>
-                <span>Exam</span>
-              </button>
-            )}
-          </nav>
-        </div>
-        <div className={styles.sidebarBottom}>
-          <div className={styles.fileCounter}>
-            {files.length > 0 && `${files.length} files`}
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className={styles.main}>
-        {/* Error Toast */}
-        {error && (
-          <div className={styles.toast}>
-            <span>{error}</span>
-            <button onClick={() => setError(null)}>×</button>
-          </div>
+    <div className={styles.app}>
+      {/* Header */}
+      <header className={styles.header}>
+        <button className={styles.brand} onClick={handleReset}>
+          <Image
+            src="/JEFF_transparent-removebg-preview.png"
+            alt="JEFF"
+            width={28}
+            height={28}
+          />
+          <span>JEFF</span>
+        </button>
+        {state !== "ready" && (
+          <button onClick={handleReset} className={styles.newBtn}>
+            New
+          </button>
         )}
+      </header>
 
-        {/* Upload State */}
+      {/* Error */}
+      {error && (
+        <div className={styles.errorBar}>
+          <span>{error}</span>
+          <button onClick={() => setError(null)}>Dismiss</button>
+        </div>
+      )}
+
+      {/* Main */}
+      <main className={styles.main}>
+        {/* Upload */}
         {state === "ready" && (
-          <div className={styles.uploadView}>
+          <section className={styles.uploadSection}>
+            <h1 className={styles.title}>Drop your study materials</h1>
+            <p className={styles.subtitle}>
+              Past exams, notes, textbook pages — we analyze everything to predict your next test.
+            </p>
+
             <div
               className={`${styles.dropzone} ${isDragActive ? styles.active : ""}`}
               onDrop={handleDrop}
@@ -213,107 +190,104 @@ export default function Home() {
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
                 onChange={handleFileInput}
               />
-              <label htmlFor="file-input" className={styles.dropContent}>
-                <div className={styles.dropIcon}>
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
-                </div>
-                <div className={styles.dropText}>
-                  <strong>Drop files here</strong>
-                  <span>or click to browse</span>
-                </div>
+              <label htmlFor="file-input" className={styles.dropLabel}>
+                <svg className={styles.uploadIcon} width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span className={styles.dropPrimary}>Click to upload or drag files</span>
+                <span className={styles.dropSecondary}>PDF and images, up to 30 files</span>
               </label>
             </div>
 
             {files.length > 0 && (
               <>
-                <div className={styles.fileList}>
+                <div className={styles.fileChips}>
                   {files.map((f) => (
-                    <div key={f.id} className={styles.fileItem}>
+                    <div key={f.id} className={styles.chip}>
                       {f.preview ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={f.preview} alt="" className={styles.fileThumb} />
+                        <img src={f.preview} alt="" className={styles.chipImg} />
                       ) : (
-                        <div className={styles.filePdf}>PDF</div>
+                        <span className={styles.chipPdf}>PDF</span>
                       )}
-                      <span className={styles.fileName}>
-                        {f.file.name.length > 20
-                          ? f.file.name.slice(0, 17) + "..."
-                          : f.file.name}
+                      <span className={styles.chipName}>
+                        {f.file.name.length > 16 ? f.file.name.slice(0, 13) + "..." : f.file.name}
                       </span>
-                      <button onClick={() => removeFile(f.id)} className={styles.fileRemove}>
-                        ×
+                      <button onClick={() => removeFile(f.id)} className={styles.chipRemove}>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
                       </button>
                     </div>
                   ))}
                 </div>
 
                 <button onClick={handleAnalyze} className={styles.primaryBtn}>
-                  Analyze Materials
+                  Analyze {files.length} file{files.length !== 1 ? "s" : ""}
                 </button>
               </>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Loading States */}
+        {/* Loading */}
         {(state === "analyzing" || state === "generating") && (
-          <div className={styles.loadingView}>
-            <div className={styles.loader} />
-            <p>{state === "analyzing" ? "Analyzing your materials..." : `Generating ${numQuestions} questions...`}</p>
-          </div>
+          <section className={styles.loadingSection}>
+            <div className={styles.spinner} />
+            <p>{state === "analyzing" ? "Analyzing materials..." : `Generating ${numQuestions} questions...`}</p>
+          </section>
         )}
 
-        {/* Analysis State */}
+        {/* Analysis */}
         {state === "analysis" && analysis && (
-          <div className={styles.analysisView}>
-            <div className={styles.analysisGrid}>
+          <section className={styles.analysisSection}>
+            <h2 className={styles.sectionTitle}>Analysis</h2>
+
+            <div className={styles.cards}>
               <div className={styles.card}>
-                <h3>Topics</h3>
-                <div className={styles.topicBars}>
-                  {analysis.topics.slice(0, 6).map((t) => (
-                    <div key={t.topic} className={styles.topicBar}>
-                      <div className={styles.topicInfo}>
-                        <span>{t.topic}</span>
-                        <span>{t.percentage}%</span>
+                <h3>Topic Coverage</h3>
+                <div className={styles.topics}>
+                  {analysis.topics.slice(0, 5).map((t) => (
+                    <div key={t.topic} className={styles.topicRow}>
+                      <span className={styles.topicName}>{t.topic}</span>
+                      <div className={styles.topicBar}>
+                        <div className={styles.topicFill} style={{ width: `${t.percentage}%` }} />
                       </div>
-                      <div className={styles.barTrack}>
-                        <div className={styles.barFill} style={{ width: `${t.percentage}%` }} />
-                      </div>
+                      <span className={styles.topicPct}>{t.percentage}%</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div className={styles.card}>
-                <h3>Question Style</h3>
-                <ul className={styles.styleList}>
-                  <li>{analysis.stylePatterns.isWordyQuestions ? "Wordy" : "Concise"} questions</li>
-                  <li>{analysis.stylePatterns.isCalculusHeavy ? "Calculus-heavy" : "Algebra-focused"}</li>
+                <h3>Style</h3>
+                <ul className={styles.infoList}>
+                  <li><span>Questions:</span> {analysis.stylePatterns.isWordyQuestions ? "Wordy" : "Concise"}</li>
+                  <li><span>Math:</span> {analysis.stylePatterns.isCalculusHeavy ? "Calculus" : "Algebra"}</li>
                   {analysis.stylePatterns.significantFigures && (
-                    <li>{analysis.stylePatterns.significantFigures} sig figs</li>
+                    <li><span>Sig figs:</span> {analysis.stylePatterns.significantFigures}</li>
                   )}
-                  <li>Difficulty: {analysis.difficultyLevel}</li>
+                  <li><span>Difficulty:</span> {analysis.difficultyLevel}</li>
                 </ul>
               </div>
 
               {analysis.stylePatterns.commonTraps.length > 0 && (
                 <div className={styles.card}>
                   <h3>Common Traps</h3>
-                  <ul className={styles.trapList}>
-                    {analysis.stylePatterns.commonTraps.slice(0, 4).map((trap) => (
-                      <li key={trap}>{trap}</li>
+                  <ul className={styles.trapsList}>
+                    {analysis.stylePatterns.commonTraps.slice(0, 3).map((t) => (
+                      <li key={t}>{t}</li>
                     ))}
                   </ul>
                 </div>
               )}
             </div>
 
-            <div className={styles.generateBar}>
-              <label>
+            <div className={styles.generateRow}>
+              <label className={styles.qLabel}>
                 Questions:
                 <input
                   type="number"
@@ -321,54 +295,56 @@ export default function Home() {
                   max={30}
                   value={numQuestions}
                   onChange={(e) => setNumQuestions(parseInt(e.target.value) || 10)}
+                  className={styles.qInput}
                 />
               </label>
               <button onClick={handleGenerate} className={styles.primaryBtn}>
                 Generate Exam
               </button>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Exam State */}
+        {/* Exam */}
         {state === "exam" && exam && (
-          <div className={styles.examView}>
-            <header className={styles.examHeader}>
-              <h1>{exam.title}</h1>
-              <span>{exam.totalPoints} pts • {exam.timeLimit}</span>
-            </header>
+          <section className={styles.examSection}>
+            <div className={styles.examBar}>
+              <h2>{exam.title}</h2>
+              <span className={styles.examMeta}>{exam.totalPoints} pts | {exam.timeLimit}</span>
+            </div>
 
-            <div className={styles.questionList}>
+            <div className={styles.questions}>
               {exam.questions.map((q) => (
-                <div key={q.number} className={styles.questionItem}>
-                  <div className={styles.qHeader}>
+                <article key={q.number} className={styles.question}>
+                  <header className={styles.qHead}>
                     <span className={styles.qNum}>Q{q.number}</span>
                     <span className={styles.qPts}>{q.points} pts</span>
-                  </div>
+                  </header>
+
                   <p className={styles.qText}>{q.question}</p>
 
                   {q.options && (
-                    <div className={styles.qOptions}>
+                    <div className={styles.options}>
                       {q.options.map((opt, i) => (
-                        <div key={i} className={styles.qOption}>{opt}</div>
+                        <div key={i} className={styles.option}>{opt}</div>
                       ))}
                     </div>
                   )}
 
-                  <details className={styles.solution}>
-                    <summary>Solution</summary>
-                    <div className={styles.solutionBody}>
-                      <p>{q.solution}</p>
+                  <details className={styles.solutionDetails}>
+                    <summary>Show solution</summary>
+                    <div className={styles.solutionContent}>
+                      <p className={styles.solutionText}>{q.solution}</p>
                       <div className={styles.rationale}>
-                        <strong>Why this question?</strong>
+                        <span className={styles.rationaleLabel}>Why this question?</span>
                         <p>{q.rationalization}</p>
                       </div>
                     </div>
                   </details>
-                </div>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </main>
     </div>
