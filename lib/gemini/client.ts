@@ -57,7 +57,7 @@ export interface ExamQuestion {
  */
 export function getModel(): GenerativeModel {
     return genAI.getGenerativeModel({
-        model: "gemini-2.5-pro-preview-05-06",
+        model: "gemini-2.5-pro",
         generationConfig: {
             temperature: 0.7,
             topP: 0.95,
