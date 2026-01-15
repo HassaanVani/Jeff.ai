@@ -1,136 +1,386 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import Image from "next/image";
 import styles from "./page.module.css";
-import Link from "next/link";
+import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+
+type AppState = "ready" | "analyzing" | "analysis" | "generating" | "exam";
+
+interface FileData {
+  base64: string;
+  mimeType: string;
+  name: string;
+}
+
+interface UploadedFile {
+  id: string;
+  file: File;
+  preview?: string;
+}
+
+const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
 export default function Home() {
+  const [state, setState] = useState<AppState>("ready");
+  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [fileData, setFileData] = useState<FileData[]>([]);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [exam, setExam] = useState<GeneratedExam | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const [showTip, setShowTip] = useState(true);
+  const [numQuestions, setNumQuestions] = useState(10);
+
+  const processFiles = useCallback(async (newFiles: FileList | File[]) => {
+    const fileArray = Array.from(newFiles).filter(
+      (f) => ACCEPTED_TYPES.includes(f.type) && f.size < 20 * 1024 * 1024
+    );
+
+    const processed = await Promise.all(
+      fileArray.map(async (file) => {
+        const id = `${file.name}-${Date.now()}`;
+        let preview: string | undefined;
+        if (file.type.startsWith("image/")) {
+          preview = URL.createObjectURL(file);
+        }
+        return { id, file, preview };
+      })
+    );
+
+    setFiles((prev) => [...prev, ...processed].slice(0, 30));
+    setShowTip(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragActive(false);
+      if (e.dataTransfer.files.length > 0) processFiles(e.dataTransfer.files);
+    },
+    [processFiles]
+  );
+
+  const handleFileInput = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files) processFiles(e.target.files);
+    },
+    [processFiles]
+  );
+
+  const removeFile = (id: string) => {
+    setFiles((prev) => prev.filter((f) => f.id !== id));
+  };
+
+  const convertFilesToBase64 = async (uploadedFiles: UploadedFile[]): Promise<FileData[]> => {
+    return Promise.all(
+      uploadedFiles.map(async (uf) => {
+        const arrayBuffer = await uf.file.arrayBuffer();
+        const base64 = Buffer.from(arrayBuffer).toString("base64");
+        return { base64, mimeType: uf.file.type, name: uf.file.name };
+      })
+    );
+  };
+
+  const handleAnalyze = async () => {
+    if (files.length === 0) return;
+    setState("analyzing");
+    setError(null);
+
+    try {
+      const converted = await convertFilesToBase64(files);
+      setFileData(converted);
+
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: converted }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Analysis failed");
+
+      setAnalysis(data.analysis);
+      setState("analysis");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Analysis failed");
+      setState("ready");
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (!analysis || fileData.length === 0) return;
+    setState("generating");
+    setError(null);
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: fileData, analysis, options: { numQuestions } }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Generation failed");
+
+      setExam(data.exam);
+      setState("exam");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Generation failed");
+      setState("analysis");
+    }
+  };
+
+  const handleReset = () => {
+    setState("ready");
+    setFiles([]);
+    setFileData([]);
+    setAnalysis(null);
+    setExam(null);
+    setError(null);
+    setShowTip(true);
+  };
+
   return (
-    <main className={styles.main}>
-      {/* Navigation */}
-      <nav className={styles.nav}>
-        <div className={styles.navLeft}>
-          <span className={styles.logoMark}>J</span>
-          <span className={styles.logoText}>JEFF</span>
+    <div className={styles.app}>
+      {/* Compact Header */}
+      <header className={styles.header}>
+        <div className={styles.brand} onClick={handleReset}>
+          <Image
+            src="/JEFF_transparent-removebg-preview.png"
+            alt="JEFF"
+            width={32}
+            height={32}
+            className={styles.logo}
+          />
+          <span className={styles.brandName}>JEFF</span>
         </div>
-        <Link href="/app" className={styles.navLink}>
-          Open App →
-        </Link>
-      </nav>
+        {state !== "ready" && (
+          <button onClick={handleReset} className={styles.resetBtn}>
+            New Session
+          </button>
+        )}
+      </header>
 
-      {/* Hero Section */}
-      <section className={styles.hero}>
-        <div className={styles.heroContent}>
-          <div className={styles.tagline}>Exam Forecasting Framework</div>
-          <h1 className={styles.title}>
-            Practice exams that<br />
-            <span className={styles.highlight}>match your professor</span>
-          </h1>
-          <p className={styles.subtitle}>
-            Upload notes and past exams. JEFF analyzes patterns, predicts what&apos;s
-            coming, and generates isomorphic practice tests with full solutions.
-          </p>
-          <div className={styles.heroActions}>
-            <Link href="/app" className={styles.primaryBtn}>
-              Start analyzing
-            </Link>
-            <a href="#how" className={styles.secondaryBtn}>
-              How it works
-            </a>
+      {/* Error */}
+      {error && (
+        <div className={styles.error}>
+          <span>⚠️ {error}</span>
+          <button onClick={() => setError(null)}>×</button>
+        </div>
+      )}
+
+      {/* Main workspace */}
+      <main className={styles.workspace}>
+        {/* Upload / Ready state */}
+        {state === "ready" && (
+          <div className={styles.uploadArea}>
+            {showTip && files.length === 0 && (
+              <div className={styles.welcomeTip}>
+                <h2>Drop your study materials</h2>
+                <p>
+                  Past exams, lecture notes, textbook pages — JEFF analyzes everything
+                  to predict what&apos;s on your next test.
+                </p>
+              </div>
+            )}
+
+            <div
+              className={`${styles.dropzone} ${isDragActive ? styles.active : ""} ${files.length > 0 ? styles.compact : ""
+                }`}
+              onDrop={handleDrop}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragActive(true);
+              }}
+              onDragLeave={() => setIsDragActive(false)}
+            >
+              <input
+                type="file"
+                id="file-input"
+                className={styles.fileInput}
+                multiple
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={handleFileInput}
+              />
+              <label htmlFor="file-input" className={styles.dropLabel}>
+                {files.length === 0 ? (
+                  <>
+                    <span className={styles.dropIcon}>+</span>
+                    <span className={styles.dropText}>
+                      Drop files or <u>browse</u>
+                    </span>
+                    <span className={styles.dropHint}>PDFs & images, up to 30 files</span>
+                  </>
+                ) : (
+                  <span className={styles.dropText}>+ Add more</span>
+                )}
+              </label>
+            </div>
+
+            {files.length > 0 && (
+              <>
+                <div className={styles.fileGrid}>
+                  {files.map((f) => (
+                    <div key={f.id} className={styles.fileCard}>
+                      {f.preview ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={f.preview} alt="" className={styles.fileThumb} />
+                      ) : (
+                        <div className={styles.filePdf}>PDF</div>
+                      )}
+                      <span className={styles.fileName}>{f.file.name}</span>
+                      <button
+                        onClick={() => removeFile(f.id)}
+                        className={styles.fileRemove}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button onClick={handleAnalyze} className={styles.analyzeBtn}>
+                  Analyze {files.length} file{files.length !== 1 ? "s" : ""}
+                  <span className={styles.arrow}>→</span>
+                </button>
+              </>
+            )}
           </div>
-        </div>
+        )}
 
-        <div className={styles.heroGraphic}>
-          <div className={styles.graphicCard}>
-            <div className={styles.cardInner}>
-              <div className={styles.statRow}>
-                <span className={styles.statLabel}>Topics detected</span>
-                <span className={styles.statValue}>7</span>
+        {/* Analyzing */}
+        {state === "analyzing" && (
+          <div className={styles.loading}>
+            <div className={styles.spinner} />
+            <p>Analyzing your materials...</p>
+          </div>
+        )}
+
+        {/* Analysis results */}
+        {state === "analysis" && analysis && (
+          <div className={styles.analysisView}>
+            <div className={styles.analysisHeader}>
+              <h2>Analysis Complete</h2>
+              <p>JEFF identified these patterns in your materials:</p>
+            </div>
+
+            <div className={styles.insightsGrid}>
+              <div className={styles.insightCard}>
+                <h3>Topics ({analysis.topics.length})</h3>
+                <div className={styles.topicList}>
+                  {analysis.topics.slice(0, 5).map((t) => (
+                    <div key={t.topic} className={styles.topicRow}>
+                      <span>{t.topic}</span>
+                      <span className={styles.topicPct}>{t.percentage}%</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className={styles.statRow}>
-                <span className={styles.statLabel}>Question patterns</span>
-                <span className={styles.statValue}>12</span>
+
+              <div className={styles.insightCard}>
+                <h3>Style Detected</h3>
+                <ul className={styles.styleList}>
+                  <li>
+                    {analysis.stylePatterns.isWordyQuestions
+                      ? "Wordy questions"
+                      : "Concise questions"}
+                  </li>
+                  <li>
+                    {analysis.stylePatterns.isCalculusHeavy
+                      ? "Calculus-heavy"
+                      : "Algebra-focused"}
+                  </li>
+                  {analysis.stylePatterns.significantFigures && (
+                    <li>{analysis.stylePatterns.significantFigures} sig figs required</li>
+                  )}
+                  <li>Difficulty: {analysis.difficultyLevel}</li>
+                </ul>
               </div>
-              <div className={styles.statRow}>
-                <span className={styles.statLabel}>Predicted accuracy</span>
-                <span className={styles.statHighlight}>94%</span>
+
+              {analysis.stylePatterns.commonTraps.length > 0 && (
+                <div className={styles.insightCard}>
+                  <h3>Watch Out For</h3>
+                  <ul className={styles.trapList}>
+                    {analysis.stylePatterns.commonTraps.slice(0, 4).map((trap) => (
+                      <li key={trap}>{trap}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.generateSection}>
+              <div className={styles.questionCount}>
+                <label>Questions:</label>
+                <input
+                  type="number"
+                  min={5}
+                  max={30}
+                  value={numQuestions}
+                  onChange={(e) => setNumQuestions(parseInt(e.target.value) || 10)}
+                />
               </div>
+              <button onClick={handleGenerate} className={styles.generateBtn}>
+                Generate Practice Exam
+              </button>
             </div>
           </div>
-        </div>
-      </section>
+        )}
 
-      {/* How it works */}
-      <section id="how" className={styles.process}>
-        <h2 className={styles.sectionTitle}>How JEFF works</h2>
-        <div className={styles.steps}>
-          <div className={styles.step}>
-            <div className={styles.stepNumber}>1</div>
-            <h3>Upload materials</h3>
-            <p>
-              Drag in your notes, past exams, or photos of handwritten content.
-              JEFF processes PDFs and images.
-            </p>
+        {/* Generating */}
+        {state === "generating" && (
+          <div className={styles.loading}>
+            <div className={styles.spinner} />
+            <p>Generating {numQuestions} questions...</p>
           </div>
-          <div className={styles.stepDivider} />
-          <div className={styles.step}>
-            <div className={styles.stepNumber}>2</div>
-            <h3>Analyze patterns</h3>
-            <p>
-              Gemini 2.5 Pro extracts topic distribution, question styles,
-              and instructor tendencies from your materials.
-            </p>
-          </div>
-          <div className={styles.stepDivider} />
-          <div className={styles.step}>
-            <div className={styles.stepNumber}>3</div>
-            <h3>Generate exam</h3>
-            <p>
-              Get a practice test that mirrors the real thing—same format,
-              difficulty, and style with step-by-step solutions.
-            </p>
-          </div>
-        </div>
-      </section>
+        )}
 
-      {/* Features */}
-      <section className={styles.features}>
-        <div className={styles.featureGrid}>
-          <div className={styles.feature}>
-            <div className={styles.featureIcon}>⚡</div>
-            <h3>Multimodal input</h3>
-            <p>PDFs, images, handwritten notes—all processed together as one dataset.</p>
-          </div>
-          <div className={styles.feature}>
-            <div className={styles.featureIcon}>🎯</div>
-            <h3>Style matching</h3>
-            <p>Detects if questions are wordy, calculus-heavy, or have sig fig requirements.</p>
-          </div>
-          <div className={styles.feature}>
-            <div className={styles.featureIcon}>💡</div>
-            <h3>Rationalized answers</h3>
-            <p>Every question explains why JEFF predicted that topic would appear.</p>
-          </div>
-          <div className={styles.feature}>
-            <div className={styles.featureIcon}>📄</div>
-            <h3>Dual-pane output</h3>
-            <p>View the clean exam and full solution key side by side.</p>
-          </div>
-        </div>
-      </section>
+        {/* Exam view */}
+        {state === "exam" && exam && (
+          <div className={styles.examView}>
+            <div className={styles.examToolbar}>
+              <h2>{exam.title}</h2>
+              <div className={styles.examMeta}>
+                {exam.totalPoints} pts • {exam.timeLimit}
+              </div>
+            </div>
 
-      {/* CTA */}
-      <section className={styles.cta}>
-        <div className={styles.ctaContent}>
-          <h2>Ready to study smarter?</h2>
-          <p>Upload your first batch of materials and see what JEFF predicts.</p>
-          <Link href="/app" className={styles.primaryBtn}>
-            Get started free
-          </Link>
-        </div>
-      </section>
+            <div className={styles.questionsScroll}>
+              {exam.questions.map((q) => (
+                <div key={q.number} className={styles.questionCard}>
+                  <div className={styles.questionTop}>
+                    <span className={styles.qNum}>Q{q.number}</span>
+                    <span className={styles.qPts}>{q.points} pts</span>
+                  </div>
+                  <div className={styles.qText}>{q.question}</div>
 
-      {/* Footer */}
-      <footer className={styles.footer}>
-        <p>JEFF • Built with Gemini 2.5 Pro</p>
-      </footer>
-    </main>
+                  {q.options && (
+                    <div className={styles.qOptions}>
+                      {q.options.map((opt, i) => (
+                        <div key={i} className={styles.qOption}>
+                          {opt}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <details className={styles.solutionToggle}>
+                    <summary>Show Solution</summary>
+                    <div className={styles.solutionContent}>
+                      <div className={styles.solutionText}>{q.solution}</div>
+                      <div className={styles.rationale}>
+                        <strong>Why this question?</strong>
+                        <p>{q.rationalization}</p>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
