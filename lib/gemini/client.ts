@@ -172,16 +172,26 @@ export async function generateExam(
 
     const generationPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework). Based on the analysis of course materials, generate a NEW practice exam.
 
+**CRITICAL: FORMAT MATCHING**
+Look at the uploaded materials carefully. If ANY practice tests, past exams, or quizzes are included:
+- You MUST replicate their EXACT formatting structure
+- Match the header style, question numbering format, point notation
+- Copy the exact spacing and layout conventions
+- If they use "Question 1.", you use "Question 1." 
+- If they use "1)" you use "1)"
+- If points are shown as "[10 pts]" vs "(10 points)" - match it exactly
+- Match multiple choice format (A. vs a) vs A) etc.)
+
 **Analysis Results:**
 ${JSON.stringify(analysis, null, 2)}
 
 **Requirements:**
 1. Generate exactly ${numQuestions} questions
 2. Match the topic distribution from the analysis
-3. Replicate the instructor's question style exactly
+3. Replicate the instructor's question style EXACTLY - if you see a past exam, yours must look identical
 4. Include the same types of "traps" identified
 5. Match the difficulty level: ${analysis.difficultyLevel}
-6. Use the same formatting style (headers, numbering, point values)
+6. MOST IMPORTANT: The generated exam should be INDISTINGUISHABLE in format from any practice tests in the inputs
 
 **For EACH question, you MUST provide:**
 - A "rationalization" explaining WHY this topic/format was predicted based on the source materials
@@ -193,6 +203,7 @@ ${JSON.stringify(analysis, null, 2)}
   "instructions": "General instructions for the exam...",
   "totalPoints": 100,
   "timeLimit": "${timeLimit}",
+  "formatNotes": "Description of the format style being matched (e.g., 'Matching Dr. Smith Chemistry 101 Exam 2 format')",
   "questions": [
     {
       "number": 1,
@@ -207,7 +218,7 @@ ${JSON.stringify(analysis, null, 2)}
   ]
 }
 
-Generate an ISOMORPHIC exam - it should feel like the same test but with different numbers and scenarios.`;
+Generate an ISOMORPHIC exam - it should feel like the SAME test style but with different numbers and scenarios.`;
 
     try {
         const result = await model.generateContent([generationPrompt, ...fileParts]);

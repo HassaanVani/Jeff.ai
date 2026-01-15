@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import jsPDF from "jspdf";
 
-type AppState = "ready" | "analyzing" | "analysis" | "generating" | "exam";
+type AppState = "ready" | "analyzing" | "analysis" | "generating" | "exam" | "taking";
 
 interface FileData {
   base64: string;
@@ -19,6 +20,12 @@ interface UploadedFile {
   preview?: string;
 }
 
+interface UserAnswer {
+  questionNum: number;
+  answer: string;
+  isCorrect?: boolean;
+}
+
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
 export default function Home() {
@@ -30,6 +37,9 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [isDragActive, setIsDragActive] = useState(false);
   const [numQuestions, setNumQuestions] = useState(10);
+  const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
+  const [showResults, setShowResults] = useState(false);
+  const examRef = useRef<HTMLDivElement>(null);
 
   const processFiles = useCallback(async (newFiles: FileList | File[]) => {
     const fileArray = Array.from(newFiles).filter(
@@ -106,6 +116,33 @@ export default function Home() {
     }
   };
 
+  const handleQuickGenerate = async () => {
+    if (files.length === 0) return;
+    setState("generating");
+    setError(null);
+
+    try {
+      const converted = await convertFilesToBase64(files);
+      setFileData(converted);
+
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: converted, skipAnalysis: true, options: { numQuestions } }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Generation failed");
+
+      setExam(data.exam);
+      if (data.analysis) setAnalysis(data.analysis);
+      setState("exam");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Generation failed");
+      setState("ready");
+    }
+  };
+
   const handleGenerate = async () => {
     if (!analysis || fileData.length === 0) return;
     setState("generating");
@@ -136,25 +173,147 @@ export default function Home() {
     setAnalysis(null);
     setExam(null);
     setError(null);
+    setUserAnswers([]);
+    setShowResults(false);
   };
+
+  const startTakingExam = () => {
+    if (!exam) return;
+    setUserAnswers(exam.questions.map((q) => ({ questionNum: q.number, answer: "" })));
+    setShowResults(false);
+    setState("taking");
+  };
+
+  const updateAnswer = (questionNum: number, answer: string) => {
+    setUserAnswers((prev) =>
+      prev.map((a) => (a.questionNum === questionNum ? { ...a, answer } : a))
+    );
+  };
+
+  const submitExam = async () => {
+    if (!exam) return;
+
+    const graded = userAnswers.map((ua) => {
+      const q = exam.questions.find((x) => x.number === ua.questionNum);
+      if (!q) return ua;
+
+      if (q.type === "multiple-choice" && q.options) {
+        const correctLetter = q.solution.match(/^([A-D])/i)?.[1]?.toUpperCase();
+        const userLetter = ua.answer.toUpperCase();
+        return { ...ua, isCorrect: correctLetter === userLetter };
+      }
+      return ua;
+    });
+
+    setUserAnswers(graded);
+    setShowResults(true);
+  };
+
+  const exportPDF = () => {
+    if (!exam) return;
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const maxWidth = pageWidth - margin * 2;
+    let y = margin;
+
+    const addText = (text: string, fontSize: number, isBold: boolean = false) => {
+      doc.setFontSize(fontSize);
+      doc.setFont("helvetica", isBold ? "bold" : "normal");
+      const lines = doc.splitTextToSize(text, maxWidth);
+
+      lines.forEach((line: string) => {
+        if (y > 270) {
+          doc.addPage();
+          y = margin;
+        }
+        doc.text(line, margin, y);
+        y += fontSize * 0.5;
+      });
+      y += 2;
+    };
+
+    // Header
+    addText(exam.title, 18, true);
+    y += 4;
+    addText(`Total Points: ${exam.totalPoints}  |  Time Limit: ${exam.timeLimit}`, 10);
+    y += 4;
+    addText(exam.instructions, 10);
+    y += 8;
+
+    // Divider
+    doc.setDrawColor(200);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 10;
+
+    // Questions
+    exam.questions.forEach((q) => {
+      if (y > 240) {
+        doc.addPage();
+        y = margin;
+      }
+
+      addText(`${q.number}. (${q.points} pts)`, 11, true);
+      addText(q.question, 11);
+      y += 2;
+
+      if (q.options) {
+        q.options.forEach((opt) => {
+          addText(`    ${opt}`, 10);
+        });
+      }
+
+      // Answer space for non-MCQ
+      if (!q.options) {
+        y += 6;
+        doc.setDrawColor(180);
+        for (let i = 0; i < 3; i++) {
+          if (y > 270) {
+            doc.addPage();
+            y = margin;
+          }
+          doc.line(margin, y, pageWidth - margin, y);
+          y += 8;
+        }
+      }
+
+      y += 8;
+    });
+
+    // Answer Key on new page
+    doc.addPage();
+    y = margin;
+    addText("ANSWER KEY", 16, true);
+    y += 8;
+
+    exam.questions.forEach((q) => {
+      if (y > 250) {
+        doc.addPage();
+        y = margin;
+      }
+
+      addText(`${q.number}.`, 11, true);
+      addText(q.solution, 10);
+      y += 6;
+    });
+
+    doc.save(`${exam.title.replace(/\s+/g, "_")}.pdf`);
+  };
+
+  const mcqScore = userAnswers.filter((a) => a.isCorrect === true).length;
+  const mcqTotal = userAnswers.filter((a) => a.isCorrect !== undefined).length;
 
   return (
     <div className={styles.app}>
       {/* Header */}
       <header className={styles.header}>
         <button className={styles.brand} onClick={handleReset}>
-          <Image
-            src="/JEFF_transparent-removebg-preview.png"
-            alt="JEFF"
-            width={28}
-            height={28}
-          />
+          <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
         </button>
         {state !== "ready" && (
-          <button onClick={handleReset} className={styles.newBtn}>
-            New
-          </button>
+          <button onClick={handleReset} className={styles.newBtn}>New</button>
         )}
       </header>
 
@@ -225,9 +384,14 @@ export default function Home() {
                   ))}
                 </div>
 
-                <button onClick={handleAnalyze} className={styles.primaryBtn}>
-                  Analyze {files.length} file{files.length !== 1 ? "s" : ""}
-                </button>
+                <div className={styles.actionRow}>
+                  <button onClick={handleAnalyze} className={styles.secondaryBtn}>
+                    Analyze First
+                  </button>
+                  <button onClick={handleQuickGenerate} className={styles.primaryBtn}>
+                    Generate Exam
+                  </button>
+                </div>
               </>
             )}
           </section>
@@ -237,7 +401,7 @@ export default function Home() {
         {(state === "analyzing" || state === "generating") && (
           <section className={styles.loadingSection}>
             <div className={styles.spinner} />
-            <p>{state === "analyzing" ? "Analyzing materials..." : `Generating ${numQuestions} questions...`}</p>
+            <p>{state === "analyzing" ? "Analyzing materials..." : "Generating exam..."}</p>
           </section>
         )}
 
@@ -248,11 +412,11 @@ export default function Home() {
 
             <div className={styles.cards}>
               <div className={styles.card}>
-                <h3>Topic Coverage</h3>
+                <h3>Topics</h3>
                 <div className={styles.topics}>
                   {analysis.topics.slice(0, 5).map((t) => (
                     <div key={t.topic} className={styles.topicRow}>
-                      <span className={styles.topicName}>{t.topic}</span>
+                      <span className={styles.topicName} title={t.topic}>{t.topic}</span>
                       <div className={styles.topicBar}>
                         <div className={styles.topicFill} style={{ width: `${t.percentage}%` }} />
                       </div>
@@ -265,12 +429,12 @@ export default function Home() {
               <div className={styles.card}>
                 <h3>Style</h3>
                 <ul className={styles.infoList}>
-                  <li><span>Questions:</span> {analysis.stylePatterns.isWordyQuestions ? "Wordy" : "Concise"}</li>
-                  <li><span>Math:</span> {analysis.stylePatterns.isCalculusHeavy ? "Calculus" : "Algebra"}</li>
+                  <li><span>Questions</span><span>{analysis.stylePatterns.isWordyQuestions ? "Wordy" : "Concise"}</span></li>
+                  <li><span>Math</span><span>{analysis.stylePatterns.isCalculusHeavy ? "Calculus" : "Algebra"}</span></li>
                   {analysis.stylePatterns.significantFigures && (
-                    <li><span>Sig figs:</span> {analysis.stylePatterns.significantFigures}</li>
+                    <li><span>Sig figs</span><span>{analysis.stylePatterns.significantFigures}</span></li>
                   )}
-                  <li><span>Difficulty:</span> {analysis.difficultyLevel}</li>
+                  <li><span>Difficulty</span><span>{analysis.difficultyLevel}</span></li>
                 </ul>
               </div>
 
@@ -279,7 +443,7 @@ export default function Home() {
                   <h3>Common Traps</h3>
                   <ul className={styles.trapsList}>
                     {analysis.stylePatterns.commonTraps.slice(0, 3).map((t) => (
-                      <li key={t}>{t}</li>
+                      <li key={t} title={t}>{t}</li>
                     ))}
                   </ul>
                 </div>
@@ -305,15 +469,21 @@ export default function Home() {
           </section>
         )}
 
-        {/* Exam */}
+        {/* Exam Preview */}
         {state === "exam" && exam && (
           <section className={styles.examSection}>
             <div className={styles.examBar}>
-              <h2>{exam.title}</h2>
-              <span className={styles.examMeta}>{exam.totalPoints} pts | {exam.timeLimit}</span>
+              <div>
+                <h2>{exam.title}</h2>
+                <span className={styles.examMeta}>{exam.totalPoints} pts | {exam.timeLimit}</span>
+              </div>
+              <div className={styles.examActions}>
+                <button onClick={exportPDF} className={styles.secondaryBtn}>Export PDF</button>
+                <button onClick={startTakingExam} className={styles.primaryBtn}>Take Exam</button>
+              </div>
             </div>
 
-            <div className={styles.questions}>
+            <div className={styles.questions} ref={examRef}>
               {exam.questions.map((q) => (
                 <article key={q.number} className={styles.question}>
                   <header className={styles.qHead}>
@@ -343,6 +513,91 @@ export default function Home() {
                   </details>
                 </article>
               ))}
+            </div>
+          </section>
+        )}
+
+        {/* Taking Exam */}
+        {state === "taking" && exam && (
+          <section className={styles.takingSection}>
+            <div className={styles.examBar}>
+              <div>
+                <h2>{exam.title}</h2>
+                {showResults && (
+                  <span className={styles.scoreDisplay}>
+                    MCQ Score: {mcqScore}/{mcqTotal}
+                  </span>
+                )}
+              </div>
+              <div className={styles.examActions}>
+                {!showResults ? (
+                  <button onClick={submitExam} className={styles.primaryBtn}>Submit</button>
+                ) : (
+                  <button onClick={() => setState("exam")} className={styles.secondaryBtn}>Back to Review</button>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.questions}>
+              {exam.questions.map((q) => {
+                const ua = userAnswers.find((a) => a.questionNum === q.number);
+                const showFeedback = showResults && ua?.isCorrect !== undefined;
+
+                return (
+                  <article
+                    key={q.number}
+                    className={`${styles.question} ${showFeedback ? (ua?.isCorrect ? styles.correct : styles.incorrect) : ""}`}
+                  >
+                    <header className={styles.qHead}>
+                      <span className={styles.qNum}>Q{q.number}</span>
+                      <span className={styles.qPts}>{q.points} pts</span>
+                    </header>
+
+                    <p className={styles.qText}>{q.question}</p>
+
+                    {q.options ? (
+                      <div className={styles.mcqOptions}>
+                        {q.options.map((opt, i) => {
+                          const letter = String.fromCharCode(65 + i);
+                          const isSelected = ua?.answer === letter;
+                          return (
+                            <label
+                              key={i}
+                              className={`${styles.mcqOption} ${isSelected ? styles.selected : ""}`}
+                            >
+                              <input
+                                type="radio"
+                                name={`q${q.number}`}
+                                value={letter}
+                                checked={isSelected}
+                                onChange={() => updateAnswer(q.number, letter)}
+                                disabled={showResults}
+                              />
+                              <span>{opt}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <textarea
+                        className={styles.answerInput}
+                        placeholder="Your answer..."
+                        value={ua?.answer || ""}
+                        onChange={(e) => updateAnswer(q.number, e.target.value)}
+                        disabled={showResults}
+                        rows={4}
+                      />
+                    )}
+
+                    {showResults && (
+                      <div className={styles.feedbackBox}>
+                        <strong>Solution:</strong>
+                        <p>{q.solution}</p>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}

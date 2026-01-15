@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateExam, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import { generateExam, analyzeDocuments, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
 
-export const maxDuration = 120; // Allow up to 2 minutes for generation
+export const maxDuration = 300; // 5 minutes for generation
 
 interface FileData {
     base64: string;
@@ -11,7 +11,8 @@ interface FileData {
 
 interface GenerateRequest {
     files: FileData[];
-    analysis: AnalysisResult;
+    analysis?: AnalysisResult;
+    skipAnalysis?: boolean;
     options?: {
         numQuestions?: number;
         examTitle?: string;
@@ -22,7 +23,8 @@ interface GenerateRequest {
 export async function POST(request: NextRequest) {
     try {
         const body: GenerateRequest = await request.json();
-        const { files, analysis, options } = body;
+        const { files, options, skipAnalysis } = body;
+        let { analysis } = body;
 
         if (!files || files.length === 0) {
             return NextResponse.json(
@@ -31,14 +33,6 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        if (!analysis) {
-            return NextResponse.json(
-                { error: "Analysis data required" },
-                { status: 400 }
-            );
-        }
-
-        // Check for API key
         if (!process.env.GEMINI_API_KEY) {
             return NextResponse.json(
                 { error: "Gemini API key not configured" },
@@ -46,7 +40,6 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Convert files to Gemini format
         const fileParts = processFiles(
             files.map((f) => ({
                 base64: f.base64,
@@ -54,12 +47,37 @@ export async function POST(request: NextRequest) {
             }))
         );
 
-        // Generate exam
+        // If skipping analysis, do a quick one internally
+        if (skipAnalysis || !analysis) {
+            try {
+                analysis = await analyzeDocuments(fileParts);
+            } catch {
+                // Use minimal defaults if analysis fails
+                analysis = {
+                    topics: [{ topic: "General", percentage: 100, subtopics: [] }],
+                    stylePatterns: {
+                        questionTypes: [{ type: "mixed", frequency: 100 }],
+                        isWordyQuestions: false,
+                        isCalculusHeavy: false,
+                        significantFigures: null,
+                        hasMultipleChoice: true,
+                        hasFreeResponse: true,
+                        averageQuestionLength: "medium",
+                        commonTraps: [],
+                    },
+                    instructorTendencies: [],
+                    difficultyLevel: "intermediate",
+                    recommendations: [],
+                };
+            }
+        }
+
         const exam: GeneratedExam = await generateExam(fileParts, analysis, options);
 
         return NextResponse.json({
             success: true,
             exam,
+            analysis,
         });
     } catch (error) {
         console.error("Generation API error:", error);
