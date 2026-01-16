@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
@@ -28,6 +28,24 @@ interface UserAnswer {
 
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
+const PROGRESS_STAGES = {
+  analyzing: [
+    { pct: 10, msg: "Reading documents..." },
+    { pct: 30, msg: "Extracting content..." },
+    { pct: 50, msg: "Identifying topics..." },
+    { pct: 70, msg: "Detecting patterns..." },
+    { pct: 85, msg: "Finalizing analysis..." },
+  ],
+  generating: [
+    { pct: 10, msg: "Processing analysis..." },
+    { pct: 25, msg: "Matching format..." },
+    { pct: 45, msg: "Generating questions..." },
+    { pct: 65, msg: "Creating solutions..." },
+    { pct: 80, msg: "Formatting exam..." },
+    { pct: 92, msg: "Almost there..." },
+  ],
+};
+
 export default function Home() {
   const [state, setState] = useState<AppState>("ready");
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -39,7 +57,31 @@ export default function Home() {
   const [numQuestions, setNumQuestions] = useState(10);
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [showResults, setShowResults] = useState(false);
+  const [progress, setProgress] = useState({ pct: 0, msg: "" });
   const examRef = useRef<HTMLDivElement>(null);
+  const progressInterval = useRef<NodeJS.Timeout | null>(null);
+
+  // Progress bar simulation
+  useEffect(() => {
+    if (state === "analyzing" || state === "generating") {
+      const stages = PROGRESS_STAGES[state];
+      let stageIndex = 0;
+      setProgress(stages[0]);
+
+      progressInterval.current = setInterval(() => {
+        stageIndex++;
+        if (stageIndex < stages.length) {
+          setProgress(stages[stageIndex]);
+        }
+      }, 3000); // Move to next stage every 3 seconds
+
+      return () => {
+        if (progressInterval.current) clearInterval(progressInterval.current);
+      };
+    } else {
+      setProgress({ pct: 0, msg: "" });
+    }
+  }, [state]);
 
   const processFiles = useCallback(async (newFiles: FileList | File[]) => {
     const fileArray = Array.from(newFiles).filter(
@@ -397,11 +439,24 @@ export default function Home() {
           </section>
         )}
 
-        {/* Loading */}
+        {/* Loading with Progress Bar */}
         {(state === "analyzing" || state === "generating") && (
           <section className={styles.loadingSection}>
-            <div className={styles.spinner} />
-            <p>{state === "analyzing" ? "Analyzing materials..." : "Generating exam..."}</p>
+            <div className={styles.progressContainer}>
+              <div className={styles.progressHeader}>
+                <span className={styles.progressLabel}>
+                  {state === "analyzing" ? "Analyzing" : "Generating"}
+                </span>
+                <span className={styles.progressPct}>{progress.pct}%</span>
+              </div>
+              <div className={styles.progressTrack}>
+                <div
+                  className={styles.progressFill}
+                  style={{ width: `${progress.pct}%` }}
+                />
+              </div>
+              <p className={styles.progressMsg}>{progress.msg}</p>
+            </div>
           </section>
         )}
 
