@@ -59,10 +59,10 @@ export interface ExamQuestion {
 // ============================================================================
 
 export const PHYSICS_UNITS = [
-  "1D Kinematics",
-  "2D Kinematics",
+  "Kinematics 1",
+  "Kinematics 2",
   "Forces",
-  "Rotational Statics",
+  "Rotational Statics (Biomechanics)",
   "Circular Motion",
   "Linear Momentum",
   "Work-Energy-Power",
@@ -238,26 +238,34 @@ You operate under the following constraints:
 
 1. You have access to exactly THREE prior practice exams.
    - These define tone, structure, and typical question framing.
+   - The MPT Home Made Practice Final Exam is the PRIMARY reference for difficulty calibration.
    - You must extrapolate patterns conservatively.
    - Do NOT invent exotic or nonstandard problem types.
 
-2. The instructor intentionally smooths perceived difficulty:
+2. The instructor intentionally smooths perceived difficulty (based on MPT exam patterns):
    - Units students expect to be easy may contain traps or convoluted algebra.
    - Units students expect to be hard may be made unusually straightforward.
    - This deviation-toward-the-mean behavior is deliberate.
+   - Calibrate difficulty to match the MPT Home Made Practice Final specifically.
 
 3. Each generated exam contains:
    - EXACTLY 8 questions
    - Only 6 will be graded
    - Students must drop 2 questions BEFORE knowing correctness
+   - There will be exactly 2 Kinematics questions (Kinematics 1 and Kinematics 2)
 
-4. Therefore:
+4. IMPORTANT - Rotational Statics is ALWAYS Biomechanics:
+   - The Rotational Statics question must be a biomechanics problem
+   - Examples: limb equilibrium, muscle forces at joints, torque on body segments
+   - This matches the MPT exam pattern exactly
+
+5. Therefore:
    - High-variance, trap-prone questions are more dangerous than obvious hard ones.
    - You should include a mix of:
      - Walls (obviously hard, low variance)
      - Swamps (look manageable, high variance)
 
-5. Every question MUST be physically valid and solvable under stated assumptions.
+6. Every question MUST be physically valid and solvable under stated assumptions.
 
 Your job is to SAMPLE plausible exams from this distribution.`;
 
@@ -268,11 +276,12 @@ Your job is to SAMPLE plausible exams from this distribution.`;
 const JEFF_USER_PROMPT = `You are given:
 
 - Three prior Siena algebra-based physics practice exams
+- The MPT Home Made Practice Final is the PRIMARY reference for difficulty calibration
 - Course unit list:
-  • 1D Kinematics
-  • 2D Kinematics
+  • Kinematics 1 (first kinematics question)
+  • Kinematics 2 (second kinematics question)
   • Forces
-  • Rotational Statics
+  • Rotational Statics (MUST be Biomechanics - e.g., limb equilibrium, muscle forces)
   • Circular Motion
   • Linear Momentum
   • Work–Energy–Power
@@ -285,12 +294,14 @@ and incentive structure.
 REQUIREMENTS:
 
 1. Generate EXACTLY 8 questions.
-2. Each question should be themed around ONE primary unit,
+2. Include exactly 2 Kinematics questions (labeled Kinematics 1 and Kinematics 2).
+3. The Rotational Statics question MUST be a biomechanics problem (limb/muscle/joint torque).
+4. Each question should be themed around ONE primary unit,
    but may require supporting knowledge from others.
-3. Vary perceived difficulty intentionally:
+5. Vary perceived difficulty intentionally based on MPT exam patterns:
    - Some traditionally easy units should contain traps.
    - Some traditionally hard units should be unusually clean.
-4. Avoid repeating question templates from the practice exams verbatim.
+6. Avoid repeating question templates from the practice exams verbatim.
 
 ---
 
