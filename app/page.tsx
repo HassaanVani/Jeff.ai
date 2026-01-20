@@ -260,91 +260,160 @@ export default function Home() {
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 20;
     const maxWidth = pageWidth - margin * 2;
     let y = margin;
 
-    const addText = (text: string, fontSize: number, isBold: boolean = false) => {
-      doc.setFontSize(fontSize);
-      doc.setFont("helvetica", isBold ? "bold" : "normal");
-      const lines = doc.splitTextToSize(text, maxWidth);
-
-      lines.forEach((line: string) => {
-        if (y > 270) {
-          doc.addPage();
-          y = margin;
-        }
-        doc.text(line, margin, y);
-        y += fontSize * 0.5;
-      });
-      y += 2;
+    // Convert LaTeX to readable text
+    const cleanLatex = (text: string): string => {
+      return text
+        .replace(/\$\$(.*?)\$\$/g, '$1') // Remove $$ delimiters
+        .replace(/\$(.*?)\$/g, '$1') // Remove $ delimiters
+        .replace(/\\frac\{(.*?)\}\{(.*?)\}/g, '($1)/($2)') // Fractions
+        .replace(/\\sqrt\{(.*?)\}/g, 'sqrt($1)') // Square roots
+        .replace(/\\times/g, '×')
+        .replace(/\\div/g, '÷')
+        .replace(/\\pm/g, '±')
+        .replace(/\\leq/g, '≤')
+        .replace(/\\geq/g, '≥')
+        .replace(/\\neq/g, '≠')
+        .replace(/\\approx/g, '≈')
+        .replace(/\\infty/g, '∞')
+        .replace(/\\pi/g, 'π')
+        .replace(/\\theta/g, 'θ')
+        .replace(/\\alpha/g, 'α')
+        .replace(/\\beta/g, 'β')
+        .replace(/\\gamma/g, 'γ')
+        .replace(/\\delta/g, 'Δ')
+        .replace(/\\Delta/g, 'Δ')
+        .replace(/\\sum/g, 'Σ')
+        .replace(/\\int/g, '∫')
+        .replace(/\^(\d)/g, '^$1') // Superscripts
+        .replace(/\^\{(.*?)\}/g, '^($1)')
+        .replace(/_(\d)/g, '_$1') // Subscripts
+        .replace(/_\{(.*?)\}/g, '_($1)')
+        .replace(/\\[a-zA-Z]+/g, '') // Remove remaining LaTeX commands
+        .replace(/\{|\}/g, '') // Remove braces
+        .trim();
     };
 
-    // Header
-    addText(exam.title, 18, true);
-    y += 4;
-    addText(`Total Points: ${exam.totalPoints}  |  Time Limit: ${exam.timeLimit}`, 10);
-    y += 4;
-    addText(exam.instructions, 10);
-    y += 8;
-
-    // Divider
-    doc.setDrawColor(200);
-    doc.line(margin, y, pageWidth - margin, y);
-    y += 10;
-
-    // Questions
-    exam.questions.forEach((q) => {
-      if (y > 240) {
+    const checkPageBreak = (needed: number) => {
+      if (y + needed > pageHeight - margin) {
         doc.addPage();
         y = margin;
       }
+    };
 
-      addText(`${q.number}. (${q.points} pts)`, 11, true);
-      addText(q.question, 11);
-      y += 2;
+    const addLine = (text: string, fontSize: number, isBold: boolean = false, indent: number = 0) => {
+      const cleaned = cleanLatex(text);
+      doc.setFontSize(fontSize);
+      doc.setFont("helvetica", isBold ? "bold" : "normal");
 
-      if (q.options) {
+      const lines = doc.splitTextToSize(cleaned, maxWidth - indent);
+      const lineHeight = fontSize * 0.4;
+
+      lines.forEach((line: string) => {
+        checkPageBreak(lineHeight + 2);
+        doc.text(line, margin + indent, y);
+        y += lineHeight;
+      });
+      y += 3; // Paragraph spacing
+    };
+
+    // Title
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text(exam.title, margin, y);
+    y += 10;
+
+    // Meta info
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100);
+    doc.text(`Total Points: ${exam.totalPoints}  •  Time Limit: ${exam.timeLimit}`, margin, y);
+    y += 8;
+
+    // Instructions
+    if (exam.instructions) {
+      doc.setTextColor(60);
+      addLine(exam.instructions, 10);
+    }
+
+    // Divider
+    doc.setDrawColor(180);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 12;
+    doc.setTextColor(0);
+
+    // Questions
+    exam.questions.forEach((q, idx) => {
+      checkPageBreak(40); // Ensure space for question header
+
+      // Question number and points
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.text(`${q.number}.`, margin, y);
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(100);
+      doc.text(`(${q.points} pts)`, margin + 12, y);
+      doc.setTextColor(0);
+      y += 6;
+
+      // Question text
+      addLine(q.question, 11, false, 0);
+
+      // Options
+      if (q.options && q.options.length > 0) {
+        y += 2;
         q.options.forEach((opt) => {
-          addText(`    ${opt}`, 10);
+          checkPageBreak(8);
+          addLine(opt, 10, false, 8);
         });
       }
 
-      // Answer space for non-MCQ
-      if (!q.options) {
-        y += 6;
-        doc.setDrawColor(180);
-        for (let i = 0; i < 3; i++) {
-          if (y > 270) {
-            doc.addPage();
-            y = margin;
-          }
+      // Answer space for free response
+      if (!q.options || q.options.length === 0) {
+        y += 4;
+        doc.setDrawColor(200);
+        for (let i = 0; i < 4; i++) {
+          checkPageBreak(10);
           doc.line(margin, y, pageWidth - margin, y);
-          y += 8;
+          y += 10;
         }
       }
 
-      y += 8;
+      y += 10; // Space between questions
     });
 
-    // Answer Key on new page
+    // Answer Key
     doc.addPage();
     y = margin;
-    addText("ANSWER KEY", 16, true);
-    y += 8;
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("ANSWER KEY", margin, y);
+    y += 12;
+
+    doc.setDrawColor(180);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 10;
 
     exam.questions.forEach((q) => {
-      if (y > 250) {
-        doc.addPage();
-        y = margin;
-      }
+      checkPageBreak(25);
 
-      addText(`${q.number}.`, 11, true);
-      addText(q.solution, 10);
-      y += 6;
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.text(`${q.number}.`, margin, y);
+      y += 5;
+
+      doc.setFont("helvetica", "normal");
+      addLine(q.solution, 10, false, 0);
+      y += 5;
     });
 
-    doc.save(`${exam.title.replace(/\s+/g, "_")}.pdf`);
+    doc.save(`${exam.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`);
   };
 
   const mcqScore = userAnswers.filter((a) => a.isCorrect === true).length;
