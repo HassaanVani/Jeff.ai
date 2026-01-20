@@ -151,6 +151,10 @@ export default function Home() {
       if (!response.ok) throw new Error(data.error || "Analysis failed");
 
       setAnalysis(data.analysis);
+      // Auto-set question count if detected from practice test
+      if (data.analysis.detectedQuestionCount) {
+        setNumQuestions(data.analysis.detectedQuestionCount);
+      }
       setState("analysis");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Analysis failed");

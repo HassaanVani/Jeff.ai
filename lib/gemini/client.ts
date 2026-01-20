@@ -8,6 +8,7 @@ export interface AnalysisResult {
     instructorTendencies: string[];
     difficultyLevel: "introductory" | "intermediate" | "advanced";
     recommendations: string[];
+    detectedQuestionCount?: number;
 }
 
 export interface TopicDistribution {
@@ -47,13 +48,16 @@ export interface ExamQuestion {
     relatedTopics: string[];
 }
 
-export function getModel(): GenerativeModel {
+// Primary and backup models
+const PRIMARY_MODEL = "gemini-3-flash";
+const BACKUP_MODEL = "gemini-2.5-pro";
+
+function getModel(useBackup: boolean = false): GenerativeModel {
     return genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
+        model: useBackup ? BACKUP_MODEL : PRIMARY_MODEL,
         generationConfig: {
             temperature: 0.7,
             topP: 0.95,
-            maxOutputTokens: 65536,
         },
     });
 }
@@ -71,12 +75,100 @@ export function processFiles(files: { base64: string; mimeType: string }[]): Par
     return files.map(file => fileToGenerativePart(file.base64, file.mimeType));
 }
 
+// Robust JSON extraction - handles truncated/malformed responses
+function extractAndFixJSON(text: string): string {
+    // Remove markdown code blocks
+    let jsonStr = text;
+    const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (codeBlockMatch) {
+        jsonStr = codeBlockMatch[1].trim();
+    } else {
+        // Find JSON object boundaries
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start !== -1 && end > start) {
+            jsonStr = text.slice(start, end + 1);
+        }
+    }
+
+    // Try to fix common JSON issues
+    // Fix unterminated strings by finding the issue
+    try {
+        JSON.parse(jsonStr);
+        return jsonStr;
+    } catch (e) {
+        // Try to fix truncated JSON
+        let fixed = jsonStr;
+
+        // Count open braces and brackets to close them
+        let braces = 0;
+        let brackets = 0;
+        let inString = false;
+        let lastChar = '';
+
+        for (let i = 0; i < fixed.length; i++) {
+            const char = fixed[i];
+            if (char === '"' && lastChar !== '\\') {
+                inString = !inString;
+            }
+            if (!inString) {
+                if (char === '{') braces++;
+                if (char === '}') braces--;
+                if (char === '[') brackets++;
+                if (char === ']') brackets--;
+            }
+            lastChar = char;
+        }
+
+        // If we're still in a string, close it
+        if (inString) {
+            fixed += '"';
+        }
+
+        // Close any open brackets/braces
+        while (brackets > 0) {
+            fixed += ']';
+            brackets--;
+        }
+        while (braces > 0) {
+            fixed += '}';
+            braces--;
+        }
+
+        return fixed;
+    }
+}
+
+async function callWithRetry<T>(
+    operation: (model: GenerativeModel) => Promise<T>,
+    parseResult: (text: string) => T
+): Promise<T> {
+    // Try primary model first
+    try {
+        const model = getModel(false);
+        console.log(`Trying ${PRIMARY_MODEL}...`);
+        const result = await operation(model);
+        return result;
+    } catch (primaryError) {
+        console.error(`${PRIMARY_MODEL} failed:`, primaryError);
+
+        // Try backup model
+        try {
+            const backupModel = getModel(true);
+            console.log(`Trying backup ${BACKUP_MODEL}...`);
+            const result = await operation(backupModel);
+            return result;
+        } catch (backupError) {
+            console.error(`${BACKUP_MODEL} also failed:`, backupError);
+            throw backupError;
+        }
+    }
+}
+
 export async function analyzeDocuments(
     fileParts: Part[],
     textContent?: string
 ): Promise<AnalysisResult> {
-    const model = getModel();
-
     const analysisPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework), an educational analyst.
 
 Analyze the following course materials and extract:
@@ -86,10 +178,11 @@ Analyze the following course materials and extract:
 3. Instructor Tendencies: What the instructor values
 4. Difficulty Level: introductory/intermediate/advanced
 5. Recommendations: What to focus on
+6. **IMPORTANT: detectedQuestionCount** - If there are any practice tests or past exams in the materials, COUNT the exact number of questions and return that number. If no practice test is found, return null.
 
 ${textContent ? `Context: ${textContent}` : ""}
 
-Respond ONLY with valid JSON:
+Respond with ONLY valid JSON, no additional text before or after:
 {
   "topics": [{ "topic": "Name", "percentage": 30, "subtopics": ["sub1"] }],
   "stylePatterns": {
@@ -104,14 +197,26 @@ Respond ONLY with valid JSON:
   },
   "instructorTendencies": ["Values concepts"],
   "difficultyLevel": "intermediate",
-  "recommendations": ["Focus on X"]
+  "recommendations": ["Focus on X"],
+  "detectedQuestionCount": 25
 }`;
 
-    const result = await model.generateContent([analysisPrompt, ...fileParts]);
-    const text = result.response.text();
-    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-    const jsonStr = jsonMatch[1]?.trim() || text.trim();
-    return JSON.parse(jsonStr) as AnalysisResult;
+    const model = getModel(false);
+
+    try {
+        const result = await model.generateContent([analysisPrompt, ...fileParts]);
+        const text = result.response.text();
+        const jsonStr = extractAndFixJSON(text);
+        return JSON.parse(jsonStr) as AnalysisResult;
+    } catch (error) {
+        // Try backup model
+        console.error("Primary model failed for analysis, trying backup...");
+        const backupModel = getModel(true);
+        const result = await backupModel.generateContent([analysisPrompt, ...fileParts]);
+        const text = result.response.text();
+        const jsonStr = extractAndFixJSON(text);
+        return JSON.parse(jsonStr) as AnalysisResult;
+    }
 }
 
 export async function generateExam(
@@ -123,18 +228,23 @@ export async function generateExam(
         timeLimit?: string;
     }
 ): Promise<GeneratedExam> {
-    const model = getModel();
-    const numQuestions = options?.numQuestions || 10;
+    // Use detected question count from analysis, or fallback to options, or default to 10
+    const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
     const examTitle = options?.examTitle || "Practice Exam";
     const timeLimit = options?.timeLimit || "60 minutes";
 
-    const prompt = `Generate a ${numQuestions}-question practice exam.
+    const prompt = `Generate a practice exam with EXACTLY ${numQuestions} questions.
 
-CRITICAL: If any practice tests are in the materials, match their EXACT format (numbering, point notation, MCQ style).
+CRITICAL INSTRUCTIONS:
+1. If any practice tests are in the materials, match their EXACT format (numbering, point notation, MCQ style)
+2. Generate EXACTLY ${numQuestions} questions - no more, no less
+3. Return ONLY valid JSON - no text before or after the JSON object
+4. Make sure all strings are properly quoted and terminated
+5. Do not use special characters that need escaping unless you escape them properly
 
 Analysis: ${JSON.stringify(analysis)}
 
-Respond ONLY with valid JSON:
+Return this exact JSON structure:
 {
   "title": "${examTitle}",
   "instructions": "Instructions here",
@@ -145,18 +255,30 @@ Respond ONLY with valid JSON:
       "number": 1,
       "points": 10,
       "type": "multiple-choice",
-      "question": "Question text",
-      "options": ["A) Opt1", "B) Opt2", "C) Opt3", "D) Opt4"],
-      "solution": "A) because...",
-      "rationalization": "Topic appeared often",
+      "question": "Question text here",
+      "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
+      "solution": "A) is correct because explanation here",
+      "rationalization": "This topic appeared frequently in source materials",
       "relatedTopics": ["Topic1"]
     }
   ]
-}`;
+}
 
-    const result = await model.generateContent([prompt, ...fileParts]);
-    const text = result.response.text();
-    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-    const jsonStr = jsonMatch[1]?.trim() || text.trim();
-    return JSON.parse(jsonStr) as GeneratedExam;
+Remember: Output ONLY the JSON object, nothing else.`;
+
+    const model = getModel(false);
+
+    try {
+        const result = await model.generateContent([prompt, ...fileParts]);
+        const text = result.response.text();
+        const jsonStr = extractAndFixJSON(text);
+        return JSON.parse(jsonStr) as GeneratedExam;
+    } catch (error) {
+        console.error("Primary model failed for generation, trying backup...");
+        const backupModel = getModel(true);
+        const result = await backupModel.generateContent([prompt, ...fileParts]);
+        const text = result.response.text();
+        const jsonStr = extractAndFixJSON(text);
+        return JSON.parse(jsonStr) as GeneratedExam;
+    }
 }
