@@ -4,9 +4,10 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 export interface AnalysisResult {
     topics: TopicDistribution[];
-    stylePatterns: StylePattern;
+    styleObservations: string[];
+    questionStyle: QuestionStyle;
     instructorTendencies: string[];
-    difficultyLevel: "introductory" | "intermediate" | "advanced";
+    difficultyLevel: string;
     recommendations: string[];
     detectedQuestionCount?: number;
 }
@@ -17,15 +18,11 @@ export interface TopicDistribution {
     subtopics: string[];
 }
 
-export interface StylePattern {
+export interface QuestionStyle {
     questionTypes: { type: string; frequency: number }[];
-    isWordyQuestions: boolean;
-    isCalculusHeavy: boolean;
-    significantFigures: number | null;
-    hasMultipleChoice: boolean;
-    hasFreeResponse: boolean;
-    averageQuestionLength: "short" | "medium" | "long";
-    commonTraps: string[];
+    prefersSituational: boolean;
+    formatNotes: string[];
+    commonPatterns: string[];
 }
 
 export interface GeneratedExam {
@@ -171,38 +168,53 @@ export async function analyzeDocuments(
 ): Promise<AnalysisResult> {
     const analysisPrompt = `You are J.E.F.F. (Joint Exam Forecasting Framework), an educational analyst.
 
-Analyze the following course materials and extract:
+Analyze the uploaded practice tests and course materials. Base ALL observations on what you ACTUALLY see in the documents.
 
-1. Topic Distribution: Topics covered and percentage estimates
-2. Style Patterns: Question types, wordiness, math level, traps
-3. Instructor Tendencies: What the instructor values
-4. Difficulty Level: introductory/intermediate/advanced
-5. Recommendations: What to focus on
-6. **CRITICAL: detectedQuestionCount** - If there are practice tests or past exams:
-   - Count how many questions are on a SINGLE typical test (not the total across all tests)
-   - If there are multiple tests, use the AVERAGE number of questions per test
-   - Example: If you see 3 tests with 8, 9, and 10 questions, return 9 (the average)
-   - If no practice test is found, return null
+Extract the following:
+
+1. **topics**: What topics are covered? Estimate percentage weight for each based on question frequency.
+
+2. **styleObservations**: List specific observations about the exam style. Examples:
+   - "Questions use real-world scenarios involving cars, projectiles, etc."
+   - "Most problems require multi-step calculations"
+   - "Significant figures are important (3 sig figs expected)"
+   - "Questions often include diagrams or figures"
+   - "Heavy emphasis on conceptual understanding"
+
+3. **questionStyle**: Analyze the question format:
+   - questionTypes: What types appear and how often?
+   - prefersSituational: Do questions use story/scenario setups (true) or are they direct/abstract (false)?
+   - formatNotes: How are questions formatted? (numbering style, point notation, etc.)
+   - commonPatterns: Recurring question structures or setups you notice
+
+4. **instructorTendencies**: What does the instructor seem to value?
+
+5. **difficultyLevel**: Your assessment of the difficulty
+
+6. **recommendations**: What should students focus on?
+
+7. **detectedQuestionCount**: Count questions on a SINGLE typical test (average if multiple tests)
 
 ${textContent ? `Context: ${textContent}` : ""}
 
-Respond with ONLY valid JSON, no additional text before or after:
+Respond with ONLY valid JSON:
 {
-  "topics": [{ "topic": "Name", "percentage": 30, "subtopics": ["sub1"] }],
-  "stylePatterns": {
-    "questionTypes": [{ "type": "multiple-choice", "frequency": 40 }],
-    "isWordyQuestions": true,
-    "isCalculusHeavy": false,
-    "significantFigures": 3,
-    "hasMultipleChoice": true,
-    "hasFreeResponse": true,
-    "averageQuestionLength": "medium",
-    "commonTraps": ["Unit errors"]
+  "topics": [{ "topic": "Kinematics", "percentage": 25, "subtopics": ["projectile motion", "free fall"] }],
+  "styleObservations": [
+    "Questions frequently use real-world scenarios (cars, balls, ramps)",
+    "Multi-part questions are common (a, b, c, d parts)",
+    "Requires showing work and using proper units"
+  ],
+  "questionStyle": {
+    "questionTypes": [{ "type": "free-response", "frequency": 60 }, { "type": "multiple-choice", "frequency": 40 }],
+    "prefersSituational": true,
+    "formatNotes": ["Questions numbered 1-10", "Points shown in parentheses", "Sub-parts labeled a) b) c)"],
+    "commonPatterns": ["Given a scenario, find multiple quantities", "Compare two situations"]
   },
-  "instructorTendencies": ["Values concepts"],
-  "difficultyLevel": "intermediate",
-  "recommendations": ["Focus on X"],
-  "detectedQuestionCount": 9
+  "instructorTendencies": ["Values problem-solving process over final answer", "Tests edge cases"],
+  "difficultyLevel": "intermediate - requires solid algebra and conceptual understanding",
+  "recommendations": ["Practice multi-step problems", "Review unit conversions"],
+  "detectedQuestionCount": 10
 }`;
 
     const model = getModel(false);
@@ -259,36 +271,46 @@ export async function generateExam(
 
     const prompt = `Generate a practice exam with EXACTLY ${numQuestions} questions.
 
-CRITICAL INSTRUCTIONS:
-1. If any practice tests are in the materials, match their EXACT format (numbering, point notation, MCQ style)
-2. Generate EXACTLY ${numQuestions} questions - no more, no less
-3. Return ONLY valid JSON - no text before or after the JSON object
-4. Make sure all strings are properly quoted and terminated
-5. Do not use special characters that need escaping unless you escape them properly
+CRITICAL: Base your questions on the practice tests in the uploaded materials.
 
-Analysis: ${JSON.stringify(analysis)}
+**Style Guidelines from Analysis:**
+${analysis.styleObservations?.join('\n') || 'Match the style of the input materials'}
 
-Return this exact JSON structure:
+**Question Style:**
+${analysis.questionStyle?.prefersSituational ?
+            '- PREFER situational/story-based questions over direct questions\n- Create realistic scenarios (e.g., "A car traveling at 60 mph...", "A ball is thrown from a rooftop...")' :
+            '- Match the direct question style from the practice tests'}
+${analysis.questionStyle?.commonPatterns?.map(p => `- ${p}`).join('\n') || ''}
+
+**Format Requirements:**
+${analysis.questionStyle?.formatNotes?.map(f => `- ${f}`).join('\n') || '- Match the format of the input practice tests'}
+
+**Topics to Cover (based on analysis):**
+${analysis.topics.map(t => `- ${t.topic} (${t.percentage}%)`).join('\n')}
+
+Analysis Summary: ${JSON.stringify(analysis)}
+
+Return ONLY valid JSON:
 {
   "title": "${examTitle}",
-  "instructions": "Instructions here",
+  "instructions": "Instructions matching the original test style",
   "totalPoints": 100,
   "timeLimit": "${timeLimit}",
   "questions": [
     {
       "number": 1,
       "points": 10,
-      "type": "multiple-choice",
-      "question": "Question text here",
-      "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
-      "solution": "A) is correct because explanation here",
-      "rationalization": "This topic appeared frequently in source materials",
-      "relatedTopics": ["Topic1"]
+      "type": "free-response",
+      "question": "A 5kg block slides down a frictionless 30-degree incline... (situational setup)",
+      "options": null,
+      "solution": "Step-by-step solution with work shown",
+      "rationalization": "This topic appeared in source materials",
+      "relatedTopics": ["Forces", "Inclined planes"]
     }
   ]
 }
 
-Remember: Output ONLY the JSON object, nothing else.`;
+Generate EXACTLY ${numQuestions} questions. Output ONLY the JSON.`;
 
     const model = getModel(false);
 

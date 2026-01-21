@@ -581,21 +581,24 @@ export default function Home() {
               <div className={styles.card}>
                 <h3>Style</h3>
                 <ul className={styles.infoList}>
-                  <li><span>Questions</span><span>{analysis.stylePatterns.isWordyQuestions ? "Wordy" : "Concise"}</span></li>
-                  <li><span>Math</span><span>{analysis.stylePatterns.isCalculusHeavy ? "Calculus" : "Algebra"}</span></li>
-                  {analysis.stylePatterns.significantFigures && (
-                    <li><span>Sig figs</span><span>{analysis.stylePatterns.significantFigures}</span></li>
-                  )}
+                  <li><span>Format</span><span>{analysis.questionStyle?.prefersSituational ? "Situational" : "Direct"}</span></li>
                   <li><span>Difficulty</span><span>{analysis.difficultyLevel}</span></li>
                 </ul>
+                {analysis.styleObservations && analysis.styleObservations.length > 0 && (
+                  <ul className={styles.trapsList}>
+                    {analysis.styleObservations.slice(0, 3).map((obs: string) => (
+                      <li key={obs} title={obs}>{obs}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
-              {analysis.stylePatterns.commonTraps.length > 0 && (
+              {analysis.questionStyle?.commonPatterns && analysis.questionStyle.commonPatterns.length > 0 && (
                 <div className={styles.card}>
-                  <h3>Common Traps</h3>
+                  <h3>Common Patterns</h3>
                   <ul className={styles.trapsList}>
-                    {analysis.stylePatterns.commonTraps.slice(0, 3).map((t) => (
-                      <li key={t} title={t}>{t}</li>
+                    {analysis.questionStyle.commonPatterns.slice(0, 3).map((p: string) => (
+                      <li key={p} title={p}>{p}</li>
                     ))}
                   </ul>
                 </div>
