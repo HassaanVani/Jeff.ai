@@ -271,24 +271,32 @@ export async function generateExam(
 
     const prompt = `Generate a practice exam with EXACTLY ${numQuestions} questions.
 
-CRITICAL: Base your questions on the practice tests in the uploaded materials.
+**CRITICAL - MATCH THE ORIGINAL DIFFICULTY AND LENGTH:**
+- Your questions MUST be the SAME difficulty level as the practice tests provided
+- Your questions MUST be the SAME LENGTH and COMPLEXITY as the originals
+- If the original questions have multiple parts (a, b, c, d), yours should too
+- If the original questions require multi-step calculations, yours should too
+- If the original questions are long and detailed, yours must be equally long and detailed
+- DO NOT simplify or shorten questions - match the originals exactly
+
+**Difficulty Level from Analysis:** ${analysis.difficultyLevel}
 
 **Style Guidelines from Analysis:**
 ${analysis.styleObservations?.join('\n') || 'Match the style of the input materials'}
 
 **Question Style:**
 ${analysis.questionStyle?.prefersSituational ?
-            '- PREFER situational/story-based questions over direct questions\n- Create realistic scenarios (e.g., "A car traveling at 60 mph...", "A ball is thrown from a rooftop...")' :
-            '- Match the direct question style from the practice tests'}
+            '- Use situational/story-based questions with realistic scenarios\n- Include specific numerical values and real-world context' :
+            '- Match the question style from the practice tests'}
 ${analysis.questionStyle?.commonPatterns?.map(p => `- ${p}`).join('\n') || ''}
 
 **Format Requirements:**
 ${analysis.questionStyle?.formatNotes?.map(f => `- ${f}`).join('\n') || '- Match the format of the input practice tests'}
 
-**Topics to Cover (based on analysis):**
+**Topics to Cover (match these percentages):**
 ${analysis.topics.map(t => `- ${t.topic} (${t.percentage}%)`).join('\n')}
 
-Analysis Summary: ${JSON.stringify(analysis)}
+Analysis: ${JSON.stringify(analysis)}
 
 Return ONLY valid JSON:
 {
@@ -301,11 +309,11 @@ Return ONLY valid JSON:
       "number": 1,
       "points": 10,
       "type": "free-response",
-      "question": "A 5kg block slides down a frictionless 30-degree incline... (situational setup)",
+      "question": "A detailed, multi-part question matching the difficulty of the originals...",
       "options": null,
-      "solution": "Step-by-step solution with work shown",
+      "solution": "Complete step-by-step solution with all work shown",
       "rationalization": "This topic appeared in source materials",
-      "relatedTopics": ["Forces", "Inclined planes"]
+      "relatedTopics": ["Topic1", "Topic2"]
     }
   ]
 }
