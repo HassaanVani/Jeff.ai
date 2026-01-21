@@ -136,31 +136,7 @@ function extractAndFixJSON(text: string): string {
     }
 }
 
-async function callWithRetry<T>(
-    operation: (model: GenerativeModel) => Promise<T>,
-    parseResult: (text: string) => T
-): Promise<T> {
-    // Try primary model first
-    try {
-        const model = getModel(false);
-        console.log(`Trying ${PRIMARY_MODEL}...`);
-        const result = await operation(model);
-        return result;
-    } catch (primaryError) {
-        console.error(`${PRIMARY_MODEL} failed:`, primaryError);
 
-        // Try backup model
-        try {
-            const backupModel = getModel(true);
-            console.log(`Trying backup ${BACKUP_MODEL}...`);
-            const result = await operation(backupModel);
-            return result;
-        } catch (backupError) {
-            console.error(`${BACKUP_MODEL} also failed:`, backupError);
-            throw backupError;
-        }
-    }
-}
 
 export async function analyzeDocuments(
     fileParts: Part[],
