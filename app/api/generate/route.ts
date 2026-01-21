@@ -55,15 +55,12 @@ export async function POST(request: NextRequest) {
                 // Use minimal defaults if analysis fails
                 analysis = {
                     topics: [{ topic: "General", percentage: 100, subtopics: [] }],
-                    stylePatterns: {
+                    styleObservations: ["Match the style of input materials"],
+                    questionStyle: {
                         questionTypes: [{ type: "mixed", frequency: 100 }],
-                        isWordyQuestions: false,
-                        isCalculusHeavy: false,
-                        significantFigures: null,
-                        hasMultipleChoice: true,
-                        hasFreeResponse: true,
-                        averageQuestionLength: "medium",
-                        commonTraps: [],
+                        prefersSituational: true,
+                        formatNotes: [],
+                        commonPatterns: [],
                     },
                     instructorTendencies: [],
                     difficultyLevel: "intermediate",
