@@ -178,7 +178,11 @@ Analyze the following course materials and extract:
 3. Instructor Tendencies: What the instructor values
 4. Difficulty Level: introductory/intermediate/advanced
 5. Recommendations: What to focus on
-6. **IMPORTANT: detectedQuestionCount** - If there are any practice tests or past exams in the materials, COUNT the exact number of questions and return that number. If no practice test is found, return null.
+6. **CRITICAL: detectedQuestionCount** - If there are practice tests or past exams:
+   - Count how many questions are on a SINGLE typical test (not the total across all tests)
+   - If there are multiple tests, use the AVERAGE number of questions per test
+   - Example: If you see 3 tests with 8, 9, and 10 questions, return 9 (the average)
+   - If no practice test is found, return null
 
 ${textContent ? `Context: ${textContent}` : ""}
 
@@ -198,7 +202,7 @@ Respond with ONLY valid JSON, no additional text before or after:
   "instructorTendencies": ["Values concepts"],
   "difficultyLevel": "intermediate",
   "recommendations": ["Focus on X"],
-  "detectedQuestionCount": 25
+  "detectedQuestionCount": 9
 }`;
 
     const model = getModel(false);

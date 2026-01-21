@@ -265,36 +265,60 @@ export default function Home() {
     const maxWidth = pageWidth - margin * 2;
     let y = margin;
 
-    // Convert LaTeX to readable text
-    const cleanLatex = (text: string): string => {
+    // Convert LaTeX and special chars to ASCII (jsPDF default font doesn't support Unicode well)
+    const cleanText = (text: string): string => {
       return text
-        .replace(/\$\$(.*?)\$\$/g, '$1') // Remove $$ delimiters
-        .replace(/\$(.*?)\$/g, '$1') // Remove $ delimiters
-        .replace(/\\frac\{(.*?)\}\{(.*?)\}/g, '($1)/($2)') // Fractions
-        .replace(/\\sqrt\{(.*?)\}/g, 'sqrt($1)') // Square roots
-        .replace(/\\times/g, '×')
-        .replace(/\\div/g, '÷')
-        .replace(/\\pm/g, '±')
-        .replace(/\\leq/g, '≤')
-        .replace(/\\geq/g, '≥')
-        .replace(/\\neq/g, '≠')
-        .replace(/\\approx/g, '≈')
-        .replace(/\\infty/g, '∞')
-        .replace(/\\pi/g, 'π')
-        .replace(/\\theta/g, 'θ')
-        .replace(/\\alpha/g, 'α')
-        .replace(/\\beta/g, 'β')
-        .replace(/\\gamma/g, 'γ')
-        .replace(/\\delta/g, 'Δ')
-        .replace(/\\Delta/g, 'Δ')
-        .replace(/\\sum/g, 'Σ')
-        .replace(/\\int/g, '∫')
-        .replace(/\^(\d)/g, '^$1') // Superscripts
+        // LaTeX delimiters
+        .replace(/\$\$(.*?)\$\$/g, '$1')
+        .replace(/\$(.*?)\$/g, '$1')
+        // LaTeX commands to ASCII
+        .replace(/\\frac\{(.*?)\}\{(.*?)\}/g, '($1)/($2)')
+        .replace(/\\sqrt\{(.*?)\}/g, 'sqrt($1)')
+        .replace(/\\times/g, 'x')
+        .replace(/\\cdot/g, '*')
+        .replace(/\\div/g, '/')
+        .replace(/\\pm/g, '+/-')
+        .replace(/\\leq/g, '<=')
+        .replace(/\\geq/g, '>=')
+        .replace(/\\neq/g, '!=')
+        .replace(/\\approx/g, '~')
+        .replace(/\\infty/g, 'infinity')
+        .replace(/\\pi/g, 'pi')
+        .replace(/\\theta/g, 'theta')
+        .replace(/\\alpha/g, 'alpha')
+        .replace(/\\beta/g, 'beta')
+        .replace(/\\gamma/g, 'gamma')
+        .replace(/\\delta/g, 'delta')
+        .replace(/\\Delta/g, 'Delta')
+        .replace(/\\mu/g, 'mu')
+        .replace(/\\sum/g, 'sum')
+        .replace(/\\int/g, 'integral')
+        // Superscripts and subscripts
+        .replace(/\^(\d)/g, '^$1')
         .replace(/\^\{(.*?)\}/g, '^($1)')
-        .replace(/_(\d)/g, '_$1') // Subscripts
+        .replace(/_(\d)/g, '_$1')
         .replace(/_\{(.*?)\}/g, '_($1)')
-        .replace(/\\[a-zA-Z]+/g, '') // Remove remaining LaTeX commands
-        .replace(/\{|\}/g, '') // Remove braces
+        // Clean up remaining LaTeX
+        .replace(/\\[a-zA-Z]+/g, '')
+        .replace(/\{|\}/g, '')
+        // Replace problematic Unicode with ASCII
+        .replace(/[μµ]/g, 'mu')
+        .replace(/[×]/g, 'x')
+        .replace(/[÷]/g, '/')
+        .replace(/[±]/g, '+/-')
+        .replace(/[≤]/g, '<=')
+        .replace(/[≥]/g, '>=')
+        .replace(/[≠]/g, '!=')
+        .replace(/[≈]/g, '~')
+        .replace(/[π]/g, 'pi')
+        .replace(/[θ]/g, 'theta')
+        .replace(/[α]/g, 'alpha')
+        .replace(/[β]/g, 'beta')
+        .replace(/[γ]/g, 'gamma')
+        .replace(/[δΔ]/g, 'delta')
+        .replace(/[∞]/g, 'infinity')
+        // Remove any remaining non-ASCII
+        .replace(/[^\x00-\x7F]/g, '')
         .trim();
     };
 
@@ -306,12 +330,12 @@ export default function Home() {
     };
 
     const addLine = (text: string, fontSize: number, isBold: boolean = false, indent: number = 0) => {
-      const cleaned = cleanLatex(text);
+      const cleaned = cleanText(text);
       doc.setFontSize(fontSize);
       doc.setFont("helvetica", isBold ? "bold" : "normal");
 
       const lines = doc.splitTextToSize(cleaned, maxWidth - indent);
-      const lineHeight = fontSize * 0.4;
+      const lineHeight = fontSize * 0.5; // Increased line height
 
       lines.forEach((line: string) => {
         checkPageBreak(lineHeight + 2);
