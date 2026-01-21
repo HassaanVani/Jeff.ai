@@ -206,16 +206,36 @@ Respond with ONLY valid JSON, no additional text before or after:
     try {
         const result = await model.generateContent([analysisPrompt, ...fileParts]);
         const text = result.response.text();
+
+        // Check if response looks like an error
+        if (!text.includes('{')) {
+            throw new Error(`Model returned non-JSON response: ${text.slice(0, 100)}`);
+        }
+
         const jsonStr = extractAndFixJSON(text);
         return JSON.parse(jsonStr) as AnalysisResult;
     } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error("Primary model failed:", errorMsg);
+
         // Try backup model
-        console.error("Primary model failed for analysis, trying backup...");
-        const backupModel = getModel(true);
-        const result = await backupModel.generateContent([analysisPrompt, ...fileParts]);
-        const text = result.response.text();
-        const jsonStr = extractAndFixJSON(text);
-        return JSON.parse(jsonStr) as AnalysisResult;
+        try {
+            const backupModel = getModel(true);
+            console.log("Trying backup model...");
+            const result = await backupModel.generateContent([analysisPrompt, ...fileParts]);
+            const text = result.response.text();
+
+            if (!text.includes('{')) {
+                throw new Error(`Backup model returned non-JSON: ${text.slice(0, 100)}`);
+            }
+
+            const jsonStr = extractAndFixJSON(text);
+            return JSON.parse(jsonStr) as AnalysisResult;
+        } catch (backupError) {
+            const backupMsg = backupError instanceof Error ? backupError.message : String(backupError);
+            console.error("Backup model also failed:", backupMsg);
+            throw new Error(`Analysis failed: ${errorMsg}`);
+        }
     }
 }
 
@@ -271,14 +291,33 @@ Remember: Output ONLY the JSON object, nothing else.`;
     try {
         const result = await model.generateContent([prompt, ...fileParts]);
         const text = result.response.text();
+
+        if (!text.includes('{')) {
+            throw new Error(`Model returned non-JSON: ${text.slice(0, 100)}`);
+        }
+
         const jsonStr = extractAndFixJSON(text);
         return JSON.parse(jsonStr) as GeneratedExam;
     } catch (error) {
-        console.error("Primary model failed for generation, trying backup...");
-        const backupModel = getModel(true);
-        const result = await backupModel.generateContent([prompt, ...fileParts]);
-        const text = result.response.text();
-        const jsonStr = extractAndFixJSON(text);
-        return JSON.parse(jsonStr) as GeneratedExam;
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error("Primary model failed:", errorMsg);
+
+        try {
+            const backupModel = getModel(true);
+            console.log("Trying backup model...");
+            const result = await backupModel.generateContent([prompt, ...fileParts]);
+            const text = result.response.text();
+
+            if (!text.includes('{')) {
+                throw new Error(`Backup model returned non-JSON: ${text.slice(0, 100)}`);
+            }
+
+            const jsonStr = extractAndFixJSON(text);
+            return JSON.parse(jsonStr) as GeneratedExam;
+        } catch (backupError) {
+            const backupMsg = backupError instanceof Error ? backupError.message : String(backupError);
+            console.error("Backup model also failed:", backupMsg);
+            throw new Error(`Generation failed: ${errorMsg}`);
+        }
     }
 }
