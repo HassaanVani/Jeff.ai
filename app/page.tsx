@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import { saveExam, getSavedExams, loadExam, deleteExam, updateExamScore, SavedExam } from "@/lib/storage";
 import jsPDF from "jspdf";
 
 type AppState = "ready" | "analyzing" | "analysis" | "generating" | "exam" | "taking";
@@ -24,6 +25,7 @@ interface UserAnswer {
   questionNum: number;
   answer: string;
   isCorrect?: boolean;
+  isPartial?: boolean;
 }
 
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
@@ -46,6 +48,23 @@ const PROGRESS_STAGES = {
   ],
 };
 
+function parseTimeLimit(timeLimit: string): number {
+  const match = timeLimit.match(/(\d+)\s*(minute|min|hour|hr)/i);
+  if (!match) return 60 * 60; // default 60 minutes
+  const value = parseInt(match[1]);
+  const unit = match[2].toLowerCase();
+  if (unit.startsWith("hour") || unit.startsWith("hr")) return value * 3600;
+  return value * 60;
+}
+
+function formatTime(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export default function Home() {
   const [state, setState] = useState<AppState>("ready");
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -58,8 +77,27 @@ export default function Home() {
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [showResults, setShowResults] = useState(false);
   const [progress, setProgress] = useState({ pct: 0, msg: "" });
-  const examRef = useRef<HTMLDivElement>(null);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [savedExams, setSavedExams] = useState<SavedExam[]>([]);
+  const [currentExamId, setCurrentExamId] = useState<string | null>(null);
+  const questionRefs = useRef<Map<number, HTMLElement>>(new Map());
   const progressInterval = useRef<NodeJS.Timeout | null>(null);
+  const timerInterval = useRef<NodeJS.Timeout | null>(null);
+  const blobUrlsRef = useRef<Set<string>>(new Set());
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const preLoadingStateRef = useRef<AppState>("ready");
+
+  // Load saved exams on mount
+  useEffect(() => {
+    setSavedExams(getSavedExams());
+  }, []);
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   // Progress bar simulation
   useEffect(() => {
@@ -94,6 +132,7 @@ export default function Home() {
         let preview: string | undefined;
         if (file.type.startsWith("image/")) {
           preview = URL.createObjectURL(file);
+          blobUrlsRef.current.add(preview);
         }
         return { id, file, preview };
       })
@@ -119,21 +158,54 @@ export default function Home() {
   );
 
   const removeFile = (id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
+    setFiles((prev) => {
+      const file = prev.find((f) => f.id === id);
+      if (file?.preview) {
+        URL.revokeObjectURL(file.preview);
+        blobUrlsRef.current.delete(file.preview);
+      }
+      return prev.filter((f) => f.id !== id);
+    });
   };
 
   const convertFilesToBase64 = async (uploadedFiles: UploadedFile[]): Promise<FileData[]> => {
     return Promise.all(
-      uploadedFiles.map(async (uf) => {
-        const arrayBuffer = await uf.file.arrayBuffer();
-        const base64 = Buffer.from(arrayBuffer).toString("base64");
-        return { base64, mimeType: uf.file.type, name: uf.file.name };
-      })
+      uploadedFiles.map(
+        (uf) =>
+          new Promise<FileData>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = reader.result as string;
+              const base64 = dataUrl.split(",")[1];
+              resolve({ base64, mimeType: uf.file.type, name: uf.file.name });
+            };
+            reader.onerror = () => reject(new Error(`Failed to read ${uf.file.name}`));
+            reader.readAsDataURL(uf.file);
+          })
+      )
     );
   };
 
+  const completeProgress = useCallback((callback: () => void) => {
+    if (progressInterval.current) clearInterval(progressInterval.current);
+    setProgress({ pct: 100, msg: "Complete!" });
+    setTimeout(callback, 400);
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    if (progressInterval.current) clearInterval(progressInterval.current);
+    setState(preLoadingStateRef.current);
+  }, []);
+
   const handleAnalyze = async () => {
     if (files.length === 0) return;
+    preLoadingStateRef.current = "ready";
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setState("analyzing");
     setError(null);
 
@@ -145,18 +217,21 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: converted }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Analysis failed");
 
-      setAnalysis(data.analysis);
-      // Auto-set question count if detected from practice test
-      if (data.analysis.detectedQuestionCount) {
-        setNumQuestions(data.analysis.detectedQuestionCount);
-      }
-      setState("analysis");
+      completeProgress(() => {
+        setAnalysis(data.analysis);
+        if (data.analysis.detectedQuestionCount) {
+          setNumQuestions(data.analysis.detectedQuestionCount);
+        }
+        setState("analysis");
+      });
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Analysis failed");
       setState("ready");
     }
@@ -164,6 +239,9 @@ export default function Home() {
 
   const handleQuickGenerate = async () => {
     if (files.length === 0) return;
+    preLoadingStateRef.current = "ready";
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setState("generating");
     setError(null);
 
@@ -175,15 +253,22 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: converted, skipAnalysis: true, options: { numQuestions } }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      setExam(data.exam);
-      if (data.analysis) setAnalysis(data.analysis);
-      setState("exam");
+      completeProgress(() => {
+        setExam(data.exam);
+        if (data.analysis) setAnalysis(data.analysis);
+        const id = saveExam(data.exam);
+        setCurrentExamId(id);
+        setSavedExams(getSavedExams());
+        setState("exam");
+      });
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Generation failed");
       setState("ready");
     }
@@ -191,6 +276,9 @@ export default function Home() {
 
   const handleGenerate = async () => {
     if (!analysis || fileData.length === 0) return;
+    preLoadingStateRef.current = "analysis";
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setState("generating");
     setError(null);
 
@@ -199,20 +287,37 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: fileData, analysis, options: { numQuestions } }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      setExam(data.exam);
-      setState("exam");
+      completeProgress(() => {
+        setExam(data.exam);
+        const id = saveExam(data.exam);
+        setCurrentExamId(id);
+        setSavedExams(getSavedExams());
+        setState("exam");
+      });
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Generation failed");
       setState("analysis");
     }
   };
 
   const handleReset = () => {
+    if (state !== "ready" && !window.confirm("Start over? Your current progress will be lost.")) {
+      return;
+    }
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    if (progressInterval.current) clearInterval(progressInterval.current);
+    blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    blobUrlsRef.current.clear();
     setState("ready");
     setFiles([]);
     setFileData([]);
@@ -221,12 +326,30 @@ export default function Home() {
     setError(null);
     setUserAnswers([]);
     setShowResults(false);
+    setCurrentExamId(null);
+    setSavedExams(getSavedExams());
+  };
+
+  const handleLoadExam = (id: string) => {
+    const loaded = loadExam(id);
+    if (!loaded) return;
+    setExam(loaded);
+    setCurrentExamId(id);
+    setUserAnswers([]);
+    setShowResults(false);
+    setState("exam");
+  };
+
+  const handleDeleteExam = (id: string) => {
+    deleteExam(id);
+    setSavedExams(getSavedExams());
   };
 
   const startTakingExam = () => {
     if (!exam) return;
     setUserAnswers(exam.questions.map((q) => ({ questionNum: q.number, answer: "" })));
     setShowResults(false);
+    setTimeLeft(parseTimeLimit(exam.timeLimit));
     setState("taking");
   };
 
@@ -253,6 +376,59 @@ export default function Home() {
 
     setUserAnswers(graded);
     setShowResults(true);
+
+    // Save score for MCQ-only initial grading
+    if (currentExamId) {
+      const correct = graded.filter((a) => a.isCorrect === true).length;
+      const gradeTotal = graded.filter((a) => a.isCorrect !== undefined).length;
+      updateExamScore(currentExamId, correct, 0, gradeTotal);
+      setSavedExams(getSavedExams());
+    }
+  };
+
+  // Exam countdown timer
+  const autoSubmitRef = useRef(false);
+  useEffect(() => {
+    if (state === "taking" && timeLeft !== null && !showResults) {
+      if (timeLeft <= 0) {
+        if (!autoSubmitRef.current) {
+          autoSubmitRef.current = true;
+          submitExam();
+        }
+        return;
+      }
+      timerInterval.current = setInterval(() => {
+        setTimeLeft((prev) => (prev !== null ? prev - 1 : null));
+      }, 1000);
+      return () => {
+        if (timerInterval.current) clearInterval(timerInterval.current);
+      };
+    }
+    if (state !== "taking") {
+      autoSubmitRef.current = false;
+      setTimeLeft(null);
+      if (timerInterval.current) clearInterval(timerInterval.current);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, timeLeft, showResults]);
+
+  const selfGrade = (questionNum: number, grade: "correct" | "partial" | "incorrect") => {
+    setUserAnswers((prev) => {
+      const updated = prev.map((a) =>
+        a.questionNum === questionNum
+          ? { ...a, isCorrect: grade === "correct", isPartial: grade === "partial" }
+          : a
+      );
+      // Persist updated score
+      if (currentExamId) {
+        const correct = updated.filter((a) => a.isCorrect === true && !a.isPartial).length;
+        const partial = updated.filter((a) => a.isPartial === true).length;
+        const total = updated.filter((a) => a.isCorrect !== undefined).length;
+        updateExamScore(currentExamId, correct, partial, total);
+        setSavedExams(getSavedExams());
+      }
+      return updated;
+    });
   };
 
   const exportPDF = () => {
@@ -440,8 +616,10 @@ export default function Home() {
     doc.save(`${exam.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`);
   };
 
-  const mcqScore = userAnswers.filter((a) => a.isCorrect === true).length;
-  const mcqTotal = userAnswers.filter((a) => a.isCorrect !== undefined).length;
+  const gradedAnswers = userAnswers.filter((a) => a.isCorrect !== undefined);
+  const correctCount = userAnswers.filter((a) => a.isCorrect === true && !a.isPartial).length;
+  const partialCount = userAnswers.filter((a) => a.isPartial === true).length;
+  const gradedTotal = gradedAnswers.length;
 
   return (
     <div className={styles.app}>
@@ -533,6 +711,40 @@ export default function Home() {
                 </div>
               </>
             )}
+
+            {savedExams.length > 0 && (
+              <div className={styles.historySection}>
+                <h3 className={styles.historyTitle}>Previous Exams</h3>
+                <div className={styles.historyList}>
+                  {savedExams.map((s) => (
+                    <div key={s.id} className={styles.historyItem}>
+                      <button
+                        className={styles.historyLoad}
+                        onClick={() => handleLoadExam(s.id)}
+                      >
+                        <span className={styles.historyName}>{s.title}</span>
+                        <span className={styles.historyMeta}>
+                          {s.questionCount} questions
+                          {s.lastScore ? ` | ${s.lastScore.correct}${s.lastScore.partial > 0 ? `+${s.lastScore.partial}p` : ""}/${s.lastScore.total}` : ""}
+                          {" | "}
+                          {new Date(s.date).toLocaleDateString()}
+                        </span>
+                      </button>
+                      <button
+                        className={styles.historyDelete}
+                        onClick={() => handleDeleteExam(s.id)}
+                        title="Delete"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -553,6 +765,9 @@ export default function Home() {
                 />
               </div>
               <p className={styles.progressMsg}>{progress.msg}</p>
+              <button onClick={handleCancel} className={styles.cancelBtn}>
+                Cancel
+              </button>
             </div>
           </section>
         )}
@@ -638,7 +853,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className={styles.questions} ref={examRef}>
+            <div className={styles.questions}>
               {exam.questions.map((q) => (
                 <article key={q.number} className={styles.question}>
                   <header className={styles.qHead}>
@@ -680,11 +895,16 @@ export default function Home() {
                 <h2>{exam.title}</h2>
                 {showResults && (
                   <span className={styles.scoreDisplay}>
-                    MCQ Score: {mcqScore}/{mcqTotal}
+                    Score: {correctCount}{partialCount > 0 ? ` + ${partialCount} partial` : ""}/{gradedTotal}
                   </span>
                 )}
               </div>
               <div className={styles.examActions}>
+                {!showResults && timeLeft !== null && (
+                  <span className={`${styles.timer} ${timeLeft <= 60 ? styles.timerDanger : timeLeft <= 300 ? styles.timerWarning : ""}`}>
+                    {formatTime(timeLeft)}
+                  </span>
+                )}
                 {!showResults ? (
                   <button onClick={submitExam} className={styles.primaryBtn}>Submit</button>
                 ) : (
@@ -693,15 +913,37 @@ export default function Home() {
               </div>
             </div>
 
+            <nav className={styles.questionNav}>
+              {exam.questions.map((q) => {
+                const ua = userAnswers.find((a) => a.questionNum === q.number);
+                const navClass = showResults && ua?.isCorrect !== undefined
+                  ? ua.isPartial ? styles.navPartial : ua.isCorrect ? styles.navCorrect : styles.navIncorrect
+                  : ua?.answer ? styles.navAnswered : "";
+                return (
+                  <button
+                    key={q.number}
+                    className={`${styles.navBtn} ${navClass}`}
+                    onClick={() => questionRefs.current.get(q.number)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                  >
+                    {q.number}
+                  </button>
+                );
+              })}
+            </nav>
+
             <div className={styles.questions}>
               {exam.questions.map((q) => {
                 const ua = userAnswers.find((a) => a.questionNum === q.number);
-                const showFeedback = showResults && ua?.isCorrect !== undefined;
+                const isMCQ = q.type === "multiple-choice" && q.options;
+                const feedbackClass = showResults && ua?.isCorrect !== undefined
+                  ? ua.isPartial ? styles.partial : ua.isCorrect ? styles.correct : styles.incorrect
+                  : "";
 
                 return (
                   <article
                     key={q.number}
-                    className={`${styles.question} ${showFeedback ? (ua?.isCorrect ? styles.correct : styles.incorrect) : ""}`}
+                    ref={(el) => { if (el) questionRefs.current.set(q.number, el); }}
+                    className={`${styles.question} ${feedbackClass}`}
                   >
                     <header className={styles.qHead}>
                       <span className={styles.qNum}>Q{q.number}</span>
@@ -748,6 +990,31 @@ export default function Home() {
                       <div className={styles.feedbackBox}>
                         <strong>Solution:</strong>
                         <p>{q.solution}</p>
+                        {!isMCQ && (
+                          <div className={styles.selfGradeRow}>
+                            <span className={styles.selfGradeLabel}>How did you do?</span>
+                            <div className={styles.selfGradeBtns}>
+                              <button
+                                className={`${styles.selfGradeBtn} ${styles.selfGradeCorrect} ${ua?.isCorrect && !ua?.isPartial ? styles.selfGradeActive : ""}`}
+                                onClick={() => selfGrade(q.number, "correct")}
+                              >
+                                Correct
+                              </button>
+                              <button
+                                className={`${styles.selfGradeBtn} ${styles.selfGradePartial} ${ua?.isPartial ? styles.selfGradeActive : ""}`}
+                                onClick={() => selfGrade(q.number, "partial")}
+                              >
+                                Partial
+                              </button>
+                              <button
+                                className={`${styles.selfGradeBtn} ${styles.selfGradeIncorrect} ${ua?.isCorrect === false && !ua?.isPartial ? styles.selfGradeActive : ""}`}
+                                onClick={() => selfGrade(q.number, "incorrect")}
+                              >
+                                Incorrect
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </article>
