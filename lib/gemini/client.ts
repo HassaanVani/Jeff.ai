@@ -72,6 +72,37 @@ export function processFiles(files: { base64: string; mimeType: string }[]): Par
     return files.map(file => fileToGenerativePart(file.base64, file.mimeType));
 }
 
+// Count open braces/brackets with proper escape handling
+function countBrackets(str: string): { braces: number; brackets: number; inString: boolean } {
+    let braces = 0, brackets = 0, inString = false;
+    for (let i = 0; i < str.length; i++) {
+        const char = str[i];
+        if (inString) {
+            if (char === '\\') { i++; continue; }
+            if (char === '"') inString = false;
+            continue;
+        }
+        if (char === '"') { inString = true; continue; }
+        if (char === '{') braces++;
+        else if (char === '}') braces--;
+        else if (char === '[') brackets++;
+        else if (char === ']') brackets--;
+    }
+    return { braces, brackets, inString };
+}
+
+// Close any open strings, brackets, and braces; remove trailing commas
+function closeBrackets(str: string): string {
+    const { braces, brackets, inString } = countBrackets(str);
+    let fixed = str;
+    if (inString) fixed += '"';
+    for (let i = 0; i < brackets; i++) fixed += ']';
+    for (let i = 0; i < braces; i++) fixed += '}';
+    // Remove trailing commas before closers
+    fixed = fixed.replace(/,(\s*[\]}])/g, '$1');
+    return fixed;
+}
+
 // Robust JSON extraction - handles truncated/malformed responses
 function extractAndFixJSON(text: string): string {
     // Remove markdown code blocks
@@ -80,7 +111,6 @@ function extractAndFixJSON(text: string): string {
     if (codeBlockMatch) {
         jsonStr = codeBlockMatch[1].trim();
     } else {
-        // Find JSON object boundaries
         const start = text.indexOf('{');
         const end = text.lastIndexOf('}');
         if (start !== -1 && end > start) {
@@ -88,52 +118,52 @@ function extractAndFixJSON(text: string): string {
         }
     }
 
-    // Try to fix common JSON issues
-    // Fix unterminated strings by finding the issue
+    // Try parsing as-is
     try {
         JSON.parse(jsonStr);
         return jsonStr;
-    } catch (e) {
-        // Try to fix truncated JSON
-        let fixed = jsonStr;
-
-        // Count open braces and brackets to close them
-        let braces = 0;
-        let brackets = 0;
-        let inString = false;
-        let lastChar = '';
-
-        for (let i = 0; i < fixed.length; i++) {
-            const char = fixed[i];
-            if (char === '"' && lastChar !== '\\') {
-                inString = !inString;
-            }
-            if (!inString) {
-                if (char === '{') braces++;
-                if (char === '}') braces--;
-                if (char === '[') brackets++;
-                if (char === ']') brackets--;
-            }
-            lastChar = char;
-        }
-
-        // If we're still in a string, close it
-        if (inString) {
-            fixed += '"';
-        }
-
-        // Close any open brackets/braces
-        while (brackets > 0) {
-            fixed += ']';
-            brackets--;
-        }
-        while (braces > 0) {
-            fixed += '}';
-            braces--;
-        }
-
-        return fixed;
+    } catch {
+        // Fall through to fix
     }
+
+    // First pass: close open brackets/braces
+    let fixed = closeBrackets(jsonStr);
+    try {
+        JSON.parse(fixed);
+        return fixed;
+    } catch {
+        // Fall through
+    }
+
+    // Second pass: strip the last incomplete property/element, then re-close
+    // This handles truncated values like: "key": tru  or  "key": "partial
+    fixed = jsonStr
+        .replace(/,\s*"[^"]*"?\s*:?\s*[^,\[\]{}"]*$/, '')  // incomplete object property
+        .replace(/,\s*[^,\[\]{}"]*$/, '');                    // incomplete array element
+    fixed = closeBrackets(fixed);
+    try {
+        JSON.parse(fixed);
+        return fixed;
+    } catch {
+        // Fall through
+    }
+
+    // Third pass: walk backwards to find last valid JSON boundary
+    for (let end = jsonStr.length; end > 0; end--) {
+        const char = jsonStr[end - 1];
+        if (char !== '"' && char !== '}' && char !== ']' && !/\d/.test(char)
+            && char !== 'e' && char !== 'l' && char !== 'u') continue;
+        const attempt = closeBrackets(jsonStr.slice(0, end));
+        try {
+            JSON.parse(attempt);
+            return attempt;
+        } catch {
+            continue;
+        }
+    }
+
+    // Return best effort
+    return closeBrackets(jsonStr);
 }
 
 
