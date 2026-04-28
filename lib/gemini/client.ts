@@ -46,7 +46,7 @@ export interface ExamQuestion {
 }
 
 // Primary and backup models
-const PRIMARY_MODEL = "gemini-3-flash";
+const PRIMARY_MODEL = "gemini-3-flash-preview";
 const BACKUP_MODEL = "gemini-2.5-pro";
 
 function getModel(useBackup: boolean = false): GenerativeModel {
