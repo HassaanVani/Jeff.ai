@@ -13,6 +13,7 @@ interface GenerateRequest {
     files: FileData[];
     analysis?: AnalysisResult;
     skipAnalysis?: boolean;
+    fastMode?: boolean;
     options?: {
         numQuestions?: number;
         examTitle?: string;
@@ -23,7 +24,7 @@ interface GenerateRequest {
 export async function POST(request: NextRequest) {
     try {
         const body: GenerateRequest = await request.json();
-        const { files, options, skipAnalysis } = body;
+        const { files, options, skipAnalysis, fastMode } = body;
         let { analysis } = body;
 
         if (!files || files.length === 0) {
@@ -46,7 +47,8 @@ export async function POST(request: NextRequest) {
                 base64: f.base64,
                 mimeType: f.mimeType,
                 name: f.name,
-            }))
+            })),
+            fastMode
         );
 
         // If skipping analysis, do a quick one internally

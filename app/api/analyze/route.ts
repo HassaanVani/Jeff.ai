@@ -12,9 +12,10 @@ interface FileData {
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { files, textContext } = body as {
+        const { files, textContext, fastMode } = body as {
             files: FileData[];
             textContext?: string;
+            fastMode?: boolean;
         };
 
         if (!files || files.length === 0) {
@@ -38,7 +39,8 @@ export async function POST(request: NextRequest) {
                 base64: f.base64,
                 mimeType: f.mimeType,
                 name: f.name,
-            }))
+            })),
+            fastMode
         );
 
         // Combine any user-provided text context with extracted PDF text

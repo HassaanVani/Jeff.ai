@@ -6,6 +6,7 @@ interface FileUploadProps {
   files: UploadedFile[];
   isDragActive: boolean;
   savedExams: SavedExam[];
+  fastMode: boolean;
   onDrop: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -13,14 +14,15 @@ interface FileUploadProps {
   onRemoveFile: (id: string) => void;
   onAnalyze: () => void;
   onQuickGenerate: () => void;
+  onFastModeChange: (val: boolean) => void;
   onLoadExam: (id: string) => void;
   onDeleteExam: (id: string) => void;
 }
 
 export default function FileUpload({
-  files, isDragActive, savedExams,
+  files, isDragActive, savedExams, fastMode,
   onDrop, onDragOver, onDragLeave, onFileInput,
-  onRemoveFile, onAnalyze, onQuickGenerate, onLoadExam, onDeleteExam,
+  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange, onLoadExam, onDeleteExam,
 }: FileUploadProps) {
   return (
     <section className={styles.uploadSection}>
@@ -76,6 +78,17 @@ export default function FileUpload({
                 </button>
               </div>
             ))}
+          </div>
+
+          <div className={styles.fastModeToggle}>
+            <label>
+              <input 
+                type="checkbox" 
+                checked={fastMode} 
+                onChange={(e) => onFastModeChange(e.target.checked)} 
+              />
+              Fast Mode (Extract text only, ignores diagrams/formatting)
+            </label>
           </div>
 
           <div className={styles.actionRow}>

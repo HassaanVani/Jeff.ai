@@ -33,6 +33,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [insufficientQuestions, setInsufficientQuestions] = useState(false);
   const [isDragActive, setIsDragActive] = useState(false);
+  const [fastMode, setFastMode] = useState(false);
   const [numQuestions, setNumQuestions] = useState(10);
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [showResults, setShowResults] = useState(false);
@@ -176,7 +177,7 @@ export default function Home() {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: prep.converted }),
+        body: JSON.stringify({ files: prep.converted, fastMode }),
         signal: prep.signal,
       });
       const data = await response.json();
@@ -201,7 +202,7 @@ export default function Home() {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: prep.converted, skipAnalysis: true, options: { numQuestions } }),
+        body: JSON.stringify({ files: prep.converted, skipAnalysis: true, fastMode, options: { numQuestions } }),
         signal: prep.signal,
       });
       const data = await response.json();
@@ -235,7 +236,7 @@ export default function Home() {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: fileData, analysis, options: { numQuestions } }),
+        body: JSON.stringify({ files: fileData, analysis, fastMode, options: { numQuestions } }),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -273,6 +274,7 @@ export default function Home() {
     setExam(null);
     setError(null);
     setInsufficientQuestions(false);
+    setFastMode(false);
     setUserAnswers([]);
     setShowResults(false);
     setCurrentExamId(null);
@@ -377,6 +379,7 @@ export default function Home() {
             files={files}
             isDragActive={isDragActive}
             savedExams={savedExams}
+            fastMode={fastMode}
             onDrop={handleDrop}
             onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
             onDragLeave={() => setIsDragActive(false)}
@@ -384,6 +387,7 @@ export default function Home() {
             onRemoveFile={removeFile}
             onAnalyze={handleAnalyze}
             onQuickGenerate={handleQuickGenerate}
+            onFastModeChange={setFastMode}
             onLoadExam={handleLoadExam}
             onDeleteExam={handleDeleteExam}
           />

@@ -91,14 +91,16 @@ export function fileToGenerativePart(base64Data: string, mimeType: string): Part
 
 /**
  * Process uploaded files into Gemini-compatible Parts.
- * - PDFs: extract text server-side, send as text Part (falls back to inlineData if extraction fails)
- * - Images: send as inlineData Part (Gemini handles image interpretation natively)
+ * - PDFs: always sent as inlineData (multimodal) so the model sees diagrams,
+ *   formatting, and images. Text is additionally extracted for prompt context.
+ * - Images: sent as inlineData (Gemini handles image interpretation natively).
  *
  * Returns { parts, extractedText } — extractedText is the concatenated PDF text
- * which can be injected into prompts for additional context.
+ * which can be injected into prompts for supplementary context.
  */
 export async function processFiles(
-    files: { base64: string; mimeType: string; name?: string }[]
+    files: { base64: string; mimeType: string; name?: string }[],
+    textOnlyMode: boolean = false
 ): Promise<{ parts: Part[]; extractedText: string }> {
     const parts: Part[] = [];
     const textChunks: string[] = [];
@@ -106,17 +108,23 @@ export async function processFiles(
     for (const file of files) {
         if (file.mimeType === "application/pdf") {
             const text = await extractTextFromPDF(file.base64);
-            if (text.length > 0) {
-                // Successfully extracted text — send as text Part
-                const label = file.name ? `[${file.name}]:\n` : "";
-                parts.push({ text: `${label}${text}` });
+            const hasText = text.length > 0;
+            
+            if (hasText) {
                 textChunks.push(text);
-            } else {
-                // Extraction failed (scanned PDF) — fall back to multimodal
-                parts.push(fileToGenerativePart(file.base64, file.mimeType));
+                if (textOnlyMode) {
+                    // Fast mode: only send the extracted text, drop visual context
+                    const label = file.name ? `[${file.name}]:\n` : "";
+                    parts.push({ text: `${label}${text}` });
+                    continue;
+                }
             }
+            
+            // Standard mode or fallback: send the original file as inlineData
+            // preserves diagrams, images, formatting, and visual layout.
+            parts.push(fileToGenerativePart(file.base64, file.mimeType));
         } else {
-            // Images go through as inlineData
+            // Images always go through as inlineData
             parts.push(fileToGenerativePart(file.base64, file.mimeType));
         }
     }
@@ -175,7 +183,10 @@ export async function generateExam(
         timeLimit?: string;
     }
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam> }> {
-    const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
+    // Detected count drives the prompt (what to ask the model for)
+    const promptQuestionCount = analysis.detectedQuestionCount || options?.numQuestions || 10;
+    // User's requested count is what we validate against
+    const userRequestedCount = options?.numQuestions || promptQuestionCount;
     const prompt = buildGenerationPrompt(analysis, options);
     const modelOpts: ModelOptions = { temperature: 0.7, responseSchema: EXAM_SCHEMA };
 
@@ -184,7 +195,7 @@ export async function generateExam(
         const result = await model.generateContent([prompt, ...fileParts]);
         const exam = JSON.parse(result.response.text()) as GeneratedExam;
 
-        const validation = validateExam(exam, numQuestions);
+        const validation = validateExam(exam, userRequestedCount);
         if (!validation.valid) {
             console.warn("Exam validation issues (non-fatal):", validation.issues);
         }
@@ -199,7 +210,7 @@ export async function generateExam(
             const result = await backupModel.generateContent([prompt, ...fileParts]);
             const exam = JSON.parse(result.response.text()) as GeneratedExam;
 
-            const validation = validateExam(exam, numQuestions);
+            const validation = validateExam(exam, userRequestedCount);
             if (!validation.valid) {
                 console.warn("Exam validation issues (non-fatal, backup):", validation.issues);
             }
