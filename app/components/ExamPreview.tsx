@@ -5,11 +5,17 @@ interface ExamPreviewProps {
   exam: GeneratedExam;
   onExportPDF: () => void;
   onStartTaking: () => void;
+  insufficientQuestions?: boolean;
 }
 
-export default function ExamPreview({ exam, onExportPDF, onStartTaking }: ExamPreviewProps) {
+export default function ExamPreview({ exam, onExportPDF, onStartTaking, insufficientQuestions }: ExamPreviewProps) {
   return (
     <section className={styles.examSection}>
+      {insufficientQuestions && (
+        <div className={styles.warningBar}>
+          Note: We couldn't generate the full amount of requested questions while maintaining the original difficulty and style.
+        </div>
+      )}
       <div className={styles.examBar}>
         <div>
           <h2>{exam.title}</h2>

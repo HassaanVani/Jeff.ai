@@ -32,16 +32,22 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Convert files to Gemini format
-        const fileParts = processFiles(
+        // Process files — extracts text from PDFs, passes images through
+        const { parts: fileParts, extractedText } = await processFiles(
             files.map((f) => ({
                 base64: f.base64,
                 mimeType: f.mimeType,
+                name: f.name,
             }))
         );
 
+        // Combine any user-provided text context with extracted PDF text
+        const combinedContext = [textContext, extractedText]
+            .filter(Boolean)
+            .join("\n\n") || undefined;
+
         // Run analysis
-        const analysis: AnalysisResult = await analyzeDocuments(fileParts, textContext);
+        const analysis: AnalysisResult = await analyzeDocuments(fileParts, combinedContext);
 
         return NextResponse.json({
             success: true,
@@ -58,3 +64,4 @@ export async function POST(request: NextRequest) {
         );
     }
 }
+

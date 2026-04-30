@@ -1,6 +1,23 @@
 import jsPDF from "jspdf";
 import { GeneratedExam } from "./gemini/client";
 
+/**
+ * Extract raw text from a base64-encoded PDF.
+ * Returns the extracted text, or an empty string if extraction fails
+ * (e.g. scanned image PDFs with no text layer).
+ */
+export async function extractTextFromPDF(base64Data: string): Promise<string> {
+  try {
+    const buffer = Buffer.from(base64Data, "base64");
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse({ data: buffer });
+    const result = await parser.getText();
+    return result.text?.trim() || "";
+  } catch (err) {
+    console.warn("PDF text extraction failed, falling back to multimodal:", err);
+    return "";
+  }
+}
 // Convert LaTeX and Unicode to ASCII — jsPDF's default Helvetica doesn't support Unicode
 function cleanText(text: string): string {
   return text

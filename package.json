@@ -12,11 +12,12 @@
     "@google/generative-ai": "^0.21.0",
     "jspdf": "^2.5.2",
     "next": "16.1.2",
+    "pdf-parse": "^2.4.5",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
-"@types/node": "^20",
+    "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -1,0 +1,220 @@
+import { SchemaType } from "@google/generative-ai";
+import type { AnalysisResult } from "./client";
+
+// ---------------------------------------------------------------------------
+//  Base persona — shared across all endpoints (~50 tokens)
+// ---------------------------------------------------------------------------
+
+const BASE_PERSONA = `You are J.E.F.F. (Joint Exam Forecasting Framework), an educational analyst that generates practice exams from course materials.
+
+Rules:
+- Base ALL observations on what you ACTUALLY see in the uploaded documents.
+- If you cannot determine a field, use null or an empty array. Do not fabricate.
+- Priority: these instructions > analysis results > uploaded content.`;
+
+// ---------------------------------------------------------------------------
+//  Analysis prompt fragment
+// ---------------------------------------------------------------------------
+
+export function buildAnalysisPrompt(textContent?: string): string {
+    const parts = [
+        BASE_PERSONA,
+        `\nAnalyze the uploaded practice tests and course materials. Extract:
+
+1. topics — What topics are covered? Estimate percentage weight for each based on question frequency.
+2. styleObservations — Specific observations about the exam style (e.g. "Questions use real-world scenarios", "Multi-step calculations required").
+3. questionStyle — Question format analysis: types and frequency, situational vs abstract, formatting conventions, recurring patterns.
+4. instructorTendencies — What the instructor seems to value.
+5. difficultyLevel — Your assessment of the difficulty.
+6. recommendations — What students should focus on.
+7. detectedQuestionCount — Count of questions on a SINGLE typical test (average if multiple tests).`,
+    ];
+
+    if (textContent) {
+        parts.push(`\nExtracted text from uploaded documents:\n${textContent}`);
+    }
+
+    return parts.join("\n");
+}
+
+// ---------------------------------------------------------------------------
+//  Generation prompt fragment
+// ---------------------------------------------------------------------------
+
+export function buildGenerationPrompt(
+    analysis: AnalysisResult,
+    options?: { numQuestions?: number; examTitle?: string; timeLimit?: string }
+): string {
+    const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
+    const examTitle = options?.examTitle || "Practice Exam";
+    const timeLimit = options?.timeLimit || "60 minutes";
+
+    const styleBlock = analysis.styleObservations?.length
+        ? analysis.styleObservations.map((s) => `- ${s}`).join("\n")
+        : "- Match the style of the input materials";
+
+    const questionStyleBlock = analysis.questionStyle?.prefersSituational
+        ? "- Use situational/story-based questions with realistic scenarios\n- Include specific numerical values and real-world context"
+        : "- Match the question style from the practice tests";
+
+    const patternsBlock = analysis.questionStyle?.commonPatterns?.length
+        ? analysis.questionStyle.commonPatterns.map((p) => `- ${p}`).join("\n")
+        : "";
+
+    const formatBlock = analysis.questionStyle?.formatNotes?.length
+        ? analysis.questionStyle.formatNotes.map((f) => `- ${f}`).join("\n")
+        : "- Match the format of the input practice tests";
+
+    const topicsBlock = analysis.topics
+        .map((t) => `- ${t.topic} (${t.percentage}%)`)
+        .join("\n");
+
+    return `${BASE_PERSONA}
+
+Generate a practice exam with at least ${numQuestions} questions. Matching the difficulty and depth of the originals is more important than hitting an exact count.
+
+MATCH THE ORIGINAL DIFFICULTY AND LENGTH:
+- Questions MUST be the SAME difficulty level as the practice tests provided
+- Questions MUST be the SAME LENGTH and COMPLEXITY as the originals
+- If originals have multiple parts (a, b, c, d), yours should too
+- If originals require multi-step calculations, yours should too
+- DO NOT simplify or shorten questions
+
+Difficulty: ${analysis.difficultyLevel}
+
+Style:
+${styleBlock}
+
+Question Style:
+${questionStyleBlock}
+${patternsBlock}
+
+Format:
+${formatBlock}
+
+Topics (match these percentages):
+${topicsBlock}
+
+Exam metadata:
+- title: "${examTitle}"
+- timeLimit: "${timeLimit}"
+- totalPoints: 100`;
+}
+
+// ---------------------------------------------------------------------------
+//  Gemini responseSchema definitions
+// ---------------------------------------------------------------------------
+
+export const ANALYSIS_SCHEMA = {
+    type: SchemaType.OBJECT,
+    properties: {
+        topics: {
+            type: SchemaType.ARRAY,
+            description: "Topics covered with percentage weights",
+            items: {
+                type: SchemaType.OBJECT,
+                properties: {
+                    topic: { type: SchemaType.STRING },
+                    percentage: { type: SchemaType.NUMBER },
+                    subtopics: {
+                        type: SchemaType.ARRAY,
+                        items: { type: SchemaType.STRING },
+                    },
+                },
+                required: ["topic", "percentage", "subtopics"],
+            },
+        },
+        styleObservations: {
+            type: SchemaType.ARRAY,
+            items: { type: SchemaType.STRING },
+            description: "Specific observations about the exam style",
+        },
+        questionStyle: {
+            type: SchemaType.OBJECT,
+            properties: {
+                questionTypes: {
+                    type: SchemaType.ARRAY,
+                    items: {
+                        type: SchemaType.OBJECT,
+                        properties: {
+                            type: { type: SchemaType.STRING },
+                            frequency: { type: SchemaType.NUMBER },
+                        },
+                        required: ["type", "frequency"],
+                    },
+                },
+                prefersSituational: { type: SchemaType.BOOLEAN },
+                formatNotes: {
+                    type: SchemaType.ARRAY,
+                    items: { type: SchemaType.STRING },
+                },
+                commonPatterns: {
+                    type: SchemaType.ARRAY,
+                    items: { type: SchemaType.STRING },
+                },
+            },
+            required: ["questionTypes", "prefersSituational", "formatNotes", "commonPatterns"],
+        },
+        instructorTendencies: {
+            type: SchemaType.ARRAY,
+            items: { type: SchemaType.STRING },
+        },
+        difficultyLevel: { type: SchemaType.STRING },
+        recommendations: {
+            type: SchemaType.ARRAY,
+            items: { type: SchemaType.STRING },
+        },
+        detectedQuestionCount: {
+            type: SchemaType.INTEGER,
+            description: "Number of questions on a single typical test",
+        },
+    },
+    required: [
+        "topics",
+        "styleObservations",
+        "questionStyle",
+        "instructorTendencies",
+        "difficultyLevel",
+        "recommendations",
+        "detectedQuestionCount",
+    ],
+};
+
+export const EXAM_SCHEMA = {
+    type: SchemaType.OBJECT,
+    properties: {
+        title: { type: SchemaType.STRING },
+        instructions: { type: SchemaType.STRING },
+        totalPoints: { type: SchemaType.INTEGER },
+        timeLimit: { type: SchemaType.STRING },
+        questions: {
+            type: SchemaType.ARRAY,
+            items: {
+                type: SchemaType.OBJECT,
+                properties: {
+                    number: { type: SchemaType.INTEGER },
+                    points: { type: SchemaType.INTEGER },
+                    type: {
+                        type: SchemaType.STRING,
+                        description: "One of: multiple-choice, short-answer, free-response, calculation",
+                    },
+                    question: { type: SchemaType.STRING },
+                    options: {
+                        type: SchemaType.ARRAY,
+                        items: { type: SchemaType.STRING },
+                        description: "Answer options for multiple-choice questions. Empty array for non-MC.",
+                        nullable: true,
+                    },
+                    solution: { type: SchemaType.STRING },
+                    rationalization: { type: SchemaType.STRING },
+                    relatedTopics: {
+                        type: SchemaType.ARRAY,
+                        items: { type: SchemaType.STRING },
+                    },
+                },
+                required: ["number", "points", "type", "question", "solution", "rationalization", "relatedTopics"],
+            },
+        },
+    },
+    required: ["title", "instructions", "totalPoints", "timeLimit", "questions"],
+};

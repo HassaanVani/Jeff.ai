@@ -31,6 +31,7 @@ export default function Home() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [exam, setExam] = useState<GeneratedExam | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [insufficientQuestions, setInsufficientQuestions] = useState(false);
   const [isDragActive, setIsDragActive] = useState(false);
   const [numQuestions, setNumQuestions] = useState(10);
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
@@ -209,6 +210,9 @@ export default function Home() {
       finishApiCall(() => {
         setExam(data.exam);
         if (data.analysis) setAnalysis(data.analysis);
+        if (data.validation?.insufficientQuestions) {
+          setInsufficientQuestions(true);
+        }
         const id = saveExam(data.exam);
         setCurrentExamId(id);
         setSavedExams(getSavedExams());
@@ -239,6 +243,9 @@ export default function Home() {
 
       finishApiCall(() => {
         setExam(data.exam);
+        if (data.validation?.insufficientQuestions) {
+          setInsufficientQuestions(true);
+        }
         const id = saveExam(data.exam);
         setCurrentExamId(id);
         setSavedExams(getSavedExams());
@@ -265,6 +272,7 @@ export default function Home() {
     setAnalysis(null);
     setExam(null);
     setError(null);
+    setInsufficientQuestions(false);
     setUserAnswers([]);
     setShowResults(false);
     setCurrentExamId(null);
@@ -403,6 +411,7 @@ export default function Home() {
             exam={exam}
             onExportPDF={() => exportPDF(exam)}
             onStartTaking={startTakingExam}
+            insufficientQuestions={insufficientQuestions}
           />
         )}
 

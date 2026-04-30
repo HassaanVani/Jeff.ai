@@ -40,10 +40,12 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const fileParts = processFiles(
+        // Process files — extracts text from PDFs, passes images through
+        const { parts: fileParts } = await processFiles(
             files.map((f) => ({
                 base64: f.base64,
                 mimeType: f.mimeType,
+                name: f.name,
             }))
         );
 
@@ -69,11 +71,12 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        const exam: GeneratedExam = await generateExam(fileParts, analysis, options);
+        const { exam, validation } = await generateExam(fileParts, analysis, options);
 
         return NextResponse.json({
             success: true,
             exam,
+            validation,
             analysis,
         });
     } catch (error) {
@@ -86,3 +89,4 @@ export async function POST(request: NextRequest) {
         );
     }
 }
+
