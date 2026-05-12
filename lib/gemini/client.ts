@@ -109,7 +109,7 @@ export async function processFiles(
         if (file.mimeType === "application/pdf") {
             const text = await extractTextFromPDF(file.base64);
             const hasText = text.length > 0;
-            
+
             if (hasText) {
                 textChunks.push(text);
                 if (textOnlyMode) {
@@ -119,7 +119,7 @@ export async function processFiles(
                     continue;
                 }
             }
-            
+
             // Standard mode or fallback: send the original file as inlineData
             // preserves diagrams, images, formatting, and visual layout.
             parts.push(fileToGenerativePart(file.base64, file.mimeType));
