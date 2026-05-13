@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { GeneratedCluster, ClusterItem } from "@/lib/cluster/types";
-import { exportClusterJSON, exportClusterText } from "@/lib/cluster/storage";
+import { exportClusterJSON, exportClusterText, exportClusterPDF, exportClusterDOCX } from "@/lib/cluster/storage";
 import styles from "../page.module.css";
 
 interface ClusterPreviewProps {
@@ -130,6 +130,18 @@ export default function ClusterPreview({
                     className={styles.btnSecondary}
                 >
                     Export .json
+                </button>
+                <button
+                    onClick={() => exportClusterPDF(generated)}
+                    className={styles.btnSecondary}
+                >
+                    Export .pdf
+                </button>
+                <button
+                    onClick={() => exportClusterDOCX(generated)}
+                    className={styles.btnSecondary}
+                >
+                    Export .docx
                 </button>
                 <button
                     onClick={onStartTaking}

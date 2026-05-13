@@ -39,9 +39,9 @@ export function validateCluster(cluster: ClusterQuestion): ClusterValidationResu
 
     // --- Item count ---
 
-    if (!cluster.items || cluster.items.length < 5) {
+    if (!cluster.items || cluster.items.length < 3) {
         issues.push(
-            `Only ${cluster.items?.length ?? 0} items (need ≥5). Regents clusters have 5-7 items.`
+            `Only ${cluster.items?.length ?? 0} items (need ≥3).`
         );
     }
 
@@ -53,13 +53,39 @@ export function validateCluster(cluster: ClusterQuestion): ClusterValidationResu
     if (mcCount < 2) {
         issues.push(`Only ${mcCount} MC items (need ≥2)`);
     }
-    if (crCount < 2) {
-        issues.push(`Only ${crCount} CR items (need ≥2)`);
+    if (crCount < 1) {
+        issues.push(`Only ${crCount} CR items (need ≥1)`);
+    }
+
+    // --- Issue #3 Fix: Item progression check ---
+    // Items should progress from comprehension → analysis → synthesis.
+    // Early items should be simpler (MC), final item should be higher-order (CR).
+
+    if (cluster.items && cluster.items.length >= 3) {
+        const firstItem = cluster.items[0];
+        const lastItem = cluster.items[cluster.items.length - 1];
+
+        // First item should be MC (comprehension/recall)
+        if (firstItem && firstItem.type !== "multiple-choice") {
+            issues.push(
+                `Item progression: first item should be MC (comprehension), but is ${firstItem.type}. ` +
+                `NYS clusters start with simpler recall/identification items.`
+            );
+        }
+
+        // Last item should be CR (synthesis/evaluation) — not MC
+        if (lastItem && lastItem.type !== "constructed-response") {
+            issues.push(
+                `Item progression: final item should be CR (synthesis/evaluation), but is ${lastItem.type}. ` +
+                `NYS clusters end with explanation, CER, or comparison items.`
+            );
+        }
     }
 
     // --- Per-item validation ---
 
     const numbers = new Set<number>();
+    const mcCorrectOptions: string[] = [];
 
     for (const item of cluster.items ?? []) {
         // Sequential numbering
@@ -75,23 +101,34 @@ export function validateCluster(cluster: ClusterQuestion): ClusterValidationResu
                     `Item ${item.number}: MC question must have exactly 4 options (has ${item.options?.length ?? 0})`
                 );
             }
-            if (item.points !== 1) {
-                issues.push(
-                    `Item ${item.number}: MC items should be 1 point (is ${item.points})`
-                );
+
+            // Issue #4 partial: Check distractor quality — options should have varied content
+            if (item.options && item.options.length === 4) {
+                const uniqueOptions = new Set(item.options.map(o => o.trim().toLowerCase()));
+                if (uniqueOptions.size < 4) {
+                    issues.push(
+                        `Item ${item.number}: MC options contain duplicates`
+                    );
+                }
+            }
+
+            // Track correct option numbers for distractor diversity check (Issue #4)
+            const correctMatch = item.solution?.match(/\((\d)\)/);
+            if (correctMatch) {
+                mcCorrectOptions.push(correctMatch[1]);
             }
         }
 
-        // CR: must have response format
+        // CR: must have response format; points 1-3 (Issue #5: widened from 2-3)
         if (item.type === "constructed-response") {
             if (!item.responseFormat) {
                 issues.push(
                     `Item ${item.number}: CR item missing responseFormat`
                 );
             }
-            if (item.points < 2 || item.points > 3) {
+            if (item.points < 1 || item.points > 3) {
                 issues.push(
-                    `Item ${item.number}: CR items should be 2-3 points (is ${item.points})`
+                    `Item ${item.number}: CR items should be 1-3 points (is ${item.points})`
                 );
             }
         }
@@ -111,35 +148,52 @@ export function validateCluster(cluster: ClusterQuestion): ClusterValidationResu
         }
     }
 
-    // --- Point total ---
+    // --- Issue #4 Fix: MC correct answer diversity ---
+    // If all MC items have the same correct option, the cluster has a pattern problem
+    if (mcCorrectOptions.length >= 3) {
+        const allSame = mcCorrectOptions.every((o) => o === mcCorrectOptions[0]);
+        if (allSame) {
+            issues.push(
+                `All ${mcCorrectOptions.length} MC items have the same correct answer (${mcCorrectOptions[0]}). ` +
+                `Correct answers should vary across items.`
+            );
+        }
+    }
+
+    // --- Issue #5 Fix: Wider point tolerance ---
 
     const pointSum = cluster.items?.reduce((sum, i) => sum + (i.points || 0), 0) ?? 0;
-    if (cluster.totalPoints && Math.abs(pointSum - cluster.totalPoints) > 1) {
+    if (cluster.totalPoints && Math.abs(pointSum - cluster.totalPoints) > 2) {
         issues.push(
             `Item points sum (${pointSum}) doesn't match totalPoints (${cluster.totalPoints})`
         );
     }
 
-    // --- Data reference check ---
-    // At least one item should reference data from the stimulus
+    // --- Issue #4 Fix: Tighter data reference check ---
+    // Check that at least one item specifically references a data element by label or type keyword
     const stimulusHasData =
         cluster.stimulus?.dataElements && cluster.stimulus.dataElements.length > 0;
     if (stimulusHasData && cluster.items) {
-        const itemTexts = cluster.items.map((i) => i.question.toLowerCase()).join(" ");
-        const dataLabels = cluster.stimulus.dataElements.map((d) =>
-            d.label.toLowerCase()
-        );
-        const referencesData = dataLabels.some(
-            (label) =>
-                itemTexts.includes("table") ||
-                itemTexts.includes("graph") ||
-                itemTexts.includes("diagram") ||
-                itemTexts.includes("data") ||
-                itemTexts.includes(label.split(":")[0] ?? "")
-        );
-        if (!referencesData) {
+        // Build a set of specific references to look for
+        const dataRefs: string[] = [];
+        for (const d of cluster.stimulus.dataElements) {
+            // Add the element type (e.g., "table", "graph")
+            dataRefs.push(d.type.toLowerCase());
+            // Add the label prefix before the colon (e.g., "Table 1", "Graph 1")
+            const labelPrefix = d.label.split(":")[0]?.trim().toLowerCase();
+            if (labelPrefix) dataRefs.push(labelPrefix);
+        }
+
+        // Check each item individually — at least one must reference a specific data element
+        const anyItemReferencesData = cluster.items.some((item) => {
+            const qLower = item.question.toLowerCase();
+            return dataRefs.some((ref) => qLower.includes(ref));
+        });
+
+        if (!anyItemReferencesData) {
             issues.push(
-                "No items appear to reference the stimulus data elements. At least one item should use the provided data."
+                "No items reference specific stimulus data elements (e.g., 'Table 1', 'Graph 1'). " +
+                "At least one item should direct students to use the provided data."
             );
         }
     }

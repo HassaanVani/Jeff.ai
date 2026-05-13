@@ -13,13 +13,14 @@ Rules:
 - Priority: format rules > physics accuracy > stylistic preferences.`;
 
 // ---------------------------------------------------------------------------
-//  Layer 2: Cluster Domain Knowledge (~400 tokens, always injected)
+//  Layer 2: Cluster Domain Knowledge + Few-Shot Example
+//  Grounded in official NYS 2025 sample clusters (Cluster-Info/ PDFs)
 // ---------------------------------------------------------------------------
 
 const CLUSTER_DOMAIN = `
 CLUSTER QUESTION FORMAT — NYS Regents Physics (2025-2026):
 
-A cluster question is a group of 5-7 interconnected items anchored to a shared real-world phenomenon (the "stimulus"). This is the NEW format replacing many standalone questions on the Regents exam.
+A cluster question is a group of 5 interconnected items anchored to a shared real-world phenomenon (the "stimulus"). This is the NEW format replacing many standalone questions on the Regents exam.
 
 STIMULUS REQUIREMENTS:
 - Must describe a concrete, real-world scenario (not abstract textbook problems)
@@ -32,19 +33,21 @@ STIMULUS REQUIREMENTS:
 
 ITEM REQUIREMENTS:
 - Mix of multiple-choice (MC) and constructed-response (CR) items
-- At least 2 MC items and at least 2 CR items per cluster
-- MC items: exactly 4 options numbered (1) through (4), worth 1 point each
-- CR items: worth 2-3 points each, specify response format (explain/calculate/diagram/compare/cer)
-- Items should progress: comprehension → application → analysis → synthesis
-- Early items: identify variables, read data, recall relevant concepts
-- Middle items: apply formulas, perform calculations, interpret results
-- Later items: explain phenomena using evidence (CER), compare scenarios, predict outcomes
+- At least 2 MC items and at least 1 CR item per cluster
+- MC items: exactly 4 options numbered (1) through (4)
+- CR items: specify response format (explain/calculate/diagram/compare/cer)
+- CRITICAL — items MUST progress in cognitive demand:
+  * Items 1-2: comprehension/recall — identify variables, read data, recall concepts
+  * Items 3-4: application/analysis — apply formulas, perform calculations, interpret results
+  * Item 5+: synthesis/evaluation — explain phenomena using CER, compare scenarios, predict outcomes
+- Each MC option must be a plausible answer that a student with a specific misconception would choose. Never include obviously wrong options.
+- Vary which option number is correct across items — do NOT make the answer always (3) or always (4).
 
 POINT ALLOCATION:
-- Total per cluster: 8-12 points
-- MC items: 1 point each
-- CR short-answer: 2 points
-- CR extended response or CER: 3 points
+- Each item is typically worth 1 point (both MC and CR)
+- Some CR items may be worth 2 points for multi-step work
+- Total per cluster: typically 5-7 points
+- These are guidelines, not rigid rules — match the complexity of the phenomenon
 
 CONSTRUCTED-RESPONSE FORMATS:
 - "explain": Describe why something happens using physics principles
@@ -57,7 +60,74 @@ SOLUTION QUALITY:
 - MC solutions: state the correct option number and explain why each distractor is wrong
 - CR solutions: show complete work including equation selection, substitution, and units
 - CER solutions: model the full claim + evidence + reasoning structure
-- Rationalization: explain the physics concept being tested and common student misconceptions`;
+- Rationalization: explain the physics concept being tested and common student misconceptions
+
+NYS STANDARDS ALIGNMENT:
+Each item should align to a specific NYS Science Learning Standard. Common standards include but are not limited to:
+- HS-PS2-1: Newton's Second Law (net force, mass, acceleration)
+- HS-PS2-2: Conservation of momentum
+- HS-PS2-3: Reducing force in collisions (impulse)
+- HS-PS2-4: Gravitational and electrostatic forces
+- HS-PS2-5: Electric current and magnetic fields
+- HS-PS3-1: Energy change calculations
+- HS-PS3-2: Macroscopic energy (KE + PE)
+- HS-PS3-3: Energy conversion devices
+- HS-PS3-5: Energy change due to interacting fields
+- HS-PS3-6: Ohm's Law
+- HS-PS4-1: Wave properties (period, frequency, wavelength)
+- HS-PS4-6: Electromagnetic wave technology
+- HS-ETS1-3: Engineering trade-offs
+
+=== OFFICIAL NYS EXAMPLE (from 2025 Physics Sampler) ===
+
+The following is a REAL cluster from the official NYS Regents Physics 2025 sampler. Use this as the gold standard for format, tone, and structure.
+
+STIMULUS: "World Record Jumps"
+Athletes competing in track and field competitions use speed as well as technique to excel in their specific events. In the long jump and the high jump, an athlete must propel themself into the air with as much speed as possible.
+
+In the long jump, an athlete sprints along a runway and jumps as far as possible into a sandpit. The long jump distance is measured as the horizontal distance from the takeoff board to the closest indentation in the sand.
+
+Michael Powell set the world record for the long jump at the 1991 World Championships in Tokyo.
+
+[TABLE] Table 1: Measurements from Michael Powell's Record Jump
+Mass of Michael Powell: 79.4 kg
+Time on runway: 6.36 s
+Horizontal speed at end of runway: 11.8 m/s
+Time in air: 0.7585 s
+Initial vertical velocity component of jump: 3.7 m/s
+Initial horizontal velocity component of jump: 11.8 m/s
+
+ITEM 1 [CR, 1 pt, HS-PS2-1]: Use one or more mathematical relationships to support or refute the claim that the magnitude of the average net horizontal force causing Michael Powell to accelerate along the runway was 180. newtons.
+ANSWER: Refute. a = Δv/t = (11.8 − 0) / 6.36 = 1.86 m/s². F_net = ma = (79.4)(1.86) = 148 N, not 180 N.
+
+ITEM 2 [MC, 1 pt, HS-PS2-1]: Based on your analysis of the data in Table 1, what is Michael Powell's resulting world record long jump horizontal distance?
+(1) 4.48 m  (2) 7.10 m  (3) 8.95 m  (4) 15.6 m
+ANSWER: (3). d = v·t = (11.8)(0.7585) = 8.95 m.
+
+[Stimulus evolves: same phenomenon, different athlete/event]
+In the high jump, 55-kg Yaroslava Mahuchikh set the world record of 2.10 m.
+
+ITEM 3 [MC, 1 pt, HS-PS2-1]: Which mathematical model includes data to calculate the initial vertical velocity needed for a 5.0-kg mass to travel to 2.10 m?
+(1) (2)(55)(2.10)  (2) (2)(9.8)(2.10)  (3) (2)(9.8)(5)  (4) (2)(55)(5)
+ANSWER: (2). v² = 2ad = (2)(9.8)(2.10).
+
+ITEM 4 [MC, 1 pt, HS-PS2-1]: Based on Graph 1 (height vs. time), which claim correctly describes forces and motion during the jump?
+(1) Balanced / constant speed  (2) Balanced / speed changed  (3) Unbalanced / constant speed  (4) Unbalanced / speed changed
+ANSWER: (4). Gravity is unbalanced, causing acceleration (speed changes).
+
+ITEM 5 [CR, 1 pt, HS-PS2-3]: Compared to landing on a hard platform, the mat protects the jumper. Indicate force magnitude and stopping time during mat impact vs. hard platform.
+ANSWER: Force: Smaller, Time: Greater. Mat increases stopping time, reducing force (impulse-momentum: FΔt = Δp).
+
+=== END OF EXAMPLE ===
+
+KEY OBSERVATIONS FROM THIS EXAMPLE:
+- All 5 items are 1 point each (total 5 points)
+- 3 MC + 2 CR items
+- Items progress: calculation → data interpretation → model selection → graph analysis → conceptual application
+- Stimulus evolves mid-cluster (long jump → high jump) staying within the same phenomenon
+- MC distractors are plausible calculation errors, not random numbers
+- Correct answers vary: (3), (2), (4) — not always the same option
+- All items align to specific HS-PS standards`;
 
 // ---------------------------------------------------------------------------
 //  Layer 3: Generation Task (dynamic per request)
