@@ -140,6 +140,8 @@ export function buildClusterPrompt(options: ClusterGenerateOptions): string {
         itemCount = 6,
         equationFirst = false,
         sourceEquation,
+        theme,
+        avoidTheme,
     } = options;
 
     const parts = [BASE_PERSONA, CLUSTER_DOMAIN];
@@ -164,16 +166,36 @@ Build your cluster phenomenon BACKWARDS from this equation:
 Do NOT just ask "use this equation to solve..." — embed it naturally in the phenomenon.`);
     }
 
-    // Topic selection
+    // Topic / standards selection
     if (topics && topics.length > 0) {
         parts.push(`
-TOPIC FOCUS:
-Build the cluster phenomenon around these physics topics: ${topics.join(", ")}.
-The stimulus and majority of items should test these areas, but you may include 1-2 items that bridge to adjacent topics if it makes the scenario more realistic.`);
+STANDARDS FOCUS:
+Build the cluster to assess these NYS standards: ${topics.join(", ")}.
+The stimulus and majority of items should align to these standards, but you may include 1-2 items that bridge to adjacent standards if it makes the scenario more realistic.
+Use the standard codes in your nyssStandards field.`);
     } else {
         parts.push(`
 TOPIC SELECTION:
 Choose any physics topic from the NYS Regents curriculum. Pick a specific, interesting real-world phenomenon that would engage a high school student. Surprise me — avoid the most overused scenarios (projectile from a cliff, simple circuit with batteries).`);
+    }
+
+    // Theme — optional real-world context
+    if (theme && theme.trim()) {
+        parts.push(`
+THEME CONSTRAINT:
+The user wants the cluster phenomenon to involve: "${theme.trim()}"
+Build your real-world scenario around this theme. Be specific and creative — for example:
+- If the theme is "planes", use a specific aircraft like an F-22 Raptor or Boeing 747
+- If the theme is "basketball", set the scenario during an NBA game with real physics
+- If the theme is "cooking", use thermodynamics of a specific recipe
+The theme must feel natural, not forced. Every item should plausibly connect to the themed phenomenon.`);
+    }
+
+    if (avoidTheme && avoidTheme.trim()) {
+        parts.push(`
+AVOID CONSTRAINT:
+The user specifically wants to AVOID the following scenarios or themes: "${avoidTheme.trim()}"
+Under NO circumstances should the phenomenon involve these elements. Pick something entirely different.`);
     }
 
     // Difficulty

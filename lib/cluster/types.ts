@@ -86,29 +86,49 @@ export interface ClusterGenerateOptions {
     itemCount?: number;          // 5-7 (default 6)
     equationFirst?: boolean;     // Start from a ref table equation
     sourceEquation?: string;     // Specific equation to build from
+    theme?: string;              // Optional real-world theme (e.g. "planes", "basketball")
+    avoidTheme?: string;         // Optional scenarios to avoid (e.g. "cars", "rollercoasters")
 }
 
 // ---------------------------------------------------------------------------
-//  Physics topic taxonomy (for the selector UI)
+//  NYS Science Standards — one button per standard (for the selector UI)
+//  Extracted from Cluster-Info/NYS Science Standards Applied to Physics 2026.pdf
 // ---------------------------------------------------------------------------
 
-export const PHYSICS_TOPICS = [
-    "Kinematics",
-    "Dynamics (Forces)",
-    "Circular Motion & Gravity",
-    "Momentum & Impulse",
-    "Work, Energy & Power",
-    "Electrostatics",
-    "Electric Circuits",
-    "Magnetism",
-    "Waves",
-    "Sound",
-    "Light & Optics",
-    "Modern Physics",
-    "Nuclear Physics",
+export interface NYSStandard {
+    code: string;        // e.g. "HS-PS2-1"
+    shortName: string;   // e.g. "Newton's 2nd Law"
+    description: string; // Full standard text
+}
+
+export const NYS_STANDARDS: NYSStandard[] = [
+    // Forces and Interactions
+    { code: "HS-PS2-1", shortName: "Newton's 2nd Law", description: "Analyze data to support the claim that Newton's Second Law describes the relationship among net force, mass, and acceleration." },
+    { code: "HS-PS2-2", shortName: "Conservation of Momentum", description: "Use mathematical representations to support the claim that total momentum is conserved when there is no net force." },
+    { code: "HS-PS2-3", shortName: "Reducing Force in Collisions", description: "Apply ideas to design a device that minimizes force on an object during a collision." },
+    { code: "HS-PS2-4", shortName: "Gravitational & Electrostatic Forces", description: "Use Newton's Law of Gravitation and Coulomb's Law to describe and predict forces between objects." },
+    { code: "HS-PS2-5", shortName: "Electric Current & Magnetism", description: "Investigate evidence that electric current produces a magnetic field and a changing magnetic field produces current." },
+    // Energy
+    { code: "HS-PS3-1", shortName: "Energy Change Calculations", description: "Create a computational model to calculate energy change in one component of a system." },
+    { code: "HS-PS3-2", shortName: "KE + PE Models", description: "Develop models to illustrate that macroscopic energy can be accounted for as motion and position energy." },
+    { code: "HS-PS3-3", shortName: "Energy Conversion Devices", description: "Design a device that converts one form of energy into another within given constraints." },
+    { code: "HS-PS3-4", shortName: "2nd Law of Thermodynamics", description: "Investigate evidence that thermal energy transfer results in more uniform energy distribution (2nd Law)." },
+    { code: "HS-PS3-5", shortName: "Energy from Fields", description: "Model two objects interacting through electric or magnetic fields to illustrate forces and energy changes." },
+    { code: "HS-PS3-6", shortName: "Ohm's Law", description: "Analyze data to support the claim that Ohm's Law describes the relationship among voltage, current, and resistance." },
+    // Waves
+    { code: "HS-PS4-1", shortName: "Wave Properties", description: "Use math to support claims about relationships among period, frequency, wavelength, and speed of waves." },
+    { code: "HS-PS4-5", shortName: "Photoelectric Effect", description: "Communicate technical information about how the photoelectric effect is used in technologies." },
+    { code: "HS-PS4-6", shortName: "EM Wave Technology", description: "Design a solution using electromagnetic wave properties for information transfer." },
+    // Nuclear
+    { code: "HS-PS1-8", shortName: "Nuclear Processes", description: "Develop models to illustrate changes in nuclear composition and energy released during fission, fusion, and decay." },
+    // Engineering
+    { code: "HS-ETS1-1", shortName: "Define Engineering Problems", description: "Analyze a major global challenge to specify qualitative and quantitative criteria and constraints." },
+    { code: "HS-ETS1-3", shortName: "Engineering Trade-offs", description: "Evaluate a solution to a complex real-world problem based on criteria and trade-offs." },
+    // Earth/Space (used in astronomy clusters)
+    { code: "HS-ESS1-2", shortName: "Big Bang Evidence", description: "Construct an explanation of the Big Bang theory based on astronomical evidence." },
 ] as const;
 
-export type PhysicsTopic = typeof PHYSICS_TOPICS[number];
+export type NYSStandardCode = typeof NYS_STANDARDS[number]["code"];
 
 /**
  * Common reference table equations — used for equation-first mode.

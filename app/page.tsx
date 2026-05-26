@@ -6,9 +6,8 @@ import styles from "./page.module.css";
 import type {
     GeneratedCluster,
     ClusterGenerateOptions,
-    PhysicsTopic,
 } from "@/lib/cluster/types";
-import { PHYSICS_TOPICS, REFERENCE_TABLE_EQUATIONS } from "@/lib/cluster/types";
+import { NYS_STANDARDS, REFERENCE_TABLE_EQUATIONS } from "@/lib/cluster/types";
 import {
     saveCluster,
     getSavedClusters,
@@ -28,23 +27,25 @@ export default function Home() {
     const [error, setError] = useState<string | null>(null);
 
     // Generation options
-    const [selectedTopics, setSelectedTopics] = useState<PhysicsTopic[]>([]);
+    const [selectedStandards, setSelectedStandards] = useState<string[]>([]);
     const [difficulty, setDifficulty] = useState<"standard" | "challenging">(
         "standard"
     );
     const [equationFirst, setEquationFirst] = useState(false);
     const [selectedEquation, setSelectedEquation] = useState("");
+    const [theme, setTheme] = useState("");
+    const [avoidTheme, setAvoidTheme] = useState("");
 
     // Load saved clusters on mount
     useEffect(() => {
         setSavedClusters(getSavedClusters());
     }, []);
 
-    const toggleTopic = (topic: PhysicsTopic) => {
-        setSelectedTopics((prev) =>
-            prev.includes(topic)
-                ? prev.filter((t) => t !== topic)
-                : [...prev, topic]
+    const toggleStandard = (code: string) => {
+        setSelectedStandards((prev) =>
+            prev.includes(code)
+                ? prev.filter((c) => c !== code)
+                : [...prev, code]
         );
     };
 
@@ -54,13 +55,15 @@ export default function Home() {
             setError(null);
 
             const options: ClusterGenerateOptions = {
-                topics: lucky ? [] : selectedTopics.length > 0 ? selectedTopics : undefined,
+                topics: lucky ? [] : selectedStandards.length > 0 ? selectedStandards : undefined,
                 difficulty,
-                itemCount: 6,
+                itemCount: 5,
                 equationFirst,
                 sourceEquation: equationFirst && selectedEquation
                     ? selectedEquation
                     : undefined,
+                theme: theme.trim() || undefined,
+                avoidTheme: avoidTheme.trim() || undefined,
             };
 
             try {
@@ -91,7 +94,7 @@ export default function Home() {
                 setState("home");
             }
         },
-        [selectedTopics, difficulty, equationFirst, selectedEquation]
+        [selectedStandards, difficulty, equationFirst, selectedEquation, theme, avoidTheme]
     );
 
     const handleLoadCluster = (id: string) => {
@@ -142,31 +145,67 @@ export default function Home() {
                             </h2>
                             <p className={styles.panelDesc}>
                                 NYS Regents Physics — Phenomenon-based cluster
-                                with 5-7 interconnected items (MC + CR)
+                                with interconnected items (MC + CR)
                             </p>
 
-                            {/* Topic selector */}
+                            {/* Standards selector */}
                             <div className={styles.optionGroup}>
                                 <label className={styles.optionLabel}>
-                                    Topics{" "}
+                                    NYS Standards{" "}
                                     <span className={styles.optionHint}>
                                         (optional — leave empty for random)
                                     </span>
                                 </label>
-                                <div className={styles.topicGrid}>
-                                    {PHYSICS_TOPICS.map((topic) => (
+                                <div className={styles.standardsGrid}>
+                                    {NYS_STANDARDS.map((std) => (
                                         <button
-                                            key={topic}
-                                            className={`${styles.topicChip} ${
-                                                selectedTopics.includes(topic)
-                                                    ? styles.topicChipActive
+                                            key={std.code}
+                                            className={`${styles.standardChip} ${
+                                                selectedStandards.includes(std.code)
+                                                    ? styles.standardChipActive
                                                     : ""
                                             }`}
-                                            onClick={() => toggleTopic(topic)}
+                                            onClick={() => toggleStandard(std.code)}
+                                            title={std.description}
                                         >
-                                            {topic}
+                                            <span className={styles.standardCode}>{std.code}</span>
+                                            <span className={styles.standardName}>{std.shortName}</span>
                                         </button>
                                     ))}
+                                </div>
+                            </div>
+
+                            {/* Theme & Avoid */}
+                            <div className={styles.optionGroupRow}>
+                                <div className={styles.optionGroupHalf}>
+                                    <label className={styles.optionLabel}>
+                                        Theme{" "}
+                                        <span className={styles.optionHint}>
+                                            (e.g. &quot;planes&quot;)
+                                        </span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className={styles.themeInput}
+                                        placeholder="Theme..."
+                                        value={theme}
+                                        onChange={(e) => setTheme(e.target.value)}
+                                    />
+                                </div>
+                                <div className={styles.optionGroupHalf}>
+                                    <label className={styles.optionLabel}>
+                                        Try to avoid{" "}
+                                        <span className={styles.optionHint}>
+                                            (e.g. &quot;cars&quot;)
+                                        </span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className={styles.themeInput}
+                                        placeholder="Avoid..."
+                                        value={avoidTheme}
+                                        onChange={(e) => setAvoidTheme(e.target.value)}
+                                    />
                                 </div>
                             </div>
 

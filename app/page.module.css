@@ -142,6 +142,16 @@
     margin-bottom: 20px;
 }
 
+.optionGroupRow {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.optionGroupHalf {
+    flex: 1;
+}
+
 .optionLabel {
     display: flex;
     align-items: center;
@@ -161,7 +171,7 @@
     font-weight: 400;
 }
 
-/* Topic grid */
+/* Topic grid (legacy compat) */
 .topicGrid {
     display: flex;
     flex-wrap: wrap;
@@ -189,6 +199,85 @@
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--accent-text);
+}
+
+/* Standards grid */
+.standardsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px;
+}
+
+.standardChip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: var(--font);
+    text-align: left;
+}
+
+.standardChip:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.standardChipActive {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent-text);
+}
+
+.standardCode {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+}
+
+.standardChipActive .standardCode {
+    background: rgba(108, 140, 255, 0.2);
+    color: var(--accent);
+}
+
+.standardName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Theme input */
+.themeInput {
+    width: 100%;
+    padding: 9px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--font);
+    transition: border-color var(--transition);
+}
+
+.themeInput::placeholder {
+    color: var(--text-dim);
+}
+
+.themeInput:focus {
+    outline: none;
+    border-color: var(--accent);
 }
 
 /* Difficulty toggle */
