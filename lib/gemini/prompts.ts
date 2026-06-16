@@ -62,14 +62,14 @@ export function buildGenerationPrompt(
 7. Nuclear Physics: Focus on a scenario likely involving nuclear decay.
 8. Modern physics: Focus on a topic that may include the photoelectric effect.
 ` : `
-1. Electrostatics (general concept, electric fields/forces/potential).
-2. Circuits (resistor/current/voltage networks).
-3. Electromagnetism (magnetic fields, forces, induction, Faraday's/Lenz's laws).
-4. Sound waves (wave equations, interference, intensity).
-5. Optics (reflection, refraction, lenses, mirrors).
-6. Double Slit (diffraction and interference).
-7. Nuclear Physics (binding energy, radioactivity, decay).
-8. Modern physics (quantum effects, photons, photoelectric effect).
+1. Electrostatics: Focus on topics like electric fields of charge distributions, electrostatic forces, electric potential/potential energy, parallel-plate configurations, charge acceleration/kinematics, or Gauss's law applications.
+2. Circuits: Focus on DC circuits, resistor networks (series/parallel combination), current, voltage drops, power dissipation, RC circuits (transient behavior), Kirchhoff's loop/junction rules, or internal resistance of power supplies.
+3. Electromagnetism: Focus on magnetic fields of currents (Ampere's/Biot-Savart law), magnetic force on moving charges/currents, induction, Faraday's law, Lenz's law, motional EMF, inductors, RLC circuits, or generators/motors.
+4. Sound waves: Focus on wave equations, sound speed in media, wave harmonics in pipes/strings, Doppler effect, sound intensity levels (decibels), interference/beats, or acoustic resonance.
+5. Optics: Focus on reflection, refraction (Snell's law), total internal reflection, lens/mirror equations, ray tracing/drawing, combination of optical elements, dispersion, or polarization.
+6. Double Slit: Focus on wave optics, double-slit or single-slit diffraction, thin film interference, diffraction gratings, resolution limits, or light interference calculations (with or without small angle approximation depending on the scale).
+7. Nuclear Physics: Focus on binding energy, nuclear mass defect, radioactivity, alpha/beta/gamma decay modes, half-life/decay rates, fission, fusion, or nuclear reactions.
+8. Modern physics: Focus on quantum phenomena, photoelectric effect, Compton scattering, de Broglie wavelength, photon energy/momentum, Bohr model of the atom, blackbody radiation, or Heisenberg's uncertainty principle.
 `;
 
         return `${BASE_PERSONA}
@@ -79,9 +79,18 @@ ${specPrompt}
 
 CRITICAL CONSTRAINTS & FORMATTING RULES:
 - Generate EXACTLY 8 questions.
-- Every question MUST be based on a distinct, rich, real-world scenario (e.g., medical devices, atmospheric phenomena, engineering applications, industrial processes).
+- Every question MUST be based on a distinct, rich, real-world scenario. Pull from a diverse, creative array of fields across questions to avoid repetition. Examples of target domains:
+  * Biomechanics, physiology, or bio-electricity (e.g., electrocardiograms, nerve conduction, defibrillator dynamics, bio-impedance sensors).
+  * Space exploration, astrophysics, and aerospace (e.g., spacecraft propulsion, ion engines, planetary magnetospheres, cosmic ray deflection, solar sails).
+  * Geophysics, meteorology, and oceanography (e.g., seismic wave propagation, Earth's geomagnetic field, lightning discharges, ocean acoustics, atmospheric ionization).
+  * High-tech instrumentation and laboratory physics (e.g., mass spectrometers, cyclotron particle accelerators, magnetic confinement in fusion reactors, electron microscopes).
+  * Renewable energy systems and green tech (e.g., electromagnetic induction generators, photovoltaic cell efficiency, wind turbine dynamics, magneto-hydrodynamic power).
+  * Advanced communications and signal processing (e.g., fiber optic dispersion, acoustic levitation, sonar imaging, radar tracking, waveguide propagation).
+  * Consumer electronics and modern tech (e.g., capacitive/resistive touchscreens, noise-canceling headsets, magnetic levitation trains, camera lens arrays).
+  * Medical diagnostics and therapy (e.g., MRI gradient coils, ultrasonic scanning, radiotherapy particle beams, laser eye surgery refraction).
+- Avoid repeating the same scenario types or domains across different questions within the same exam, or falling back on standard abstract textbook setups (like "a charge of q is placed..."). Frame each question starting with the real-world system and its concrete parameters, and derive the physics from it.
 - Every question MUST be a multi-part short-answer/calculation question (e.g., divided into parts a, b, c, d). DO NOT generate multiple-choice questions. Set the "type" field to "calculation" or "free-response".
-- Questions MUST allow for cross-unit referencing (e.g., using kinematics or forces in electrostatics, energy conservation in electromagnetism, etc.).
+- Questions MUST allow for cross-unit referencing (e.g., using kinematics or forces in electrostatics, energy conservation or mechanical dynamics in electromagnetism, etc.).
 - Questions MUST match the advanced rigour, difficulty, length, and complexity of the physics final exams provided in the source materials.
 - For all calculations, provide clear step-by-step mathematical solutions in LaTeX.
 - Do NOT use the small angle approximation for the double-slit question (use exact trigonometry).
