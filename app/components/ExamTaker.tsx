@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react";
 import styles from "../page.module.css";
 import { GeneratedExam } from "@/lib/gemini/client";
 import { UserAnswer } from "../types";
+import MathRenderer from "./MathRenderer";
 
 interface ExamTakerProps {
   exam: GeneratedExam;
@@ -110,7 +111,7 @@ export default function ExamTaker({
                 <span className={styles.qPts}>{q.points} pts</span>
               </header>
 
-              <p className={styles.qText}>{q.question}</p>
+              <MathRenderer text={q.question} className={styles.qText} tagName="p" />
 
               {q.options ? (
                 <div className={styles.mcqOptions}>
@@ -130,7 +131,7 @@ export default function ExamTaker({
                           onChange={() => onUpdateAnswer(q.number, letter)}
                           disabled={showResults}
                         />
-                        <span>{opt}</span>
+                        <MathRenderer text={opt} tagName="span" />
                       </label>
                     );
                   })}
@@ -149,7 +150,7 @@ export default function ExamTaker({
               {showResults && (
                 <div className={styles.feedbackBox}>
                   <strong>Solution:</strong>
-                  <p>{q.solution}</p>
+                  <MathRenderer text={q.solution} tagName="p" />
                   {!isMCQ && (
                     <div className={styles.selfGradeRow}>
                       <span className={styles.selfGradeLabel}>How did you do?</span>

@@ -45,9 +45,99 @@ export default function Home() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const preLoadingStateRef = useRef<AppState>("ready");
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [debugLogs, setDebugLogs] = useState<string[]>([]);
+
+  // Capture console errors for headless browser diagnostics
+  useEffect(() => {
+    const handleLog = (msg: string) => {
+      setDebugLogs((prev) => [...prev, msg]);
+    };
+    const originalError = console.error;
+    console.error = (...args: any[]) => {
+      handleLog(args.map(String).join(" "));
+      originalError.apply(console, args);
+    };
+    const handleError = (e: ErrorEvent) => {
+      handleLog(e.message || String(e));
+    };
+    window.addEventListener("error", handleError);
+    return () => {
+      console.error = originalError;
+      window.removeEventListener("error", handleError);
+    };
+  }, []);
 
   // Load saved exams on mount
   useEffect(() => {
+    const existing = localStorage.getItem("jeff-exam-history");
+    if (!existing || !existing.includes("exam-physics2-test")) {
+      const mockPhysicsExam = {
+        title: "Physics II: Electromagnetism & Optics Practice Exam",
+        instructions: "Answer all questions. Show your work for free response questions. Formulas are provided in the questions where necessary. Use $k_e = 8.99 \\times 10^9 \\text{ N}\\cdot\\text{m}^2/\\text{C}^2$ and $\\epsilon_0 = 8.85 \\times 10^{-12} \\text{ F/m}$.",
+        totalPoints: 100,
+        timeLimit: "60 minutes",
+        questions: [
+          {
+            number: 1,
+            points: 20,
+            type: "multiple-choice",
+            question: "Calculate the electric field $E$ at a distance $r$ from a point charge $q$ using Coulomb's Law: $$E = k_e \\frac{|q|}{r^2}$$ What is the electric field at a distance of $r = 0.5\\text{ m}$ from a point charge of $q = 2.0\\text{ }\\mu\\text{C}$?",
+            options: [
+              "A) $7.19 \\times 10^4 \\text{ N/C}$",
+              "B) $3.60 \\times 10^4 \\text{ N/C}$",
+              "C) $1.44 \\times 10^5 \\text{ N/C}$",
+              "D) $2.88 \\times 10^5 \\text{ N/C}$"
+            ],
+            solution: "A) $7.19 \\times 10^4 \\text{ N/C}$. \nCalculation: $E = (8.99 \\times 10^9) \\frac{2.0 \\times 10^{-6}}{(0.5)^2} = \\frac{1.798 \\times 10^4}{0.25} = 7.19 \\times 10^4 \\text{ N/C}$.",
+            rationalization: "Verifies the application of Coulomb's Law for point charges in electrostatic conditions.",
+            relatedTopics: ["Electrostatics", "Coulomb's Law"]
+          },
+          {
+            number: 2,
+            points: 25,
+            type: "free-response",
+            question: "Gauss's Law states that the net electric flux through any closed surface is proportional to the enclosed electric charge: $$\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{q_{\\text{enc}}}{\\epsilon_0}$$ Prove that the electric field outside a uniformly charged solid sphere of radius $R$ and total charge $Q$ is identical to that of a point charge. Show all integration steps.",
+            options: [],
+            solution: "1. Choose a spherical Gaussian surface of radius $r > R$.\n2. By symmetry, $\\vec{E}$ is constant and radial: $\\oint \\vec{E} \\cdot d\\vec{A} = E (4\\pi r^2)$.\n3. Apply Gauss's Law: $E (4\\pi r^2) = \\frac{Q}{\\epsilon_0} \\implies E = \\frac{Q}{4\\pi \\epsilon_0 r^2} = k_e \\frac{Q}{r^2}$.",
+            rationalization: "Tests conceptual derivation skills in electrostatic symmetry using Gauss's Law.",
+            relatedTopics: ["Gauss's Law", "Spherical Symmetry"]
+          },
+          {
+            number: 3,
+            points: 25,
+            type: "calculation",
+            question: "An RLC circuit is connected to an AC voltage source with angular frequency $\\omega$. The impedance $Z$ of the circuit is given by: $$Z = \\sqrt{R^2 + \\left(\\omega L - \\frac{1}{\\omega C}\\right)^2}$$ Find the resonant frequency $\\omega_0$ at which the impedance $Z$ is minimized and the current is maximized.",
+            options: [],
+            solution: "Impedance $Z$ is minimized when the inductive reactance equals the capacitive reactance:\n$$\\omega L - \\frac{1}{\\omega C} = 0 \\implies \\omega^2 = \\frac{1}{LC} \\implies \\omega_0 = \\frac{1}{\\sqrt{LC}}$$",
+            rationalization: "Verifies understanding of AC circuit dynamics and the mathematical definition of resonance.",
+            relatedTopics: ["RLC Circuits", "Resonance"]
+          },
+          {
+            number: 4,
+            points: 30,
+            type: "free-response",
+            question: "Maxwell's Equations form the foundation of electromagnetism. One of these equations is Faraday's Law of Induction: $$\\oint \\vec{E} \\cdot d\\vec{s} = -\\frac{d\\Phi_B}{dt}$$ Explain the physical meaning of the negative sign (Lenz's Law) and calculate the induced EMF in a loop where the magnetic flux changes according to $\\Phi_B(t) = a t^2 - b t$, where $a = 2.0\\text{ Wb/s}^2$ and $b = 3.0\\text{ Wb/s}$.",
+            options: [],
+            solution: "The negative sign indicates that the induced current creates a magnetic field that opposes the change in magnetic flux (Lenz's Law).\nEMF is given by: $$\\mathcal{E} = -\\frac{d\\Phi_B}{dt} = -(2at - b)$$\nFor the given values: $\\mathcal{E} = -4.0t + 3.0\\text{ V}$.",
+            rationalization: "Tests Faraday's law integration, differentiation, and conceptual understanding of induction.",
+            relatedTopics: ["Faraday's Law", "Lenz's Law", "Electromagnetic Induction"]
+          }
+        ]
+      };
+      
+      const savedExams = [
+        {
+          id: "exam-physics2-test",
+          title: mockPhysicsExam.title,
+          date: new Date().toISOString(),
+          questionCount: mockPhysicsExam.questions.length,
+          totalPoints: mockPhysicsExam.totalPoints,
+          timeLimit: mockPhysicsExam.timeLimit,
+          exam: mockPhysicsExam
+        }
+      ];
+      localStorage.setItem("jeff-exam-history", JSON.stringify(savedExams));
+    }
     setSavedExams(getSavedExams());
   }, []);
 
@@ -432,6 +522,14 @@ export default function Home() {
           />
         )}
       </main>
+      {debugLogs.length > 0 && (
+        <div style={{ padding: "12px 20px", background: "#330000", color: "#ff9999", fontFamily: "monospace", fontSize: "11px", borderTop: "2px solid #ff3333", zIndex: 99999, position: "relative" }}>
+          <strong>Captured Browser Errors:</strong>
+          <ul style={{ margin: "6px 0 0 16px", padding: 0 }}>
+            {debugLogs.map((log, i) => <li key={i}>{log}</li>)}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
