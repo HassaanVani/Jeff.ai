@@ -223,17 +223,57 @@ export default function Home() {
 
   const prepareApiCall = async (
     loadingState: "analyzing" | "generating",
-    fallbackState: AppState
+    fallbackState: AppState,
+    allowEmptyFiles = false
   ): Promise<{ converted: FileData[]; signal: AbortSignal } | null> => {
-    if (files.length === 0) return null;
+    if (files.length === 0 && !allowEmptyFiles) return null;
     preLoadingStateRef.current = fallbackState;
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setState(loadingState);
     setError(null);
-    const converted = await convertFilesToBase64(files);
+    const converted = files.length > 0 ? await convertFilesToBase64(files) : [];
     setFileData(converted);
     return { converted, signal: controller.signal };
+  };
+
+  const handlePhysics2Generate = async (mode: "spec" | "general") => {
+    const prep = await prepareApiCall("generating", "ready", true);
+    if (!prep) return;
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          files: prep.converted,
+          skipAnalysis: true,
+          fastMode,
+          options: {
+            customExamType: mode === "spec" ? "physics2-spec" : "physics2-general",
+            numQuestions: 8,
+            examTitle: mode === "spec" ? "Physics II Final (Speculated)" : "Physics II Final (General Topics)",
+            timeLimit: "120 minutes"
+          }
+        }),
+        signal: prep.signal,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Generation failed");
+
+      finishApiCall(() => {
+        setExam(data.exam);
+        if (data.analysis) setAnalysis(data.analysis);
+        if (data.validation?.insufficientQuestions) {
+          setInsufficientQuestions(true);
+        }
+        const id = saveExam(data.exam);
+        setCurrentExamId(id);
+        setSavedExams(getSavedExams());
+        setState("exam");
+      });
+    } catch (err) {
+      handleApiError(err, "ready");
+    }
   };
 
   const finishApiCall = (callback: () => void) => {
@@ -480,6 +520,7 @@ export default function Home() {
             onFastModeChange={setFastMode}
             onLoadExam={handleLoadExam}
             onDeleteExam={handleDeleteExam}
+            onPhysics2Generate={handlePhysics2Generate}
           />
         )}
 

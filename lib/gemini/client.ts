@@ -56,8 +56,8 @@ export interface ExamQuestion {
 //  Model configuration
 // ---------------------------------------------------------------------------
 
-const PRIMARY_MODEL = "gemini-3-flash-preview";
-const BACKUP_MODEL = "gemini-2.5-pro";
+const PRIMARY_MODEL = "gemini-3.5-flash";
+const BACKUP_MODEL = "gemini-3-flash-preview";
 
 interface ModelOptions {
     temperature: number;
@@ -109,7 +109,7 @@ export async function processFiles(
         if (file.mimeType === "application/pdf") {
             const text = await extractTextFromPDF(file.base64);
             const hasText = text.length > 0;
-            
+
             if (hasText) {
                 textChunks.push(text);
                 if (textOnlyMode) {
@@ -119,7 +119,7 @@ export async function processFiles(
                     continue;
                 }
             }
-            
+
             // Standard mode or fallback: send the original file as inlineData
             // preserves diagrams, images, formatting, and visual layout.
             parts.push(fileToGenerativePart(file.base64, file.mimeType));
@@ -181,12 +181,13 @@ export async function generateExam(
         numQuestions?: number;
         examTitle?: string;
         timeLimit?: string;
+        customExamType?: "physics2-spec" | "physics2-general";
     }
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam> }> {
     // Detected count drives the prompt (what to ask the model for)
-    const promptQuestionCount = analysis.detectedQuestionCount || options?.numQuestions || 10;
+    const promptQuestionCount = options?.customExamType ? 8 : (analysis.detectedQuestionCount || options?.numQuestions || 10);
     // User's requested count is what we validate against
-    const userRequestedCount = options?.numQuestions || promptQuestionCount;
+    const userRequestedCount = options?.customExamType ? 8 : (options?.numQuestions || promptQuestionCount);
     const prompt = buildGenerationPrompt(analysis, options);
     const modelOpts: ModelOptions = { temperature: 0.7, responseSchema: EXAM_SCHEMA };
 

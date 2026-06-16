@@ -43,8 +43,56 @@ export function buildAnalysisPrompt(textContent?: string): string {
 
 export function buildGenerationPrompt(
     analysis: AnalysisResult,
-    options?: { numQuestions?: number; examTitle?: string; timeLimit?: string }
+    options?: {
+        numQuestions?: number;
+        examTitle?: string;
+        timeLimit?: string;
+        customExamType?: "physics2-spec" | "physics2-general";
+    }
 ): string {
+    if (options?.customExamType) {
+        const isSpeculated = options.customExamType === "physics2-spec";
+        const specPrompt = isSpeculated ? `
+1. Electrostatics: Focus on a scenario that may include parallel plates and kinematics.
+2. Circuits: Focus on a combination resistor circuit, with NO capacitors.
+3. Electromagnetism: Focus on a scenario likely involving motional EMF, and may include centripetal motion.
+4. Sound waves: Focus on a scenario likely involving wave harmonics, and may include the Doppler effect.
+5. Optics: Focus on a scenario likely requiring wave drawing or ray tracing.
+6. Double Slit: Focus on double-slit interference with NO small angle approximation (calculate using actual trigonometric angles).
+7. Nuclear Physics: Focus on a scenario likely involving nuclear decay.
+8. Modern physics: Focus on a topic that may include the photoelectric effect.
+` : `
+1. Electrostatics (general concept, electric fields/forces/potential).
+2. Circuits (resistor/current/voltage networks).
+3. Electromagnetism (magnetic fields, forces, induction, Faraday's/Lenz's laws).
+4. Sound waves (wave equations, interference, intensity).
+5. Optics (reflection, refraction, lenses, mirrors).
+6. Double Slit (diffraction and interference).
+7. Nuclear Physics (binding energy, radioactivity, decay).
+8. Modern physics (quantum effects, photons, photoelectric effect).
+`;
+
+        return `${BASE_PERSONA}
+
+Generate a Physics 2 Practice Final Exam with EXACTLY 8 questions matching the following topics in order:
+${specPrompt}
+
+CRITICAL CONSTRAINTS & FORMATTING RULES:
+- Generate EXACTLY 8 questions.
+- Every question MUST be based on a distinct, rich, real-world scenario (e.g., medical devices, atmospheric phenomena, engineering applications, industrial processes).
+- Every question MUST be a multi-part short-answer/calculation question (e.g., divided into parts a, b, c, d). DO NOT generate multiple-choice questions. Set the "type" field to "calculation" or "free-response".
+- Questions MUST allow for cross-unit referencing (e.g., using kinematics or forces in electrostatics, energy conservation in electromagnetism, etc.).
+- Questions MUST match the advanced rigour, difficulty, length, and complexity of the physics final exams provided in the source materials.
+- For all calculations, provide clear step-by-step mathematical solutions in LaTeX.
+- Do NOT use the small angle approximation for the double-slit question (use exact trigonometry).
+- Set the question "options" field to an empty array [] since these are not multiple-choice.
+
+Exam metadata:
+- title: "${options.examTitle || (isSpeculated ? "Physics II Final Exam (Speculated)" : "Physics II Final Exam (General)")}"
+- timeLimit: "120 minutes"
+- totalPoints: 100`;
+    }
+
     const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
     const examTitle = options?.examTitle || "Practice Exam";
     const timeLimit = options?.timeLimit || "60 minutes";

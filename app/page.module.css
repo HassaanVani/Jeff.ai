@@ -1106,3 +1106,83 @@
     flex-wrap: wrap;
   }
 }
+
+/* Specialized Physics II Section */
+.specializedSection {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-5);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-2);
+}
+
+.specializedTitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.specializedSubtitle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: var(--space-4);
+  line-height: 1.4;
+}
+
+.specializedButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.physicsSpecBtn {
+  width: 100%;
+  padding: var(--space-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+  display: inline-block;
+  text-align: center;
+}
+
+.physicsSpecBtn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.physicsSpecBtn:active {
+  transform: translateY(0);
+}
+
+.physicsGeneralBtn {
+  width: 100%;
+  padding: var(--space-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease, transform 0.1s ease;
+  display: inline-block;
+  text-align: center;
+}
+
+.physicsGeneralBtn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.physicsGeneralBtn:active {
+  transform: translateY(0);
+}

@@ -17,12 +17,14 @@ interface FileUploadProps {
   onFastModeChange: (val: boolean) => void;
   onLoadExam: (id: string) => void;
   onDeleteExam: (id: string) => void;
+  onPhysics2Generate: (mode: "spec" | "general") => void;
 }
 
 export default function FileUpload({
   files, isDragActive, savedExams, fastMode,
   onDrop, onDragOver, onDragLeave, onFileInput,
   onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange, onLoadExam, onDeleteExam,
+  onPhysics2Generate,
 }: FileUploadProps) {
   return (
     <section className={styles.uploadSection}>
@@ -101,6 +103,27 @@ export default function FileUpload({
           </div>
         </>
       )}
+
+      <div className={styles.specializedSection}>
+        <h3 className={styles.specializedTitle}>Physics II Final Prep</h3>
+        <p className={styles.specializedSubtitle}>
+          Generate an 8-question practice final exam based on course files and real-world scenarios.
+        </p>
+        <div className={styles.specializedButtons}>
+          <button
+            onClick={() => onPhysics2Generate("spec")}
+            className={styles.physicsSpecBtn}
+          >
+            Generate Speculated Final
+          </button>
+          <button
+            onClick={() => onPhysics2Generate("general")}
+            className={styles.physicsGeneralBtn}
+          >
+            Generate General Topics Final
+          </button>
+        </div>
+      </div>
 
       {savedExams.length > 0 && (
         <div className={styles.historySection}>

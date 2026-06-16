@@ -1,6 +1,5 @@
 import jsPDF from "jspdf";
 import { GeneratedExam } from "./gemini/client";
-import { loadMathJax } from "../app/components/MathRenderer";
 
 /**
  * Extract raw text from a base64-encoded PDF.
@@ -198,133 +197,7 @@ function cleanText(text: string): string {
     .trim();
 }
 
-interface TextSegment {
-  text: string;
-  isMath: boolean;
-  isDisplay: boolean;
-}
-
-function parseTextSegments(text: string): TextSegment[] {
-  const segments: TextSegment[] = [];
-  let currentIdx = 0;
-  
-  while (currentIdx < text.length) {
-    const nextDisplay = text.indexOf("$$", currentIdx);
-    const nextInline = text.indexOf("$", currentIdx);
-    
-    if (nextDisplay === -1 && nextInline === -1) {
-      segments.push({ text: text.slice(currentIdx), isMath: false, isDisplay: false });
-      break;
-    }
-    
-    if (nextDisplay !== -1 && (nextInline === -1 || nextDisplay <= nextInline)) {
-      if (nextDisplay > currentIdx) {
-        segments.push({ text: text.slice(currentIdx, nextDisplay), isMath: false, isDisplay: false });
-      }
-      const endDisplay = text.indexOf("$$", nextDisplay + 2);
-      if (endDisplay === -1) {
-        segments.push({ text: text.slice(nextDisplay + 2), isMath: true, isDisplay: true });
-        break;
-      }
-      segments.push({ text: text.slice(nextDisplay + 2, endDisplay), isMath: true, isDisplay: true });
-      currentIdx = endDisplay + 2;
-    } else {
-      if (nextInline > currentIdx) {
-        segments.push({ text: text.slice(currentIdx, nextInline), isMath: false, isDisplay: false });
-      }
-      const endInline = text.indexOf("$", nextInline + 1);
-      if (endInline === -1) {
-        segments.push({ text: text.slice(nextInline + 1), isMath: true, isDisplay: false });
-        break;
-      }
-      segments.push({ text: text.slice(nextInline + 1, endInline), isMath: true, isDisplay: false });
-      currentIdx = endInline + 1;
-    }
-  }
-  
-  return segments.filter(s => s.text.length > 0);
-}
-
-interface MathImage {
-  dataUrl: string;
-  widthPt: number;
-  heightPt: number;
-  verticalAlignPt: number;
-}
-
-async function convertMathToImage(
-  latex: string, 
-  isDisplay: boolean, 
-  fontSize: number
-): Promise<MathImage | null> {
-  if (typeof window === "undefined") return null;
-  const MathJax = await loadMathJax();
-  if (!MathJax) return null;
-  
-  try {
-    const container = MathJax.tex2svg(latex, { display: isDisplay });
-    const svg = container.querySelector("svg");
-    if (!svg) return null;
-    
-    const svgWidthEx = parseFloat(svg.getAttribute("width") || "0");
-    const svgHeightEx = parseFloat(svg.getAttribute("height") || "0");
-    
-    let verticalAlignEx = 0;
-    const style = svg.getAttribute("style");
-    if (style) {
-      const match = style.match(/vertical-align:\s*(-?[\d.]+)\s*ex/);
-      if (match) {
-        verticalAlignEx = parseFloat(match[1]);
-      }
-    }
-    
-    const exToPt = fontSize * 0.45;
-    const widthPt = svgWidthEx * exToPt;
-    const heightPt = svgHeightEx * exToPt;
-    const verticalAlignPt = verticalAlignEx * exToPt;
-    
-    const serializer = new XMLSerializer();
-    const svgString = serializer.serializeToString(svg);
-    const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(svgBlob);
-    
-    return new Promise<MathImage | null>((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = 3;
-        const canvas = document.createElement("canvas");
-        canvas.width = widthPt * scale;
-        canvas.height = heightPt * scale;
-        
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.scale(scale, scale);
-          ctx.drawImage(img, 0, 0, widthPt, heightPt);
-        }
-        
-        const dataUrl = canvas.toDataURL("image/png");
-        URL.revokeObjectURL(url);
-        
-        resolve({
-          dataUrl,
-          widthPt,
-          heightPt,
-          verticalAlignPt
-        });
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      };
-      img.src = url;
-    });
-  } catch (err) {
-    console.error("Math conversion to image failed:", err);
-    return null;
-  }
-}
-
-export async function exportPDF(exam: GeneratedExam) {
+export function exportPDF(exam: GeneratedExam) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -339,86 +212,20 @@ export async function exportPDF(exam: GeneratedExam) {
     }
   };
 
-  const renderParagraph = async (
-    text: string, 
-    fontSize: number, 
-    isBold: boolean = false, 
-    indent: number = 0,
-    lineSpacing: number = fontSize * 1.2
-  ) => {
+  const addLine = (text: string, fontSize: number, isBold: boolean = false, indent: number = 0) => {
+    const cleaned = cleanText(text);
     doc.setFontSize(fontSize);
     doc.setFont("helvetica", isBold ? "bold" : "normal");
-    doc.setTextColor(0);
 
-    const segments = parseTextSegments(text);
-    
-    const resolvedSegments: { text: string; isMath: boolean; isDisplay: boolean; math?: MathImage }[] = [];
-    for (const seg of segments) {
-      if (seg.isMath) {
-        const mathImg = await convertMathToImage(seg.text, seg.isDisplay, fontSize);
-        if (mathImg) {
-          resolvedSegments.push({ ...seg, math: mathImg });
-        } else {
-          resolvedSegments.push({ text: cleanText(seg.text), isMath: false, isDisplay: false });
-        }
-      } else {
-        resolvedSegments.push(seg);
-      }
-    }
+    const lines = doc.splitTextToSize(cleaned, maxWidth - indent);
+    const lineHeight = fontSize * 0.5;
 
-    let cx = margin + indent;
-    const rightMargin = pageWidth - margin;
-    let cy = y;
-
-    for (const seg of resolvedSegments) {
-      if (seg.isMath && seg.math) {
-        const math = seg.math;
-        if (seg.isDisplay) {
-          y = cy + lineSpacing;
-          checkPageBreak(math.heightPt + 10);
-          
-          const displayX = margin + (maxWidth - math.widthPt) / 2;
-          doc.addImage(math.dataUrl, "PNG", displayX, y, math.widthPt, math.heightPt);
-          
-          y += math.heightPt + 6;
-          cy = y;
-          cx = margin + indent;
-        } else {
-          if (cx + math.widthPt > rightMargin) {
-            y = cy + lineSpacing;
-            checkPageBreak(Math.max(fontSize, math.heightPt) + 4);
-            cy = y;
-            cx = margin + indent;
-          }
-          
-          const imgY = cy - math.heightPt - math.verticalAlignPt;
-          doc.addImage(math.dataUrl, "PNG", cx, imgY, math.widthPt, math.heightPt);
-          cx += math.widthPt + 2;
-        }
-      } else {
-        const words = seg.text.split(/(\s+)/);
-        
-        for (const token of words) {
-          if (token === "") continue;
-          
-          const tokenWidth = doc.getTextWidth(token);
-          
-          if (cx + tokenWidth > rightMargin && !token.match(/^\s+$/)) {
-            y = cy + lineSpacing;
-            checkPageBreak(fontSize + 4);
-            cy = y;
-            cx = margin + indent;
-          }
-          
-          if (cx > margin + indent || !token.match(/^\s+$/)) {
-            doc.text(token, cx, cy);
-            cx += tokenWidth;
-          }
-        }
-      }
-    }
-    
-    y = cy + lineSpacing + 2;
+    lines.forEach((line: string) => {
+      checkPageBreak(lineHeight + 2);
+      doc.text(line, margin + indent, y);
+      y += lineHeight;
+    });
+    y += 3;
   };
 
   // Title
@@ -437,7 +244,7 @@ export async function exportPDF(exam: GeneratedExam) {
   // Instructions
   if (exam.instructions) {
     doc.setTextColor(60);
-    await renderParagraph(exam.instructions, 10);
+    addLine(exam.instructions, 10);
   }
 
   // Divider
@@ -447,7 +254,7 @@ export async function exportPDF(exam: GeneratedExam) {
   doc.setTextColor(0);
 
   // Questions
-  for (const q of exam.questions) {
+  exam.questions.forEach((q) => {
     checkPageBreak(40);
 
     doc.setFontSize(11);
@@ -460,14 +267,14 @@ export async function exportPDF(exam: GeneratedExam) {
     doc.setTextColor(0);
     y += 6;
 
-    await renderParagraph(q.question, 11, false, 0);
+    addLine(q.question, 11, false, 0);
 
     if (q.options && q.options.length > 0) {
       y += 2;
-      for (const opt of q.options) {
+      q.options.forEach((opt) => {
         checkPageBreak(8);
-        await renderParagraph(opt, 10, false, 8);
-      }
+        addLine(opt, 10, false, 8);
+      });
     }
 
     if (!q.options || q.options.length === 0) {
@@ -481,7 +288,7 @@ export async function exportPDF(exam: GeneratedExam) {
     }
 
     y += 10;
-  }
+  });
 
   // Answer Key
   doc.addPage();
@@ -496,7 +303,7 @@ export async function exportPDF(exam: GeneratedExam) {
   doc.line(margin, y, pageWidth - margin, y);
   y += 10;
 
-  for (const q of exam.questions) {
+  exam.questions.forEach((q) => {
     checkPageBreak(25);
 
     doc.setFontSize(11);
@@ -504,9 +311,10 @@ export async function exportPDF(exam: GeneratedExam) {
     doc.text(`${q.number}.`, margin, y);
     y += 5;
 
-    await renderParagraph(q.solution, 10, false, 0);
+    doc.setFont("helvetica", "normal");
+    addLine(q.solution, 10, false, 0);
     y += 5;
-  }
+  });
 
   doc.save(`${exam.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`);
 }

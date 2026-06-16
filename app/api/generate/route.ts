@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateExam, analyzeDocuments, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import fs from "fs";
+import path from "path";
 
 export const maxDuration = 300; // 5 minutes for generation
 
@@ -18,6 +20,7 @@ interface GenerateRequest {
         numQuestions?: number;
         examTitle?: string;
         timeLimit?: string;
+        customExamType?: "physics2-spec" | "physics2-general";
     };
 }
 
@@ -27,7 +30,10 @@ export async function POST(request: NextRequest) {
         const { files, options, skipAnalysis, fastMode } = body;
         let { analysis } = body;
 
-        if (!files || files.length === 0) {
+        const hasFiles = files && files.length > 0;
+        const isCustomPhysics = !!options?.customExamType;
+
+        if (!hasFiles && !isCustomPhysics) {
             return NextResponse.json(
                 { error: "No files provided" },
                 { status: 400 }
@@ -42,8 +48,31 @@ export async function POST(request: NextRequest) {
         }
 
         // Process files — extracts text from PDFs, passes images through
-        const { parts: fileParts } = await processFiles(
-            files.map((f) => ({
+        let finalFiles = files || [];
+        
+        // If it is custom physics and no files were uploaded, load files from Physics_2_final/
+        if (!hasFiles && isCustomPhysics) {
+            try {
+                const dirPath = path.join(process.cwd(), "Physics_2_final");
+                if (fs.existsSync(dirPath)) {
+                    const filesInDir = fs.readdirSync(dirPath).filter(f => f.toLowerCase().endsWith(".pdf"));
+                    finalFiles = filesInDir.map(fileName => {
+                        const filePath = path.join(dirPath, fileName);
+                        const buffer = fs.readFileSync(filePath);
+                        return {
+                            base64: buffer.toString("base64"),
+                            mimeType: "application/pdf",
+                            name: fileName
+                        };
+                    });
+                }
+            } catch (err) {
+                console.error("Failed to read local Physics_2_final files:", err);
+            }
+        }
+
+        const { parts: fileParts, extractedText } = await processFiles(
+            finalFiles.map((f) => ({
                 base64: f.base64,
                 mimeType: f.mimeType,
                 name: f.name,
@@ -54,7 +83,7 @@ export async function POST(request: NextRequest) {
         // If skipping analysis, do a quick one internally
         if (skipAnalysis || !analysis) {
             try {
-                analysis = await analyzeDocuments(fileParts);
+                analysis = await analyzeDocuments(fileParts, extractedText || undefined);
             } catch {
                 // Use minimal defaults if analysis fails
                 analysis = {
