@@ -62,14 +62,14 @@ export function buildGenerationPrompt(
 7. Nuclear Physics: Focus on a scenario likely involving nuclear decay.
 8. Modern physics: Focus on a topic that may include the photoelectric effect.
 ` : `
-1. Electrostatics: Focus on topics like electric fields of charge distributions, electrostatic forces, electric potential/potential energy, parallel-plate configurations, charge acceleration/kinematics, or Gauss's law applications.
-2. Circuits: Focus on DC circuits, resistor networks (series/parallel combination), current, voltage drops, power dissipation, RC circuits (transient behavior), Kirchhoff's loop/junction rules, or internal resistance of power supplies.
-3. Electromagnetism: Focus on magnetic fields of currents (Ampere's/Biot-Savart law), magnetic force on moving charges/currents, induction, Faraday's law, Lenz's law, motional EMF, inductors, RLC circuits, or generators/motors.
-4. Sound waves: Focus on wave equations, sound speed in media, wave harmonics in pipes/strings, Doppler effect, sound intensity levels (decibels), interference/beats, or acoustic resonance.
-5. Optics: Focus on reflection, refraction (Snell's law), total internal reflection, lens/mirror equations, ray tracing/drawing, combination of optical elements, dispersion, or polarization.
+1. Electrostatics: Focus on topics like electric fields of charge distributions, electrostatic forces, electric potential/potential energy, parallel-plate configurations, or charge acceleration/kinematics.
+2. Circuits: Focus on DC circuits, resistor networks (series/parallel combination), current, voltage drops, power dissipation, Kirchhoff's loop/junction rules, or internal resistance of power supplies.
+3. Electromagnetism: Focus on magnetic fields of currents (Ampere's law algebraic), magnetic force on moving charges/currents, induction, Faraday's law, Lenz's law, motional EMF, inductors, transformers or generators/motors.
+4. Sound waves: Focus on wave equations, sound speed in media, wave harmonics in pipes/strings, Doppler effect, sound intensity levels (decibels), interference/beats.
+5. Optics: Focus on reflection, refraction (Snell's law), total internal reflection, lens/mirror equations, ray tracing/drawing, combination of optical elements, dispersion.
 6. Double Slit: Focus on wave optics, double-slit or single-slit diffraction, thin film interference, diffraction gratings, resolution limits, or light interference calculations (with or without small angle approximation depending on the scale).
 7. Nuclear Physics: Focus on binding energy, nuclear mass defect, radioactivity, alpha/beta/gamma decay modes, half-life/decay rates, fission, fusion, or nuclear reactions.
-8. Modern physics: Focus on quantum phenomena, photoelectric effect, Compton scattering, de Broglie wavelength, photon energy/momentum, Bohr model of the atom, blackbody radiation, or Heisenberg's uncertainty principle.
+8. Modern physics: Focus on quantum phenomena, photoelectric effect, de Broglie wavelength, photon energy/momentum, Bohr model of the atom.
 `;
 
         return `${BASE_PERSONA}
