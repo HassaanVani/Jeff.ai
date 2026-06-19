@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JEFF — Joint Exam Forecasting Framework
 
-## Getting Started
+Upload your course materials (past exams, notes, textbook pages) and JEFF generates AI-powered practice exams that match your instructor's style, difficulty, and topic distribution.
 
-First, run the development server:
+## How It Works
+
+1. **Upload** — Drop in PDFs or images of past exams and study materials
+2. **Analyze** — JEFF identifies topic distribution, question styles, difficulty levels, and instructor tendencies
+3. **Generate** — A practice exam is produced that mirrors the originals in length, complexity, and format
+4. **Take** — Complete the exam with a built-in timer, auto-graded MCQs, and self-grading for free response
+5. **Export** — Download as a formatted PDF with an answer key
+
+## Tech Stack
+
+- **Frontend**: Next.js 16 + React 19, TypeScript
+- **AI**: Gemini 2.5 Flash (primary), Gemini 2.5 Pro (backup) via Google Generative AI SDK
+- **Math Rendering**: MathJax 3 (SVG output, LaTeX input)
+- **PDF**: jsPDF for export, pdf-parse for intake
+- **Storage**: localStorage (migrating to Firestore)
+
+## Setup
 
 ```bash
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env
+# Add your GEMINI_API_KEY to .env
+
+# Run development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Description |
+|:---|:---|:---|
+| `GEMINI_API_KEY` | Yes | Google AI Studio API key |
 
-## Learn More
+## License
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Proprietary — all rights reserved.

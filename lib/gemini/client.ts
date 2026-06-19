@@ -77,6 +77,50 @@ function getModel(useBackup: boolean, opts: ModelOptions) {
 }
 
 // ---------------------------------------------------------------------------
+//  Retry with exponential backoff + jitter
+// ---------------------------------------------------------------------------
+
+const MAX_RETRIES = 3;
+const BASE_DELAY_MS = 1000;
+
+function isRetryableError(error: unknown): boolean {
+    if (error instanceof Error) {
+        const msg = error.message.toLowerCase();
+        return (
+            msg.includes("503") ||
+            msg.includes("429") ||
+            msg.includes("500") ||
+            msg.includes("overloaded") ||
+            msg.includes("resource exhausted") ||
+            msg.includes("rate limit")
+        );
+    }
+    return false;
+}
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        try {
+            return await fn();
+        } catch (error) {
+            lastError = error;
+            if (attempt < MAX_RETRIES && isRetryableError(error)) {
+                const delay = BASE_DELAY_MS * Math.pow(2, attempt) + Math.random() * 500;
+                console.warn(
+                    `Retryable error (attempt ${attempt + 1}/${MAX_RETRIES + 1}), retrying in ${Math.round(delay)}ms:`,
+                    error instanceof Error ? error.message : String(error)
+                );
+                await new Promise((resolve) => setTimeout(resolve, delay));
+            } else {
+                throw error;
+            }
+        }
+    }
+    throw lastError;
+}
+
+// ---------------------------------------------------------------------------
 //  File processing — PDF text extraction + image passthrough
 // ---------------------------------------------------------------------------
 
@@ -109,7 +153,7 @@ export async function processFiles(
         if (file.mimeType === "application/pdf") {
             const text = await extractTextFromPDF(file.base64);
             const hasText = text.length > 0;
-            
+
             if (hasText) {
                 textChunks.push(text);
                 if (textOnlyMode) {
@@ -119,7 +163,7 @@ export async function processFiles(
                     continue;
                 }
             }
-            
+
             // Standard mode or fallback: send the original file as inlineData
             // preserves diagrams, images, formatting, and visual layout.
             parts.push(fileToGenerativePart(file.base64, file.mimeType));
@@ -145,7 +189,7 @@ export async function analyzeDocuments(
 
     try {
         const model = getModel(false, modelOpts);
-        const result = await model.generateContent([prompt, ...fileParts]);
+        const result = await withRetry(() => model.generateContent([prompt, ...fileParts]));
         const analysis = JSON.parse(result.response.text()) as AnalysisResult;
 
         validateAnalysis(analysis);
@@ -157,7 +201,7 @@ export async function analyzeDocuments(
         try {
             const backupModel = getModel(true, modelOpts);
             console.log("Trying backup model...");
-            const result = await backupModel.generateContent([prompt, ...fileParts]);
+            const result = await withRetry(() => backupModel.generateContent([prompt, ...fileParts]));
             const analysis = JSON.parse(result.response.text()) as AnalysisResult;
 
             validateAnalysis(analysis);
@@ -192,7 +236,7 @@ export async function generateExam(
 
     try {
         const model = getModel(false, modelOpts);
-        const result = await model.generateContent([prompt, ...fileParts]);
+        const result = await withRetry(() => model.generateContent([prompt, ...fileParts]));
         const exam = JSON.parse(result.response.text()) as GeneratedExam;
 
         const validation = validateExam(exam, userRequestedCount);
@@ -207,7 +251,7 @@ export async function generateExam(
         try {
             const backupModel = getModel(true, modelOpts);
             console.log("Trying backup model...");
-            const result = await backupModel.generateContent([prompt, ...fileParts]);
+            const result = await withRetry(() => backupModel.generateContent([prompt, ...fileParts]));
             const exam = JSON.parse(result.response.text()) as GeneratedExam;
 
             const validation = validateExam(exam, userRequestedCount);
@@ -222,3 +266,4 @@ export async function generateExam(
         }
     }
 }
+

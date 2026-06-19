@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# reference materials (not part of the product)
+/claude-code/
+/Physics_2_final/
+implementation-lessons-from-claude-code.md
