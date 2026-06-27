@@ -417,6 +417,7 @@ export default function Home() {
             onExportPDF={() => exportPDF(exam)}
             onStartTaking={startTakingExam}
             insufficientQuestions={insufficientQuestions}
+            examId={currentExamId}
           />
         )}
 
@@ -430,6 +431,7 @@ export default function Home() {
             onSubmit={submitExam}
             onSelfGrade={selfGrade}
             onBack={() => setState("exam")}
+            examId={currentExamId}
           />
         )}
       </main>

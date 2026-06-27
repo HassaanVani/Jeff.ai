@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
+    "firebase": "^12.15.0",
     "jspdf": "^2.5.2",
     "next": "16.1.2",
     "pdf-parse": "^2.4.5",

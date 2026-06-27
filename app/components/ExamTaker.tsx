@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import styles from "../page.module.css";
 import { GeneratedExam } from "@/lib/gemini/client";
 import { UserAnswer } from "../types";
 import MathRenderer from "./MathRenderer";
+import { collection, addDoc } from "firebase/firestore";
+import { db, isFirebaseConfigured } from "@/lib/firebase";
 
 interface ExamTakerProps {
   exam: GeneratedExam;
@@ -15,6 +17,7 @@ interface ExamTakerProps {
   onSubmit: () => void;
   onSelfGrade: (questionNum: number, grade: "correct" | "partial" | "incorrect") => void;
   onBack: () => void;
+  examId?: string | null;
 }
 
 function formatTime(seconds: number): string {
@@ -27,9 +30,52 @@ function formatTime(seconds: number): string {
 
 export default function ExamTaker({
   exam, userAnswers, showResults, timeLeft,
-  onUpdateAnswer, onSubmit, onSelfGrade, onBack,
+  onUpdateAnswer, onSubmit, onSelfGrade, onBack, examId,
 }: ExamTakerProps) {
   const questionRefs = useRef<Map<number, HTMLElement>>(new Map());
+
+  const [questionOverlaps, setQuestionOverlaps] = useState<Record<number, boolean>>({});
+  const [overallScore, setOverallScore] = useState<number>(5);
+  const [comments, setComments] = useState<Record<number, string>>({});
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleToggleOverlap = (qNum: number) => {
+    setQuestionOverlaps((prev) => ({ ...prev, [qNum]: !prev[qNum] }));
+  };
+
+  const handleCommentChange = (qNum: number, val: string) => {
+    setComments((prev) => ({ ...prev, [qNum]: val }));
+  };
+
+  const handleFeedbackSubmit = async () => {
+    setSubmitting(true);
+    try {
+      const payload = {
+        examId: examId || null,
+        title: exam.title,
+        timestamp: new Date().toISOString(),
+        overallScore,
+        questionOverlaps: exam.questions.map((q) => ({
+          questionNumber: q.number,
+          overlapped: !!questionOverlaps[q.number],
+          comment: comments[q.number] || "",
+        })),
+      };
+
+      if (isFirebaseConfigured && db) {
+        await addDoc(collection(db, "feedback"), payload);
+      } else {
+        console.log("Firebase not configured. Accuracy feedback payload:", payload);
+      }
+      setFeedbackSubmitted(true);
+    } catch (err) {
+      console.error("Failed to submit feedback:", err);
+      alert("Could not submit feedback: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const correctCount = userAnswers.filter((a) => a.isCorrect === true && !a.isPartial).length;
   const partialCount = userAnswers.filter((a) => a.isPartial === true).length;
@@ -91,6 +137,102 @@ export default function ExamTaker({
           );
         })}
       </nav>
+
+      {showResults && (
+        <div style={{
+          background: "rgba(249, 115, 22, 0.05)",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: "var(--radius-md)",
+          padding: "var(--space-5)",
+          marginBottom: "var(--space-6)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)"
+        }}>
+          <h3 style={{ color: "var(--accent)", margin: 0, fontSize: "1.1rem" }}>🎯 Did JEFF Predict Your Actual Exam?</h3>
+          {feedbackSubmitted ? (
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", margin: 0 }}>
+              Thank you! Your feedback has been uploaded to the forecasting engine to improve accuracy.
+            </p>
+          ) : (
+            <>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", margin: 0 }}>
+                Help tune JEFF's predictive neural prompt engine. Check the questions below that matched concepts or formats on your real exam:
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", margin: "var(--space-2) 0" }}>
+                {exam.questions.map((q) => {
+                  const isChecked = !!questionOverlaps[q.number];
+                  return (
+                    <div key={q.number} style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", padding: "var(--space-3)", background: "rgba(255, 255, 255, 0.02)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(255, 255, 255, 0.05)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                        <input
+                          type="checkbox"
+                          id={`overlap-${q.number}`}
+                          checked={isChecked}
+                          onChange={() => handleToggleOverlap(q.number)}
+                          style={{ cursor: "pointer", accentColor: "var(--accent)" }}
+                        />
+                        <label htmlFor={`overlap-${q.number}`} style={{ fontSize: "0.875rem", cursor: "pointer", color: "var(--text-primary)" }}>
+                          <strong>Question {q.number}:</strong> {q.question.substring(0, 70)}...
+                        </label>
+                      </div>
+                      {isChecked && (
+                        <input
+                          type="text"
+                          placeholder="Optional: How similar was it? (e.g. same values, same concept, different numbers)"
+                          value={comments[q.number] || ""}
+                          onChange={(e) => handleCommentChange(q.number, e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "var(--space-2)",
+                            fontSize: "0.75rem",
+                            background: "rgba(0,0,0,0.2)",
+                            border: "1px solid var(--border-subtle)",
+                            borderRadius: "var(--radius-sm)",
+                            color: "var(--text-primary)",
+                            marginTop: "var(--space-1)"
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                  <span style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>Forecasting Utility:</span>
+                  <select
+                    value={overallScore}
+                    onChange={(e) => setOverallScore(Number(e.target.value))}
+                    style={{
+                      background: "rgba(0,0,0,0.3)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: "var(--radius-sm)",
+                      color: "var(--text-primary)",
+                      padding: "var(--space-1) var(--space-2)",
+                      fontSize: "0.8125rem"
+                    }}
+                  >
+                    <option value={5}>5 ★ - Excellent Match</option>
+                    <option value={4}>4 ★ - Good Match</option>
+                    <option value={3}>3 ★ - Moderate Match</option>
+                    <option value={2}>2 ★ - Low Match</option>
+                    <option value={1}>1 ★ - No Match</option>
+                  </select>
+                </div>
+                <button
+                  onClick={handleFeedbackSubmit}
+                  disabled={submitting}
+                  className={styles.primaryBtn}
+                  style={{ padding: "var(--space-2) var(--space-4)" }}
+                >
+                  {submitting ? "Uploading..." : "Submit Accuracy Report"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div className={styles.questions}>
         {exam.questions.map((q) => {

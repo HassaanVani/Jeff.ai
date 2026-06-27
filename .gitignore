@@ -44,3 +44,4 @@ next-env.d.ts
 /claude-code/
 /Physics_2_final/
 implementation-lessons-from-claude-code.md
+firebase-debug.log
