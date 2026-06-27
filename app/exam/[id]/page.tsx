@@ -58,7 +58,7 @@ export default function ExamPage({ params }: PageProps) {
         }
 
         // Fallback to local storage (e.g. if offline or not configured)
-        const saved = getSavedExams();
+        const saved = await getSavedExams();
         const found = saved.find((e) => e.id === id);
         if (found) {
           setExam(found.exam);

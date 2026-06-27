@@ -1,4 +1,6 @@
 import { GeneratedExam } from "./gemini/client";
+import { doc, setDoc, getDocs, collection, deleteDoc, updateDoc } from "firebase/firestore";
+import { db, isFirebaseConfigured } from "./firebase";
 
 const STORAGE_KEY = "jeff-exam-history";
 const MAX_SAVED = 20;
@@ -15,6 +17,7 @@ export interface SavedExam {
 }
 
 function getAll(): SavedExam[] {
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
@@ -24,10 +27,11 @@ function getAll(): SavedExam[] {
 }
 
 function persist(exams: SavedExam[]) {
+  if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
 }
 
-export function saveExam(exam: GeneratedExam): string {
+export async function saveExam(exam: GeneratedExam, uid?: string | null): Promise<string> {
   const id = `exam-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const entry: SavedExam = {
     id,
@@ -38,27 +42,93 @@ export function saveExam(exam: GeneratedExam): string {
     timeLimit: exam.timeLimit,
     exam,
   };
-  const all = [entry, ...getAll()].slice(0, MAX_SAVED);
-  persist(all);
+
+  if (isFirebaseConfigured && db && uid) {
+    try {
+      await setDoc(doc(db, "users", uid, "exams", id), entry);
+    } catch (err) {
+      console.error("Failed to save exam to Firestore:", err);
+    }
+  } else {
+    const all = [entry, ...getAll()].slice(0, MAX_SAVED);
+    persist(all);
+  }
   return id;
 }
 
-export function getSavedExams(): SavedExam[] {
+export async function getSavedExams(uid?: string | null): Promise<SavedExam[]> {
+  if (isFirebaseConfigured && db && uid) {
+    try {
+      const querySnapshot = await getDocs(collection(db, "users", uid, "exams"));
+      const list: SavedExam[] = [];
+      querySnapshot.forEach((doc) => {
+        list.push(doc.data() as SavedExam);
+      });
+      return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    } catch (err) {
+      console.error("Failed to fetch exams from Firestore:", err);
+    }
+  }
   return getAll();
 }
 
-export function loadExam(id: string): GeneratedExam | null {
-  const entry = getAll().find((e) => e.id === id);
+export async function loadExam(id: string, uid?: string | null): Promise<GeneratedExam | null> {
+  const list = await getSavedExams(uid);
+  const entry = list.find((e) => e.id === id);
   return entry?.exam ?? null;
 }
 
-export function deleteExam(id: string) {
-  persist(getAll().filter((e) => e.id !== id));
+export async function deleteExam(id: string, uid?: string | null): Promise<void> {
+  if (isFirebaseConfigured && db && uid) {
+    try {
+      await deleteDoc(doc(db, "users", uid, "exams", id));
+    } catch (err) {
+      console.error("Failed to delete exam from Firestore:", err);
+    }
+  } else {
+    persist(getAll().filter((e) => e.id !== id));
+  }
 }
 
-export function updateExamScore(id: string, correct: number, partial: number, total: number) {
-  const all = getAll().map((e) =>
-    e.id === id ? { ...e, lastScore: { correct, partial, total } } : e
-  );
-  persist(all);
+export async function updateExamScore(
+  id: string,
+  correct: number,
+  partial: number,
+  total: number,
+  uid?: string | null
+): Promise<void> {
+  if (isFirebaseConfigured && db && uid) {
+    try {
+      const ref = doc(db, "users", uid, "exams", id);
+      await updateDoc(ref, {
+        lastScore: { correct, partial, total },
+      });
+    } catch (err) {
+      console.error("Failed to update exam score in Firestore:", err);
+    }
+  } else {
+    const all = getAll().map((e) =>
+      e.id === id ? { ...e, lastScore: { correct, partial, total } } : e
+    );
+    persist(all);
+  }
+}
+
+export async function migrateLocalExams(uid: string): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  const local = getAll();
+  if (local.length === 0) return;
+
+  console.log(`Migrating ${local.length} local exams to Firestore for user ${uid}...`);
+  for (const entry of local) {
+    try {
+      await setDoc(doc(db, "users", uid, "exams", entry.id), entry);
+    } catch (err) {
+      console.error("Migration error for exam", entry.id, err);
+    }
+  }
+  
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY);
+  }
 }

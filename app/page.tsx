@@ -4,7 +4,15 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
-import { saveExam, getSavedExams, loadExam, deleteExam, updateExamScore, SavedExam } from "@/lib/storage";
+import { 
+  saveExam, 
+  getSavedExams, 
+  loadExam, 
+  deleteExam, 
+  updateExamScore, 
+  migrateLocalExams,
+  SavedExam 
+} from "@/lib/storage";
 import { exportPDF } from "@/lib/pdf";
 import { AppState, UploadedFile, FileData, UserAnswer } from "./types";
 import FileUpload from "./components/FileUpload";
@@ -12,6 +20,8 @@ import ProgressBar from "./components/ProgressBar";
 import AnalysisView from "./components/AnalysisView";
 import ExamPreview from "./components/ExamPreview";
 import ExamTaker from "./components/ExamTaker";
+import { auth, isFirebaseConfigured } from "@/lib/firebase";
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, User } from "firebase/auth";
 
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
@@ -46,11 +56,76 @@ export default function Home() {
   const preLoadingStateRef = useRef<AppState>("ready");
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
 
-  // Load saved exams on mount
+  // Load auth state on mount
   useEffect(() => {
-    setSavedExams(getSavedExams());
+    if (!isFirebaseConfigured || !auth) {
+      setAuthLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      if (u) {
+        // Run migration from localStorage on first sign in
+        try {
+          await migrateLocalExams(u.uid);
+        } catch (err) {
+          console.error("Failed to migrate local history:", err);
+        }
+      }
+      setUser(u);
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
   }, []);
+
+  // Load saved exams when user or authLoading state changes
+  useEffect(() => {
+    async function loadHistory() {
+      const history = await getSavedExams(user?.uid);
+      setSavedExams(history);
+    }
+    if (!authLoading) {
+      loadHistory();
+    }
+  }, [user, authLoading]);
+
+  const handleLogin = async () => {
+    if (!auth) return;
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      console.error("Login failed:", err);
+      setError("Failed to sign in. Please try again.");
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      setExam(null);
+      setAnalysis(null);
+      setState("ready");
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (auth && auth.currentUser) {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        headers["Authorization"] = `Bearer ${token}`;
+      } catch (err) {
+        console.error("Failed to fetch auth ID token:", err);
+      }
+    }
+    return headers;
+  };
 
   // Cleanup blob URLs on unmount
   useEffect(() => {
@@ -175,9 +250,10 @@ export default function Home() {
     const prep = await prepareApiCall("analyzing", "ready");
     if (!prep) return;
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ files: prep.converted, fastMode }),
         signal: prep.signal,
       });
@@ -200,24 +276,26 @@ export default function Home() {
     const prep = await prepareApiCall("generating", "ready");
     if (!prep) return;
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ files: prep.converted, skipAnalysis: true, fastMode, options: { numQuestions } }),
         signal: prep.signal,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      finishApiCall(() => {
+      finishApiCall(async () => {
         setExam(data.exam);
         if (data.analysis) setAnalysis(data.analysis);
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = saveExam(data.exam);
+        const id = await saveExam(data.exam, user?.uid);
         setCurrentExamId(id);
-        setSavedExams(getSavedExams());
+        const history = await getSavedExams(user?.uid);
+        setSavedExams(history);
         setState("exam");
       });
     } catch (err) {
@@ -234,23 +312,25 @@ export default function Home() {
     setError(null);
 
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ files: fileData, analysis, fastMode, options: { numQuestions } }),
         signal: controller.signal,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      finishApiCall(() => {
+      finishApiCall(async () => {
         setExam(data.exam);
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = saveExam(data.exam);
+        const id = await saveExam(data.exam, user?.uid);
         setCurrentExamId(id);
-        setSavedExams(getSavedExams());
+        const history = await getSavedExams(user?.uid);
+        setSavedExams(history);
         setState("exam");
       });
     } catch (err) {
@@ -280,22 +360,29 @@ export default function Home() {
     setShowResults(false);
     setCurrentExamId(null);
     setApiComplete(false);
-    setSavedExams(getSavedExams());
+    getSavedExams(user?.uid).then((history) => setSavedExams(history));
   };
 
-  const handleLoadExam = (id: string) => {
-    const loaded = loadExam(id);
-    if (!loaded) return;
-    setExam(loaded);
-    setCurrentExamId(id);
-    setUserAnswers([]);
-    setShowResults(false);
-    setState("exam");
+  const handleLoadExam = async (id: string) => {
+    setState("ready");
+    setError(null);
+    try {
+      const loaded = await loadExam(id, user?.uid);
+      if (!loaded) throw new Error("Exam not found");
+      setExam(loaded);
+      setCurrentExamId(id);
+      setUserAnswers([]);
+      setShowResults(false);
+      setState("exam");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   };
 
-  const handleDeleteExam = (id: string) => {
-    deleteExam(id);
-    setSavedExams(getSavedExams());
+  const handleDeleteExam = async (id: string) => {
+    await deleteExam(id, user?.uid);
+    const history = await getSavedExams(user?.uid);
+    setSavedExams(history);
   };
 
   // --- Exam-taking ---
@@ -327,13 +414,14 @@ export default function Home() {
       if (currentExamId) {
         const correct = graded.filter((a) => a.isCorrect === true).length;
         const gradeTotal = graded.filter((a) => a.isCorrect !== undefined).length;
-        updateExamScore(currentExamId, correct, 0, gradeTotal);
-        setSavedExams(getSavedExams());
+        updateExamScore(currentExamId, correct, 0, gradeTotal, user?.uid).then(() => {
+          getSavedExams(user?.uid).then((history) => setSavedExams(history));
+        });
       }
       return graded;
     });
     setShowResults(true);
-  }, [exam, currentExamId]);
+  }, [exam, currentExamId, user]);
 
   const selfGrade = (questionNum: number, grade: "correct" | "partial" | "incorrect") => {
     setUserAnswers((prev) => {
@@ -346,14 +434,72 @@ export default function Home() {
         const correct = updated.filter((a) => a.isCorrect === true && !a.isPartial).length;
         const partial = updated.filter((a) => a.isPartial === true).length;
         const total = updated.filter((a) => a.isCorrect !== undefined).length;
-        updateExamScore(currentExamId, correct, partial, total);
-        setSavedExams(getSavedExams());
+        updateExamScore(currentExamId, correct, partial, total, user?.uid).then(() => {
+          getSavedExams(user?.uid).then((history) => setSavedExams(history));
+        });
       }
       return updated;
     });
   };
 
   // --- Render ---
+
+  if (isFirebaseConfigured && authLoading) {
+    return (
+      <div className={styles.app} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
+        <div style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>Initializing JEFF...</div>
+      </div>
+    );
+  }
+
+  if (isFirebaseConfigured && !user) {
+    return (
+      <div className={styles.app} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", padding: "var(--space-6)" }}>
+        <div style={{
+          maxWidth: "420px",
+          width: "100%",
+          background: "var(--bg-secondary)",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: "var(--radius-md)",
+          padding: "var(--space-8)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "var(--space-6)",
+          textAlign: "center"
+        }}>
+          <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={80} height={80} />
+          <div>
+            <h1 style={{ fontSize: "1.8rem", fontWeight: 700, margin: "0 0 var(--space-2) 0", color: "var(--text-primary)" }}>JEFF</h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", margin: 0 }}>Joint Exam Forecasting Framework</p>
+          </div>
+          
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", textAlign: "left", width: "100%", background: "rgba(255,255,255,0.02)", padding: "var(--space-4)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(255,255,255,0.05)" }}>
+            <div style={{ display: "flex", gap: "var(--space-3)", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+              <span>🎯</span>
+              <span><strong>Forecast Exam Topics</strong> — Extract topic distributions and style fingerprints from course syllabi and slides.</span>
+            </div>
+            <div style={{ display: "flex", gap: "var(--space-3)", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+              <span>📝</span>
+              <span><strong>Practice & Simulate</strong> — Interactive testing simulator with auto-graded MCQs and self-grading feedback.</span>
+            </div>
+            <div style={{ display: "flex", gap: "var(--space-3)", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+              <span>🚀</span>
+              <span><strong>Share Practice Tests</strong> — Generate viral public links to share custom study exams with classmates.</span>
+            </div>
+          </div>
+
+          <button 
+            onClick={handleLogin} 
+            className={styles.primaryBtn} 
+            style={{ width: "100%", padding: "var(--space-3)", display: "flex", justifyContent: "center", alignItems: "center", gap: "var(--space-2)", fontSize: "0.875rem" }}
+          >
+            Sign In with Google
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.app}>
@@ -362,9 +508,30 @@ export default function Home() {
           <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
         </button>
-        {state !== "ready" && (
-          <button onClick={handleReset} className={styles.newBtn}>New</button>
-        )}
+        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
+          {state !== "ready" && (
+            <button onClick={handleReset} className={styles.newBtn}>New</button>
+          )}
+          {user && (
+            <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
+              {user.photoURL && (
+                <Image
+                  src={user.photoURL}
+                  alt={user.displayName || "User"}
+                  width={24}
+                  height={24}
+                  style={{ borderRadius: "50%" }}
+                />
+              )}
+              <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                {user.displayName || user.email}
+              </span>
+              <button onClick={handleLogout} className={styles.newBtn} style={{ fontSize: "0.6875rem", padding: "var(--space-1) var(--space-2)" }}>
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       {error && (

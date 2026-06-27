@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore, Firestore } from "firebase/firestore";
+import { getAuth, Auth } from "firebase/auth";
 
 const firebaseConfig = {
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -17,14 +18,16 @@ export const isFirebaseConfigured = !!(
 );
 
 let db: Firestore | null = null;
+let auth: Auth | null = null;
 
 if (typeof window !== "undefined" && isFirebaseConfigured) {
     try {
         const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
         db = getFirestore(app);
+        auth = getAuth(app);
     } catch (error) {
         console.error("Failed to initialize Firebase SDK:", error);
     }
 }
 
-export { db };
+export { db, auth };

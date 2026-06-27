@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeDocuments, processFiles, AnalysisResult } from "@/lib/gemini/client";
+import { verifyAuthToken } from "@/lib/auth-verify";
 
 export const maxDuration = 60; // Allow up to 60 seconds for analysis
 
@@ -11,6 +12,14 @@ interface FileData {
 
 export async function POST(request: NextRequest) {
     try {
+        const uid = await verifyAuthToken(request);
+        if (!uid) {
+            return NextResponse.json(
+                { error: "Unauthorized: Invalid or missing authentication token" },
+                { status: 401 }
+            );
+        }
+
         const body = await request.json();
         const { files, textContext, fastMode } = body as {
             files: FileData[];

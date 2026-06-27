@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateExam, analyzeDocuments, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import { verifyAuthToken } from "@/lib/auth-verify";
 
 export const maxDuration = 300; // 5 minutes for generation
 
@@ -23,6 +24,14 @@ interface GenerateRequest {
 
 export async function POST(request: NextRequest) {
     try {
+        const uid = await verifyAuthToken(request);
+        if (!uid) {
+            return NextResponse.json(
+                { error: "Unauthorized: Invalid or missing authentication token" },
+                { status: 401 }
+            );
+        }
+
         const body: GenerateRequest = await request.json();
         const { files, options, skipAnalysis, fastMode } = body;
         let { analysis } = body;
