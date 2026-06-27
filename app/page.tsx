@@ -541,67 +541,147 @@ export default function Home() {
         </div>
       )}
 
-      <main className={styles.main}>
-        {state === "ready" && (
-          <FileUpload
-            files={files}
-            isDragActive={isDragActive}
-            savedExams={savedExams}
-            fastMode={fastMode}
-            onDrop={handleDrop}
-            onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
-            onDragLeave={() => setIsDragActive(false)}
-            onFileInput={handleFileInput}
-            onRemoveFile={removeFile}
-            onAnalyze={handleAnalyze}
-            onQuickGenerate={handleQuickGenerate}
-            onFastModeChange={setFastMode}
-            onLoadExam={handleLoadExam}
-            onDeleteExam={handleDeleteExam}
-          />
+      <div className={styles.dashboardContainer}>
+        {/* Sidebar History Navigation */}
+        {user && savedExams.length > 0 && (
+          <aside className={styles.sidebar}>
+            <div style={{ padding: "var(--space-4) var(--space-5)", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-muted)" }}>
+                Previous Exams
+              </span>
+              <button 
+                onClick={handleReset} 
+                className={styles.newBtn} 
+                style={{ fontSize: "0.6875rem", padding: "var(--space-1) var(--space-2)" }}
+                title="Create new exam"
+              >
+                + New
+              </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {savedExams.map((s) => (
+                <div 
+                  key={s.id} 
+                  className={`${styles.sidebarItem} ${currentExamId === s.id ? styles.sidebarItemActive : ""}`}
+                >
+                  <button
+                    style={{
+                      flex: 1,
+                      textAlign: "left",
+                      background: "none",
+                      border: "none",
+                      color: "inherit",
+                      padding: 0,
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                      overflow: "hidden"
+                    }}
+                    onClick={() => handleLoadExam(s.id)}
+                  >
+                    <span style={{ 
+                      fontSize: "0.8125rem", 
+                      fontWeight: 500, 
+                      color: currentExamId === s.id ? "var(--accent-primary)" : "var(--text-primary)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      width: "100%"
+                    }}>
+                      {s.title}
+                    </span>
+                    <span style={{ fontSize: "0.6875rem", color: "var(--text-muted)" }}>
+                      {s.questionCount} q {s.lastScore ? `| Score: ${s.lastScore.correct}/${s.lastScore.total}` : ""}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => handleDeleteExam(s.id)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "var(--text-muted)",
+                      cursor: "pointer",
+                      padding: "var(--space-1)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}
+                    title="Delete"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </aside>
         )}
 
-        {(state === "analyzing" || state === "generating") && (
-          <ProgressBar
-            phase={state}
-            completed={apiComplete}
-            onCancel={handleCancel}
-          />
-        )}
+        <main className={styles.main}>
+          {state === "ready" && (
+            <FileUpload
+              files={files}
+              isDragActive={isDragActive}
+              savedExams={savedExams}
+              fastMode={fastMode}
+              onDrop={handleDrop}
+              onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
+              onDragLeave={() => setIsDragActive(false)}
+              onFileInput={handleFileInput}
+              onRemoveFile={removeFile}
+              onAnalyze={handleAnalyze}
+              onQuickGenerate={handleQuickGenerate}
+              onFastModeChange={setFastMode}
+              onLoadExam={handleLoadExam}
+              onDeleteExam={handleDeleteExam}
+            />
+          )}
 
-        {state === "analysis" && analysis && (
-          <AnalysisView
-            analysis={analysis}
-            numQuestions={numQuestions}
-            onNumQuestionsChange={setNumQuestions}
-            onGenerate={handleGenerate}
-          />
-        )}
+          {(state === "analyzing" || state === "generating") && (
+            <ProgressBar
+              phase={state}
+              completed={apiComplete}
+              onCancel={handleCancel}
+            />
+          )}
 
-        {state === "exam" && exam && (
-          <ExamPreview
-            exam={exam}
-            onExportPDF={() => exportPDF(exam)}
-            onStartTaking={startTakingExam}
-            insufficientQuestions={insufficientQuestions}
-            examId={currentExamId}
-          />
-        )}
+          {state === "analysis" && analysis && (
+            <AnalysisView
+              analysis={analysis}
+              numQuestions={numQuestions}
+              onNumQuestionsChange={setNumQuestions}
+              onGenerate={handleGenerate}
+            />
+          )}
 
-        {state === "taking" && exam && (
-          <ExamTaker
-            exam={exam}
-            userAnswers={userAnswers}
-            showResults={showResults}
-            timeLeft={timeLeft}
-            onUpdateAnswer={updateAnswer}
-            onSubmit={submitExam}
-            onSelfGrade={selfGrade}
-            onBack={() => setState("exam")}
-            examId={currentExamId}
-          />
-        )}
-      </main>
+          {state === "exam" && exam && (
+            <ExamPreview
+              exam={exam}
+              onExportPDF={() => exportPDF(exam)}
+              onStartTaking={startTakingExam}
+              insufficientQuestions={insufficientQuestions}
+              examId={currentExamId}
+            />
+          )}
+
+          {state === "taking" && exam && (
+            <ExamTaker
+              exam={exam}
+              userAnswers={userAnswers}
+              showResults={showResults}
+              timeLeft={timeLeft}
+              onUpdateAnswer={updateAnswer}
+              onSubmit={submitExam}
+              onSelfGrade={selfGrade}
+              onBack={() => setState("exam")}
+              examId={currentExamId}
+            />
+          )}
+        </main>
+      </div>
 
     </div>
   );

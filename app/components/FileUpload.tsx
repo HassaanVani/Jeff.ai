@@ -102,39 +102,6 @@ export default function FileUpload({
         </>
       )}
 
-      {savedExams.length > 0 && (
-        <div className={styles.historySection}>
-          <h3 className={styles.historyTitle}>Previous Exams</h3>
-          <div className={styles.historyList}>
-            {savedExams.map((s) => (
-              <div key={s.id} className={styles.historyItem}>
-                <button
-                  className={styles.historyLoad}
-                  onClick={() => onLoadExam(s.id)}
-                >
-                  <span className={styles.historyName}>{s.title}</span>
-                  <span className={styles.historyMeta}>
-                    {s.questionCount} questions
-                    {s.lastScore ? ` | ${s.lastScore.correct}${s.lastScore.partial > 0 ? `+${s.lastScore.partial}p` : ""}/${s.lastScore.total}` : ""}
-                    {" | "}
-                    {new Date(s.date).toLocaleDateString()}
-                  </span>
-                </button>
-                <button
-                  className={styles.historyDelete}
-                  onClick={() => onDeleteExam(s.id)}
-                  title="Delete"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }
