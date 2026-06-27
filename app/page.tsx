@@ -20,10 +20,12 @@ import ProgressBar from "./components/ProgressBar";
 import AnalysisView from "./components/AnalysisView";
 import ExamPreview from "./components/ExamPreview";
 import ExamTaker from "./components/ExamTaker";
-import { auth, isFirebaseConfigured } from "@/lib/firebase";
+import { db, auth, isFirebaseConfigured } from "@/lib/firebase";
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, User } from "firebase/auth";
+import { doc, updateDoc, onSnapshot } from "firebase/firestore";
 
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+const isStripeConfiguredOnClient = !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
 function parseTimeLimit(timeLimit: string): number {
   const match = timeLimit.match(/(\d+)\s*(minute|min|hour|hr)/i);
@@ -58,6 +60,7 @@ export default function Home() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
+  const [userProfile, setUserProfile] = useState<{ role: string; generationsCount: number } | null>(null);
 
   // Load auth state on mount
   useEffect(() => {
@@ -65,6 +68,9 @@ export default function Home() {
       setAuthLoading(false);
       return;
     }
+    
+    let unsubProfile: (() => void) | null = null;
+    
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       if (u) {
         // Run migration from localStorage on first sign in
@@ -73,12 +79,51 @@ export default function Home() {
         } catch (err) {
           console.error("Failed to migrate local history:", err);
         }
+
+        // Listen to Firestore profile updates
+        if (db) {
+          unsubProfile = onSnapshot(doc(db, "users", u.uid), (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              setUserProfile({
+                role: data.role || "free",
+                generationsCount: data.generationsCount || 0
+              });
+            } else {
+              setUserProfile({ role: "free", generationsCount: 0 });
+            }
+          });
+        }
+      } else {
+        setUserProfile(null);
+        if (unsubProfile) {
+          unsubProfile();
+          unsubProfile = null;
+        }
       }
       setUser(u);
       setAuthLoading(false);
     });
-    return () => unsubscribe();
+
+    return () => {
+      unsubscribe();
+      if (unsubProfile) unsubProfile();
+    };
   }, []);
+
+  // Handle mock checkout redirect parameter
+  useEffect(() => {
+    if (user && db) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mock_checkout") === "success") {
+        const userRef = doc(db, "users", user.uid);
+        updateDoc(userRef, { role: "pro" }).then(() => {
+          // Clean parameters from address URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+        });
+      }
+    }
+  }, [user]);
 
   // Load saved exams when user or authLoading state changes
   useEffect(() => {
@@ -111,6 +156,43 @@ export default function Home() {
       setState("ready");
     } catch (err) {
       console.error("Logout failed:", err);
+    }
+  };
+
+  const handleSubscribe = async () => {
+    setError(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: user?.email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to initiate checkout");
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleManageBilling = async () => {
+    setError(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/portal", {
+        method: "POST",
+        headers,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to launch billing portal");
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -523,9 +605,31 @@ export default function Home() {
                   style={{ borderRadius: "50%" }}
                 />
               )}
-              <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+              <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
                 {user.displayName || user.email}
+                {userProfile?.role === "pro" && (
+                  <span style={{
+                    fontSize: "0.5625rem",
+                    fontWeight: 700,
+                    background: "linear-gradient(45deg, var(--accent-primary), #ff007f)",
+                    color: "white",
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                    letterSpacing: "0.05em"
+                  }}>
+                    PRO
+                  </span>
+                )}
               </span>
+              {userProfile?.role === "pro" ? (
+                <button onClick={handleManageBilling} className={styles.newBtn} style={{ fontSize: "0.6875rem", padding: "var(--space-1) var(--space-2)" }}>
+                  Billing
+                </button>
+              ) : (
+                <button onClick={handleSubscribe} className={styles.newBtn} style={{ fontSize: "0.6875rem", padding: "var(--space-1) var(--space-2)", background: "rgba(255,105,180,0.1)", borderColor: "rgba(255,105,180,0.3)", color: "var(--accent-primary)" }}>
+                  Go Pro
+                </button>
+              )}
               <button onClick={handleLogout} className={styles.newBtn} style={{ fontSize: "0.6875rem", padding: "var(--space-1) var(--space-2)" }}>
                 Logout
               </button>
@@ -621,23 +725,131 @@ export default function Home() {
         )}
 
         <main className={styles.main}>
+          {state === "ready" && isStripeConfiguredOnClient && userProfile?.role === "free" && userProfile?.generationsCount === 1 && (
+            <div style={{
+              background: "rgba(255,105,180,0.05)",
+              borderBottom: "1px solid rgba(255,105,180,0.15)",
+              color: "var(--text-secondary)",
+              padding: "var(--space-3) var(--space-6)",
+              textAlign: "center",
+              fontSize: "0.75rem",
+              fontWeight: 500,
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: "var(--space-2)"
+            }}>
+              <span>🎁 You've used 1 of your 2 free exam generations.</span>
+              <button 
+                onClick={handleSubscribe} 
+                style={{ 
+                  background: "none", 
+                  border: "none", 
+                  color: "var(--accent-primary)", 
+                  textDecoration: "underline", 
+                  cursor: "pointer", 
+                  fontWeight: 600,
+                  padding: 0 
+                }}
+              >
+                Upgrade to Pro for unlimited access →
+              </button>
+            </div>
+          )}
+
           {state === "ready" && (
-            <FileUpload
-              files={files}
-              isDragActive={isDragActive}
-              savedExams={savedExams}
-              fastMode={fastMode}
-              onDrop={handleDrop}
-              onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
-              onDragLeave={() => setIsDragActive(false)}
-              onFileInput={handleFileInput}
-              onRemoveFile={removeFile}
-              onAnalyze={handleAnalyze}
-              onQuickGenerate={handleQuickGenerate}
-              onFastModeChange={setFastMode}
-              onLoadExam={handleLoadExam}
-              onDeleteExam={handleDeleteExam}
-            />
+            isStripeConfiguredOnClient && userProfile?.role === "free" && userProfile?.generationsCount >= 2 ? (
+              <div style={{
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "var(--space-8) var(--space-6)",
+                gap: "var(--space-6)",
+                textAlign: "center",
+                maxWidth: "480px",
+                margin: "40px auto"
+              }}>
+                <div style={{
+                  fontSize: "3rem",
+                  background: "rgba(255,105,180,0.1)",
+                  width: "80px",
+                  height: "80px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "50%",
+                  color: "var(--accent-primary)"
+                }}>
+                  🔒
+                </div>
+                <div>
+                  <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "var(--space-2)" }}>Upgrade to JEFF Pro</h2>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", lineHeight: 1.6 }}>
+                    You have used both of your free practice exam forecasts. Upgrade to Pro for unlimited forecasting, full-style simulations, and detailed step-by-step solutions.
+                  </p>
+                </div>
+
+                <div style={{
+                  width: "100%",
+                  background: "rgba(255,255,255,0.02)",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: "var(--radius-md)",
+                  padding: "var(--space-5)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "var(--space-3)",
+                  textAlign: "left"
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                    <span style={{ color: "var(--accent-primary)", fontWeight: "bold" }}>✓</span>
+                    <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}>Unlimited Exam Generations</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                    <span style={{ color: "var(--accent-primary)", fontWeight: "bold" }}>✓</span>
+                    <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}>Premium Style Analysis</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                    <span style={{ color: "var(--accent-primary)", fontWeight: "bold" }}>✓</span>
+                    <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}>Priority Generation Speed</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleSubscribe}
+                  className={styles.primaryBtn}
+                  style={{
+                    width: "100%",
+                    padding: "var(--space-3) var(--space-6)",
+                    fontSize: "0.875rem",
+                    fontWeight: 600,
+                    background: "linear-gradient(45deg, var(--accent-primary), #ff007f)",
+                    border: "none",
+                    boxShadow: "0 4px 14px rgba(255, 0, 127, 0.2)"
+                  }}
+                >
+                  Unlock Unlimited Generations — $9.99/mo
+                </button>
+              </div>
+            ) : (
+              <FileUpload
+                files={files}
+                isDragActive={isDragActive}
+                savedExams={savedExams}
+                fastMode={fastMode}
+                onDrop={handleDrop}
+                onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
+                onDragLeave={() => setIsDragActive(false)}
+                onFileInput={handleFileInput}
+                onRemoveFile={removeFile}
+                onAnalyze={handleAnalyze}
+                onQuickGenerate={handleQuickGenerate}
+                onFastModeChange={setFastMode}
+                onLoadExam={handleLoadExam}
+                onDeleteExam={handleDeleteExam}
+              />
+            )
           )}
 
           {(state === "analyzing" || state === "generating") && (

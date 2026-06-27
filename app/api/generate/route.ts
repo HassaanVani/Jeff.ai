@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateExam, analyzeDocuments, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
+import { db } from "@/lib/firebase";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { isStripeConfigured } from "@/lib/stripe";
 
 export const maxDuration = 300; // 5 minutes for generation
 
@@ -29,6 +32,32 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 { error: "Unauthorized: Invalid or missing authentication token" },
                 { status: 401 }
+            );
+        }
+
+        // Fetch or create user record to enforce quotas
+        const userRef = doc(db!, "users", uid);
+        const userSnap = await getDoc(userRef);
+        let role = "free";
+        let generationsCount = 0;
+
+        if (userSnap.exists()) {
+            const data = userSnap.data();
+            role = data.role || "free";
+            generationsCount = data.generationsCount || 0;
+        } else {
+            await setDoc(userRef, {
+                uid,
+                role: "free",
+                generationsCount: 0,
+            });
+        }
+
+        // Enforce Quota Limits only if Stripe is configured
+        if (isStripeConfigured && role === "free" && generationsCount >= 2) {
+            return NextResponse.json(
+                { error: "Free limit reached. Upgrade to Pro for unlimited forecasting." },
+                { status: 403 }
             );
         }
 
@@ -83,6 +112,11 @@ export async function POST(request: NextRequest) {
         }
 
         const { exam, validation } = await generateExam(fileParts, analysis, options);
+
+        // Increment generationsCount
+        await updateDoc(userRef, {
+            generationsCount: generationsCount + 1,
+        });
 
         return NextResponse.json({
             success: true,

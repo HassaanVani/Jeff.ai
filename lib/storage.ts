@@ -120,15 +120,17 @@ export async function migrateLocalExams(uid: string): Promise<void> {
   if (local.length === 0) return;
 
   console.log(`Migrating ${local.length} local exams to Firestore for user ${uid}...`);
+  let hasFailed = false;
   for (const entry of local) {
     try {
       await setDoc(doc(db, "users", uid, "exams", entry.id), entry);
     } catch (err) {
       console.error("Migration error for exam", entry.id, err);
+      hasFailed = true;
     }
   }
   
-  if (typeof window !== "undefined") {
+  if (!hasFailed && typeof window !== "undefined") {
     localStorage.removeItem(STORAGE_KEY);
   }
 }

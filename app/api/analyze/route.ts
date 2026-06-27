@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeDocuments, processFiles, AnalysisResult } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
+import { db } from "@/lib/firebase";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { isStripeConfigured } from "@/lib/stripe";
 
 export const maxDuration = 60; // Allow up to 60 seconds for analysis
 
@@ -19,6 +22,46 @@ export async function POST(request: NextRequest) {
                 { status: 401 }
             );
         }
+
+        // Rate limit checks
+        const userRef = doc(db!, "users", uid);
+        const userSnap = await getDoc(userRef);
+        let role = "free";
+        let analysisTimestamps: number[] = [];
+
+        if (userSnap.exists()) {
+            const data = userSnap.data();
+            role = data.role || "free";
+            analysisTimestamps = data.analysisTimestamps || [];
+        } else {
+            await setDoc(userRef, {
+                uid,
+                role: "free",
+                generationsCount: 0,
+                analysisTimestamps: [],
+            });
+        }
+
+        // Clean up timestamps older than 1 hour
+        const oneHourAgo = Date.now() - 60 * 60 * 1000;
+        const recentTimestamps = analysisTimestamps.filter((t) => t > oneHourAgo);
+
+        // Enforce rate limits (Free: 10/hour, Pro: 50/hour) only if Stripe is configured
+        if (isStripeConfigured) {
+            const hourlyLimit = role === "pro" ? 50 : 10;
+            if (recentTimestamps.length >= hourlyLimit) {
+                return NextResponse.json(
+                    { error: `Rate limit exceeded. You can perform up to ${hourlyLimit} analyses per hour.` },
+                    { status: 429 }
+                );
+            }
+        }
+
+        // Update timestamps array
+        recentTimestamps.push(Date.now());
+        await updateDoc(userRef, {
+            analysisTimestamps: recentTimestamps,
+        });
 
         const body = await request.json();
         const { files, textContext, fastMode } = body as {

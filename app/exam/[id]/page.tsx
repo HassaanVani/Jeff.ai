@@ -9,8 +9,9 @@ import { exportPDF } from "@/lib/pdf";
 import { UserAnswer } from "../../types";
 import ExamPreview from "../../components/ExamPreview";
 import ExamTaker from "../../components/ExamTaker";
-import { doc, getDoc } from "firebase/firestore";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db, auth, isFirebaseConfigured } from "@/lib/firebase";
+import { onAuthStateChanged, User } from "firebase/auth";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -37,6 +38,45 @@ export default function ExamPage({ params }: PageProps) {
   const [showResults, setShowResults] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [user, setUser] = useState<User | null>(null);
+
+  // Monitor auth state
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) return;
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Automatically register shared exam in user's personal history when visited
+  useEffect(() => {
+    async function syncToUserHistory() {
+      if (isFirebaseConfigured && db && user && exam && id) {
+        try {
+          const historyRef = doc(db, "users", user.uid, "exams", id);
+          const historySnap = await getDoc(historyRef);
+          if (!historySnap.exists()) {
+            const entry = {
+              id,
+              title: exam.title,
+              date: new Date().toISOString(),
+              questionCount: exam.questions.length,
+              totalPoints: exam.totalPoints,
+              timeLimit: exam.timeLimit,
+              exam,
+            };
+            await setDoc(historyRef, entry);
+            console.log(`Synced shared exam ${id} to user history`);
+          }
+        } catch (err) {
+          console.error("Failed to sync shared exam to history:", err);
+        }
+      }
+    }
+    syncToUserHistory();
+  }, [user, exam, id]);
 
   // Load shared exam on mount
   useEffect(() => {

@@ -20,7 +20,7 @@ export const isFirebaseConfigured = !!(
 let db: Firestore | null = null;
 let auth: Auth | null = null;
 
-if (typeof window !== "undefined" && isFirebaseConfigured) {
+if (isFirebaseConfigured) {
     try {
         const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
         db = getFirestore(app);
