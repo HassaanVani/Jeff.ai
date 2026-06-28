@@ -5,19 +5,19 @@ import styles from "../page.module.css";
 
 const STAGE_MESSAGES: Record<string, string[]> = {
   analyzing: [
-    "Reading documents...",
-    "Extracting content...",
-    "Identifying topics...",
-    "Detecting patterns...",
-    "Finalizing analysis...",
+    "Reading documents…",
+    "Extracting text and structure…",
+    "Mapping topic distributions…",
+    "Identifying question patterns…",
+    "Building style profile…",
   ],
   generating: [
-    "Processing analysis...",
-    "Matching format...",
-    "Generating questions...",
-    "Creating solutions...",
-    "Formatting exam...",
-    "Almost there...",
+    "Loading analysis results…",
+    "Matching question format and difficulty…",
+    "Writing questions…",
+    "Generating worked solutions…",
+    "Validating and formatting…",
+    "Finalizing exam…",
   ],
 };
 
@@ -37,7 +37,7 @@ export default function ProgressBar({ phase, completed, onCancel }: ProgressBarP
     if (completed) {
       if (intervalRef.current) clearInterval(intervalRef.current);
       setProgress(100);
-      setMessage("Complete!");
+      setMessage("Done");
       return;
     }
 

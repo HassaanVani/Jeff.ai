@@ -46,7 +46,6 @@ export function buildGenerationPrompt(
     options?: { numQuestions?: number; examTitle?: string; timeLimit?: string }
 ): string {
     const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
-    const examTitle = options?.examTitle || "Practice Exam";
     const timeLimit = options?.timeLimit || "60 minutes";
 
     const styleBlock = analysis.styleObservations?.length
@@ -68,6 +67,10 @@ export function buildGenerationPrompt(
     const topicsBlock = analysis.topics
         .map((t) => `- ${t.topic} (${t.percentage}%)`)
         .join("\n");
+
+    const titleInstruction = options?.examTitle 
+        ? `- title: Use exactly "${options.examTitle}"`
+        : `- title: Generate a relevant, descriptive title for the practice exam based on the course materials and topics (e.g. "Physics 2: Electromagnetism Practice Exam").`;
 
     return `${BASE_PERSONA}
 
@@ -96,7 +99,7 @@ Topics (match these percentages):
 ${topicsBlock}
 
 Exam metadata:
-- title: "${examTitle}"
+${titleInstruction}
 - timeLimit: "${timeLimit}"
 - totalPoints: 100`;
 }

@@ -43,6 +43,16 @@ export default function ExamPage({ params }: PageProps) {
 
   // Monitor auth state
   useEffect(() => {
+    const isLocalhost = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    if (isLocalhost) {
+      setUser({
+        uid: "local-dev-user",
+        displayName: "Local Developer",
+        email: "local@jeff.ai",
+        photoURL: null,
+      } as any);
+      return;
+    }
     if (!isFirebaseConfigured || !auth) return;
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -174,8 +184,8 @@ export default function ExamPage({ params }: PageProps) {
             <span>JEFF</span>
           </a>
         </header>
-        <main className={styles.main} style={{ justifyContent: "center", alignItems: "center" }}>
-          <div className={styles.title}>Loading Practice Exam...</div>
+        <main className={`${styles.main} ${styles.initScreen}`}>
+          <span className={styles.initText}>Loading practice exam…</span>
         </main>
       </div>
     );
@@ -190,12 +200,12 @@ export default function ExamPage({ params }: PageProps) {
             <span>JEFF</span>
           </a>
         </header>
-        <main className={styles.main} style={{ justifyContent: "center", alignItems: "center", padding: "var(--space-6)" }}>
-          <div className={styles.title} style={{ color: "var(--error)", marginBottom: "var(--space-3)" }}>Error</div>
+        <main className={`${styles.main} ${styles.initScreen}`}>
+          <div className={styles.title} style={{ color: "var(--error)" }}>Error</div>
           <p style={{ color: "var(--text-secondary)", textAlign: "center", maxWidth: "480px", marginBottom: "var(--space-5)" }}>
             {error || "Could not retrieve practice exam data."}
           </p>
-          <a href="/" className={styles.primaryBtn} style={{ textDecoration: "none" }}>Go to JEFF Homepage</a>
+          <a href="/" className={styles.primaryBtn} style={{ textDecoration: "none" }}>Go to JEFF</a>
         </main>
       </div>
     );
@@ -208,11 +218,9 @@ export default function ExamPage({ params }: PageProps) {
           <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
         </a>
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
-          <span style={{ fontSize: "0.75rem", background: "rgba(249, 115, 22, 0.15)", color: "var(--accent)", padding: "var(--space-1) var(--space-2)", borderRadius: "var(--radius-sm)", fontWeight: 500 }}>
-            Shared Exam
-          </span>
-          <a href="/" className={styles.newBtn} style={{ textDecoration: "none" }}>Create Yours</a>
+        <div className={styles.headerRight}>
+          <span className={styles.sharedBadge}>Shared Exam</span>
+          <a href="/" className={styles.newBtn} style={{ textDecoration: "none" }}>Create yours</a>
         </div>
       </header>
 

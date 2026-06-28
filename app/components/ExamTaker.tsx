@@ -139,94 +139,68 @@ export default function ExamTaker({
       </nav>
 
       {showResults && (
-        <div style={{
-          background: "rgba(249, 115, 22, 0.05)",
-          border: "1px solid var(--border-subtle)",
-          borderRadius: "var(--radius-md)",
-          padding: "var(--space-5)",
-          marginBottom: "var(--space-6)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "var(--space-4)"
-        }}>
-          <h3 style={{ color: "var(--accent)", margin: 0, fontSize: "1.1rem" }}>🎯 Did JEFF Predict Your Actual Exam?</h3>
+        <div className={styles.feedbackSection}>
+          <h3 className={styles.feedbackSectionTitle}>Accuracy Report</h3>
           {feedbackSubmitted ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", margin: 0 }}>
-              Thank you! Your feedback has been uploaded to the forecasting engine to improve accuracy.
+            <p className={styles.feedbackSectionDesc}>
+              Thanks — your feedback helps improve future exam predictions.
             </p>
           ) : (
             <>
-              <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", margin: 0 }}>
-                Help tune JEFF's predictive neural prompt engine. Check the questions below that matched concepts or formats on your real exam:
+              <p className={styles.feedbackSectionDesc}>
+                After your real exam, check which generated questions matched topics or formats that actually appeared. This data improves prediction accuracy.
               </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", margin: "var(--space-2) 0" }}>
+              <div className={styles.feedbackQuestionList}>
                 {exam.questions.map((q) => {
                   const isChecked = !!questionOverlaps[q.number];
                   return (
-                    <div key={q.number} style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", padding: "var(--space-3)", background: "rgba(255, 255, 255, 0.02)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(255, 255, 255, 0.05)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                    <div key={q.number} className={styles.feedbackQuestionItem}>
+                      <div className={styles.feedbackQuestionRow}>
                         <input
                           type="checkbox"
                           id={`overlap-${q.number}`}
                           checked={isChecked}
                           onChange={() => handleToggleOverlap(q.number)}
-                          style={{ cursor: "pointer", accentColor: "var(--accent)" }}
+                          className={styles.feedbackCheckbox}
                         />
-                        <label htmlFor={`overlap-${q.number}`} style={{ fontSize: "0.875rem", cursor: "pointer", color: "var(--text-primary)" }}>
-                          <strong>Question {q.number}:</strong> {q.question.substring(0, 70)}...
+                        <label htmlFor={`overlap-${q.number}`} className={styles.feedbackQuestionLabel}>
+                          <strong>Q{q.number}:</strong> {q.question.substring(0, 70)}…
                         </label>
                       </div>
                       {isChecked && (
                         <input
                           type="text"
-                          placeholder="Optional: How similar was it? (e.g. same values, same concept, different numbers)"
+                          placeholder="How similar? (e.g. same concept, different numbers)"
                           value={comments[q.number] || ""}
                           onChange={(e) => handleCommentChange(q.number, e.target.value)}
-                          style={{
-                            width: "100%",
-                            padding: "var(--space-2)",
-                            fontSize: "0.75rem",
-                            background: "rgba(0,0,0,0.2)",
-                            border: "1px solid var(--border-subtle)",
-                            borderRadius: "var(--radius-sm)",
-                            color: "var(--text-primary)",
-                            marginTop: "var(--space-1)"
-                          }}
+                          className={styles.feedbackCommentInput}
                         />
                       )}
                     </div>
                   );
                 })}
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                  <span style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>Forecasting Utility:</span>
+              <div className={styles.feedbackFooter}>
+                <div className={styles.feedbackScoreRow}>
+                  <span className={styles.feedbackScoreLabel}>Overall match:</span>
                   <select
                     value={overallScore}
                     onChange={(e) => setOverallScore(Number(e.target.value))}
-                    style={{
-                      background: "rgba(0,0,0,0.3)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: "var(--radius-sm)",
-                      color: "var(--text-primary)",
-                      padding: "var(--space-1) var(--space-2)",
-                      fontSize: "0.8125rem"
-                    }}
+                    className={styles.feedbackSelect}
                   >
-                    <option value={5}>5 ★ - Excellent Match</option>
-                    <option value={4}>4 ★ - Good Match</option>
-                    <option value={3}>3 ★ - Moderate Match</option>
-                    <option value={2}>2 ★ - Low Match</option>
-                    <option value={1}>1 ★ - No Match</option>
+                    <option value={5}>5 — Excellent</option>
+                    <option value={4}>4 — Good</option>
+                    <option value={3}>3 — Moderate</option>
+                    <option value={2}>2 — Low</option>
+                    <option value={1}>1 — No match</option>
                   </select>
                 </div>
                 <button
                   onClick={handleFeedbackSubmit}
                   disabled={submitting}
-                  className={styles.primaryBtn}
-                  style={{ padding: "var(--space-2) var(--space-4)" }}
+                  className={`${styles.primaryBtn} ${styles.feedbackSubmitBtn}`}
                 >
-                  {submitting ? "Uploading..." : "Submit Accuracy Report"}
+                  {submitting ? "Submitting…" : "Submit report"}
                 </button>
               </div>
             </>

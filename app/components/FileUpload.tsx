@@ -20,15 +20,15 @@ interface FileUploadProps {
 }
 
 export default function FileUpload({
-  files, isDragActive, savedExams, fastMode,
+  files, isDragActive, fastMode,
   onDrop, onDragOver, onDragLeave, onFileInput,
-  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange, onLoadExam, onDeleteExam,
+  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange,
 }: FileUploadProps) {
   return (
     <section className={styles.uploadSection}>
-      <h1 className={styles.title}>Drop your study materials</h1>
+      <h1 className={styles.title}>Upload course materials</h1>
       <p className={styles.subtitle}>
-        Past exams, notes, textbook pages — we analyze everything to predict your next test.
+        Past exams, lecture notes, syllabi, or textbook pages. JEFF analyzes patterns to generate practice tests that match your professor&apos;s style.
       </p>
 
       <div
@@ -46,13 +46,13 @@ export default function FileUpload({
           onChange={onFileInput}
         />
         <label htmlFor="file-input" className={styles.dropLabel}>
-          <svg className={styles.uploadIcon} width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <svg className={styles.uploadIcon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <span className={styles.dropPrimary}>Click to upload or drag files</span>
-          <span className={styles.dropSecondary}>PDF and images, up to 30 files</span>
+          <span className={styles.dropPrimary}>Click to upload or drag files here</span>
+          <span className={styles.dropSecondary}>PDF and images · up to 30 files</span>
         </label>
       </div>
 
@@ -87,16 +87,16 @@ export default function FileUpload({
                 checked={fastMode} 
                 onChange={(e) => onFastModeChange(e.target.checked)} 
               />
-              Fast Mode (Extract text only, ignores diagrams/formatting)
+              Fast mode (text extraction only, skips diagrams)
             </label>
           </div>
 
           <div className={styles.actionRow}>
             <button onClick={onAnalyze} className={styles.secondaryBtn}>
-              Analyze First
+              Analyze first
             </button>
             <button onClick={onQuickGenerate} className={styles.primaryBtn}>
-              Generate Exam
+              Generate exam
             </button>
           </div>
         </>
