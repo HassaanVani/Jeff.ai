@@ -418,7 +418,7 @@
 
 .upgradeBar {
   background: var(--accent-muted);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
+  border-bottom: 1px solid rgba(249, 115, 22, 0.15);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-6);
   text-align: center;
@@ -556,7 +556,7 @@
 
 .dropzone:hover {
   border-color: var(--accent-primary);
-  background: rgba(99, 102, 241, 0.02);
+  background: rgba(249, 115, 22, 0.02);
 }
 
 .dropzone.active {
