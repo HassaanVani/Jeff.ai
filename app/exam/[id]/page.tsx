@@ -180,7 +180,7 @@ export default function ExamPage({ params }: PageProps) {
       <div className={styles.app}>
         <header className={styles.header}>
           <a href="/" className={styles.brand}>
-            <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
+            <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
             <span>JEFF</span>
           </a>
         </header>
@@ -196,7 +196,7 @@ export default function ExamPage({ params }: PageProps) {
       <div className={styles.app}>
         <header className={styles.header}>
           <a href="/" className={styles.brand}>
-            <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
+            <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
             <span>JEFF</span>
           </a>
         </header>
@@ -215,7 +215,7 @@ export default function ExamPage({ params }: PageProps) {
     <div className={styles.app}>
       <header className={styles.header}>
         <a href="/" className={styles.brand}>
-          <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
+          <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
         </a>
         <div className={styles.headerRight}>

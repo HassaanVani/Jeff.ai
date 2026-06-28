@@ -583,7 +583,7 @@ export default function Home() {
     return (
       <div className={`${styles.app} ${styles.loginPage}`}>
         <div className={styles.loginCard}>
-          <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={64} height={64} />
+          <Image src="/logo_indigo_sq.png" alt="JEFF" width={64} height={64} />
           <div className={styles.loginBrand}>
             <h1 className={styles.loginTitle}>JEFF</h1>
             <p className={styles.loginSubtitle}>
@@ -636,7 +636,7 @@ export default function Home() {
     <div className={styles.app}>
       <header className={styles.header}>
         <button className={styles.brand} onClick={handleReset}>
-          <Image src="/JEFF_transparent-removebg-preview.png" alt="JEFF" width={28} height={28} />
+          <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
         </button>
         <div className={styles.headerRight}>
