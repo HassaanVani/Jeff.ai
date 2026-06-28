@@ -18,11 +18,11 @@
   --text-secondary: #8b8b92;
   --text-muted: #56565c;
 
-  /* Accent — Orange */
-  --accent-primary: #f97316;
-  --accent-primary-hover: #fb923c;
-  --accent-secondary: #ea580c;
-  --accent-muted: rgba(249, 115, 22, 0.1);
+  /* Accent — Purple */
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #818cf8;
+  --accent-secondary: #4f46e5;
+  --accent-muted: rgba(99, 102, 241, 0.1);
 
   /* Semantic */
   --success: #22c55e;

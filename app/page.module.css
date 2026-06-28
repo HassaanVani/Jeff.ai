@@ -388,12 +388,18 @@
   background: #ffffff !important;
   border: 1px solid #dadce0 !important;
   border-radius: var(--radius-md);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .loginBtn:hover {
-  background: #f4f5f6 !important;
-  border-color: #c3c4c6 !important;
+  background: rgba(99, 102, 241, 0.04) !important;
+  border-color: var(--accent-primary) !important;
+}
+
+.loginBtn:focus-visible {
+  outline: none;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px var(--accent-muted) !important;
 }
 
 /* ============================================================
@@ -418,7 +424,7 @@
 
 .upgradeBar {
   background: var(--accent-muted);
-  border-bottom: 1px solid rgba(249, 115, 22, 0.15);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-6);
   text-align: center;
@@ -556,7 +562,7 @@
 
 .dropzone:hover {
   border-color: var(--accent-primary);
-  background: rgba(249, 115, 22, 0.02);
+  background: rgba(99, 102, 241, 0.02);
 }
 
 .dropzone.active {
