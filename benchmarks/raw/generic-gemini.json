@@ -1,0 +1,132 @@
+{
+  "startedAt": "2026-07-22T16:18:02.265Z",
+  "completedAt": "2026-07-22T16:18:24.687Z",
+  "model": "gemini-3.6-flash",
+  "usageMetadata": {
+    "promptTokenCount": 1174,
+    "candidatesTokenCount": 4786,
+    "totalTokenCount": 5960,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1174
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "exam": {
+    "title": "Physics 120 Practice Final Examination",
+    "instructions": "Answer all 8 multi-part free-response questions. Show all work, including formula setups, unit conversions, and intermediate calculations. Express numerical results with appropriate units and significant figures. You have 120 minutes to complete the exam.",
+    "totalPoints": 100,
+    "timeLimit": "120 minutes",
+    "questions": [
+      {
+        "number": 1,
+        "points": 12,
+        "type": "free-response",
+        "question": "A tube closed at one end has a length of 1.20 m. In this pipe, the third-overtone standing wave has a frequency of 490 Hz.\n(a) Determine the wavelength of this third-overtone mode.\n(b) Calculate the speed of sound in the air inside the pipe.\n(c) Determine the fundamental resonance frequency and its corresponding wavelength.\n(d) If the temperature of the air changes such that the speed of sound becomes 344 m/s while keeping the fundamental frequency fixed, what must be the new length of the pipe?",
+        "solution": "(a) For a pipe closed at one end, the harmonic frequencies are given by f_n = n*v / (4L) where n = 1, 3, 5, 7... The third overtone corresponds to the 4th allowed harmonic, so n = 7. The wavelength is lambda_7 = 4L / 7 = 4*(1.20 m) / 7 = 0.686 m.\n(b) The wave velocity is v = f_7 * lambda_7 = 490 Hz * 0.686 m = 336 m/s.\n(c) The fundamental frequency (n = 1) is f_1 = f_7 / 7 = 490 Hz / 7 = 70.0 Hz. The fundamental wavelength is lambda_1 = 4L = 4*(1.20 m) = 4.80 m.\n(d) To maintain f_1 = 70.0 Hz with v' = 344 m/s: L' = v' / (4*f_1) = 344 m/s / (4 * 70.0 Hz) = 1.23 m.",
+        "rationalization": "This question tests standing wave physics in pipe resonators, matching the structure and skills tested in review problem 1.",
+        "relatedTopics": [
+          "Standing Waves",
+          "Acoustics",
+          "Resonance"
+        ]
+      },
+      {
+        "number": 2,
+        "points": 12,
+        "type": "free-response",
+        "question": "Two thin converging lenses are placed along an optical axis separated by a distance of 110 cm. Lens 1 has a focal length of +15 cm, and Lens 2 has a focal length of +40 cm. A small light source is placed 25 cm to the left of Lens 1.\n(a) Find the image distance and object distance for Lens 1, and describe the intermediate image.\n(b) Find the object distance and image distance for Lens 2.\n(c) Calculate the overall lateral magnification of the two-lens system.",
+        "solution": "(a) For Lens 1: s1 = 25 cm, f1 = 15 cm. 1/s1' = 1/f1 - 1/s1 = 1/15 - 1/25 = 2/75, so s1' = +37.5 cm (real image formed 37.5 cm to the right of Lens 1).\n(b) The distance between lenses is d = 110 cm. The object for Lens 2 is located at s2 = d - s1' = 110 cm - 37.5 cm = 72.5 cm to the left of Lens 2. For Lens 2: 1/s2' = 1/f2 - 1/s2 = 1/40 - 1/72.5 = 0.025 - 0.01379 = 0.01121 cm^-1, so s2' = +89.2 cm (real image 89.2 cm to the right of Lens 2).\n(c) Magnification m1 = -s1'/s1 = -37.5/25 = -1.50. Magnification m2 = -s2'/s2 = -89.2/72.5 = -1.23. Total magnification m_total = m1 * m2 = (-1.50) * (-1.23) = +1.85.",
+        "rationalization": "This problem tests geometrical optics and multi-lens ray tracing exactly as modeled in review problem 2.",
+        "relatedTopics": [
+          "Geometrical Optics",
+          "Thin Lenses",
+          "Magnification"
+        ]
+      },
+      {
+        "number": 3,
+        "points": 12,
+        "type": "free-response",
+        "question": "A direct-current circuit consists of a 48 V ideal power source connected to five resistors: R1 = 10 ohms in series with a parallel combination consisting of R2 = 15 ohms and R3 = 30 ohms. This parallel block is in series with another parallel block consisting of R4 = 20 ohms and R5 = 5 ohms.\n(a) Calculate the total equivalent resistance of the circuit and the total current supplied by the battery.\n(b) Find the voltage drop across R1 and the current flowing through R3.\n(c) Calculate the total electrical energy dissipated as heat by resistor R4 over a duration of 45 seconds.",
+        "solution": "(a) Equivalent resistance of R2 and R3 in parallel: R23 = (15 * 30)/(15 + 30) = 10 ohms. Equivalent resistance of R4 and R5 in parallel: R45 = (20 * 5)/(20 + 5) = 4 ohms. Total resistance R_eq = R1 + R23 + R45 = 10 + 10 + 4 = 24 ohms. Total current I_total = V / R_eq = 48 V / 24 ohms = 2.0 A.\n(b) Voltage drop across R1: V1 = I_total * R1 = 2.0 A * 10 ohms = 20 V. Voltage drop across R23 block: V23 = I_total * R23 = 2.0 A * 10 ohms = 20 V. Current through R3: I3 = V23 / R3 = 20 V / 30 ohms = 0.67 A.\n(c) Voltage drop across R45 block: V45 = I_total * R45 = 2.0 A * 4 ohms = 8.0 V. Power dissipated by R4: P4 = (V45)^2 / R4 = (8.0 V)^2 / 20 ohms = 3.2 W. Energy dissipated in t = 45 s: E = P4 * t = 3.2 W * 45 s = 144 J.",
+        "rationalization": "This question evaluates DC circuit analysis including equivalent resistance, Ohm's law, branch currents, and power dissipation, mirroring review problem 3.",
+        "relatedTopics": [
+          "Direct-Current Circuits",
+          "Ohm's Law",
+          "Joule Heating"
+        ]
+      },
+      {
+        "number": 4,
+        "points": 14,
+        "type": "free-response",
+        "question": "Three point charges are positioned at the vertices of a right triangle in the x-y plane. Charge A = +5.0 microcoulombs is at (0, 4.0 m), Charge B = -3.0 microcoulombs is at the origin (0, 0), and Charge C = +8.0 microcoulombs is at (3.0 m, 0).\n(a) Calculate the individual electric field vectors at origin (location of B) produced by charge A and charge C.\n(b) Determine the magnitude and direction angle of the net electric field at the position of B.\n(c) Calculate the magnitude and direction of the net electrostatic force exerted on charge B.\n(d) Calculate the total electric potential at B due to charges A and C.\n(e) If charge B has a mass of 2.5 x 10^-9 kg and is released from rest at infinity, calculate its speed when it arrives at position B.",
+        "solution": "(a) Field from A at origin: E_A = k*|qA|/rA^2 = (8.99x10^9 * 5.0x10^-6) / (4.0)^2 = 2809 N/C downward (-y direction). Field from C at origin: E_C = k*|qC|/rC^2 = (8.99x10^9 * 8.0x10^-6) / (3.0)^2 = 7991 N/C pointing left (-x direction).\n(b) E_net = sqrt(E_A^2 + E_C^2) = sqrt(2809^2 + 7991^2) = 8470 N/C. Direction angle theta = arctan(E_A / E_C) = arctan(2809/7991) = 19.4 degrees below the -x axis (or 199.4 degrees standard angle).\n(c) Net force F_B = |qB| * E_net = (3.0x10^-6 C) * 8470 N/C = 0.0254 N. Since qB is negative, force direction is opposite E_net: 19.4 degrees above the +x axis (39.4 degrees relative to origin axes towards charges).\n(d) V_B = k*qA/rA + k*qC/rC = 8.99x10^9 * (5.0x10^-6 / 4.0 + 8.0x10^-6 / 3.0) = 8.99x10^9 * (1.25x10^-6 + 2.67x10^-6) = 3.52 x 10^4 V.\n(e) Energy conservation: qB * V_B + 0 = (1/2)*m*v^2 => (1/2)*(2.5x10^-9 kg)*v^2 = |qB * V_B| = (3.0x10^-6 C)*(3.52x10^4 V) = 0.1056 J. Solving for v gives v = sqrt(2 * 0.1056 / 2.5x10^-9) = 9.19 x 10^3 m/s.",
+        "rationalization": "This multi-part electrostatic problem assesses vector field summation, electric potential, forces, and conservation of energy, directly matching review problem 4.",
+        "relatedTopics": [
+          "Electrostatics",
+          "Electric Field",
+          "Electric Potential",
+          "Conservation of Energy"
+        ]
+      },
+      {
+        "number": 5,
+        "points": 13,
+        "type": "free-response",
+        "question": "An electron enters Region 1 containing a uniform magnetic field B = 0.85 T directed into the page and a uniform electric field E = 4.25 x 10^5 N/C directed upward.\n(a) Determine the magnitude and direction of the electron velocity required for it to pass straight through Region 1 without deflection.\n(b) Upon exiting Region 1, the electron enters Region 2, which contains only the uniform magnetic field B = 0.85 T into the page. Calculate the radius of the circular path executed by the electron in Region 2.\n(c) Describe the trajectory of the electron through both Region 1 and Region 2, specifying the direction of curvature in Region 2.",
+        "solution": "(a) For zero net force in Region 1, F_E = F_B => e*E = e*v*B, so v = E / B = (4.25 x 10^5 N/C) / (0.85 T) = 5.00 x 10^5 m/s. The electric force on the negative electron is downward (opposite E). For magnetic force to be upward, by the right-hand rule for negative charge, the velocity must be directed to the right.\n(b) In Region 2, magnetic force provides centripetal force: e*v*B = m*v^2 / r => r = m*v / (e*B). Using electron mass m = 9.11 x 10^-31 kg and e = 1.60 x 10^-19 C: r = (9.11 x 10^-31 kg * 5.00 x 10^5 m/s) / (1.60 x 10^-19 C * 0.85 T) = 3.35 x 10^-6 m (3.35 micrometers).\n(c) In Region 1, the electron travels in a straight horizontal line to the right at constant speed. Upon entering Region 2, the upward magnetic force causes the electron to curve counter-clockwise in a circular arc of radius 3.35 micrometers, bending upwards.",
+        "rationalization": "This question tests charged particle dynamics in crossed and pure magnetic fields, reproducing the structure and principles of review problem 5.",
+        "relatedTopics": [
+          "Magnetism",
+          "Velocity Selector",
+          "Lorentz Force",
+          "Centripetal Motion"
+        ]
+      },
+      {
+        "number": 6,
+        "points": 13,
+        "type": "free-response",
+        "question": "Light with a wavelength of 380 nm shines on a clean metal surface having a work function of 2.40 eV (3.84 x 10^-19 J), causing photoelectrons to be ejected.\n(a) Calculate the energy of the incident photons (in Joules and eV), the maximum kinetic energy of the ejected electrons, and the stopping potential required to cut off the photocurrent.\n(b) Calculate the maximum emission velocity of these photoelectrons.\n(c) Determine the threshold frequency of the metal.\n(d) Calculate the de Broglie wavelength of the maximum-kinetic-energy emitted electrons.",
+        "solution": "(a) Photon energy E_p = h*c / lambda = (6.626 x 10^-34 J*s * 3.00 x 10^8 m/s) / (380 x 10^-9 m) = 5.23 x 10^-19 J = 3.27 eV. Maximum kinetic energy K_max = E_p - Phi = 5.23 x 10^-19 J - 3.84 x 10^-19 J = 1.39 x 10^-19 J = 0.87 eV. Stopping potential V_s = K_max / e = 0.87 V.\n(b) K_max = (1/2)*m*v^2 => v = sqrt(2 * K_max / m) = sqrt(2 * 1.39 x 10^-19 J / 9.11 x 10^-31 kg) = 5.53 x 10^5 m/s.\n(c) Threshold frequency f_0 = Phi / h = 3.84 x 10^-19 J / 6.626 x 10^-34 J*s = 5.79 x 10^14 Hz.\n(d) De Broglie wavelength lambda_dB = h / (m*v) = 6.626 x 10^-34 J*s / (9.11 x 10^-31 kg * 5.53 x 10^5 m/s) = 1.31 x 10^-9 m (1.31 nm).",
+        "rationalization": "This question addresses modern physics, modern photon quantum concepts, and wave-particle duality as presented in review problem 6.",
+        "relatedTopics": [
+          "Photoelectric Effect",
+          "De Broglie Wavelength",
+          "Quantum Physics"
+        ]
+      },
+      {
+        "number": 7,
+        "points": 12,
+        "type": "free-response",
+        "question": "A transmitter broadcasts a signal at a frequency of 150 MHz using two in-phase coherent antennas. A receiver located 1800 m directly in front of the midpoint between antennas records a maximum signal (central maximum). When moved laterally by 45 m, the receiver encounters the first point of total destructive interference (first dark fringe).\n(a) Calculate the separation distance d between the two transmitting antennas.\n(b) State the mathematical condition used for destructive interference and list all physical approximations applied in your derivation.",
+        "solution": "(a) Signal wavelength lambda = c / f = (3.00 x 10^8 m/s) / (150 x 10^6 Hz) = 2.00 m. For small angles, position of first destructive fringe is y_1 = (1/2) * lambda * L / d. Rearranging for separation d gives d = lambda * L / (2 * y_1) = (2.00 m * 1800 m) / (2 * 45 m) = 40 m.\n(b) The condition used is path length difference Delta r = (m + 0.5)*lambda with m = 0, giving Delta r = 0.5*lambda. Approximations include: small-angle approximation sin(theta) approx tan(theta) = y/L since y << L (45 m << 1800 m), and the paraxial/far-field approximation (L >> d).",
+        "rationalization": "This wave optics question tests two-source interference calculations and conceptual foundations, mirroring review problem 7.",
+        "relatedTopics": [
+          "Wave Interference",
+          "Double-Slit Diffraction",
+          "EM Waves"
+        ]
+      },
+      {
+        "number": 8,
+        "points": 12,
+        "type": "free-response",
+        "question": "Consider the neutral carbon-12 isotope atom with an exact atomic mass of 12.000000 u. Use the following constants: 1 u = 931.49 MeV/c^2, proton mass m_p = 1.007825 u, neutron mass m_n = 1.008665 u, electron mass m_e = 0.000549 u.\n(a) Identify the number of protons, neutrons, and electrons in this neutral atom.\n(b) Calculate the total combined mass of the individual separated particles, the mass defect of the nucleus, and the total nuclear binding energy in MeV.\n(c) Calculate the energy required to completely disassemble this nucleus into its constituent free nucleons, and explain the physical source of this energy.",
+        "solution": "(a) Carbon-12 has Z = 6 protons, N = 12 - 6 = 6 neutrons, and 6 electrons.\n(b) Nuclear mass of C-12 = M_atom - 6*m_e = 12.000000 u - 6*(0.000549 u) = 11.996706 u. Mass of isolated nucleons = 6*m_p + 6*m_n = 6*(1.007825 u) + 6*(1.008665 u) = 12.098940 u. Mass defect Delta m = 12.098940 u - 11.996706 u = 0.102234 u. Binding energy E_b = 0.102234 u * 931.49 MeV/u = 95.23 MeV.\n(c) Energy required is equal to the binding energy: 95.23 MeV. This energy originates from work done against the strong nuclear force to separate the bound nucleons, converting mass defect back into potential energy.",
+        "rationalization": "This question tests nuclear structure, mass defect, and binding energy calculations, directly matching review problem 8.",
+        "relatedTopics": [
+          "Nuclear Physics",
+          "Mass Defect",
+          "Binding Energy",
+          "E=mc^2"
+        ]
+      }
+    ]
+  }
+}

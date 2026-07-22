@@ -1,0 +1,139 @@
+{
+  "candidate": "Quartz",
+  "exam": {
+    "title": "Physics 120 Predicted Practice Final",
+    "instructions": "Answer all eight free-response problems. Show all work, including intermediate steps, equations, and proper units. Use physical constants where provided.",
+    "totalPoints": 100,
+    "timeLimit": "120 minutes",
+    "questions": [
+      {
+        "number": 1,
+        "points": 12,
+        "type": "free-response",
+        "question": "An acoustic resonance tube closed at one end has a total length of 1.20 m. Under standard lab conditions, it operates at its third overtone frequency of 490 Hz.\n- Calculate the third-overtone wavelength.\n- Calculate the speed of sound inside the pipe.\n- Calculate the fundamental frequency and the fundamental wavelength for this pipe.\n- If ambient temperature changes increase the speed of sound to 350 m/s, determine the new required length of the pipe so that the fundamental frequency remains unchanged.",
+        "correctAnswer": "",
+        "solution": "1) For a closed pipe, resonant wavelengths are given by L = n*lambda/4 for odd integers n = 1, 3, 5, 7... Third overtone corresponds to the 4th harmonic frequency present, which is n = 7 (n=1 fundamental, n=3 1st overtone, n=5 2nd overtone, n=7 3rd overtone). Thus, lambda_7 = 4*L / 7 = 4*(1.20 m) / 7 = 0.6857 m.\n2) Speed of sound v = f_7 * lambda_7 = 490 Hz * 0.6857 m = 336 m/s.\n3) Fundamental wavelength lambda_1 = 4*L = 4*(1.20 m) = 4.80 m. Fundamental frequency f_1 = v / lambda_1 = (336 m/s) / (4.80 m) = 70.0 Hz.\n4) For f_1 = 70.0 Hz with v_new = 350 m/s: f_1 = v_new / (4 * L_new) => L_new = v_new / (4 * f_1) = (350 m/s) / (4 * 70.0 Hz) = 1.25 m.",
+        "rationalization": "Calculations directly apply the harmonic mode equations for a pipe closed at one end (odd multiples of quarter wavelengths). The third overtone corresponds to harmonic n = 7.",
+        "relatedTopics": [
+          "Waves and Acoustics",
+          "Standing Waves",
+          "Harmonics",
+          "Resonance"
+        ],
+        "options": []
+      },
+      {
+        "number": 2,
+        "points": 12,
+        "type": "free-response",
+        "question": "An optical system consists of two thin converging lenses separated by a distance of 110 cm. The first lens has a focal length of f1 = 15 cm, and the second lens has a focal length of f2 = 40 cm. A small light source is placed 25 cm to the left of the first lens.\n- Find the object distance and image distance for the first lens.\n- Find the object distance and image distance for the second lens.\n- Calculate the overall lateral magnification of the two-lens system.",
+        "correctAnswer": "",
+        "solution": "1) First lens: do1 = 25 cm, f1 = 15 cm.\n1/di1 = 1/f1 - 1/do1 = 1/15 - 1/25 = (5 - 3)/75 = 2/75 => di1 = 37.5 cm to the right of lens 1.\n2) Second lens: L = 110 cm. do2 = L - di1 = 110 cm - 37.5 cm = 72.5 cm. f2 = 40 cm.\n1/di2 = 1/f2 - 1/do2 = 1/40 - 1/72.5 = (72.5 - 40) / (2900) = 32.5 / 2900 => di2 = 89.23 cm to the right of lens 2.\n3) Magnification: m1 = -di1/do1 = -37.5/25 = -1.5.\nm2 = -di2/do2 = -89.23/72.5 = -1.231.\nm_total = m1 * m2 = (-1.5) * (-1.231) = +1.846.",
+        "rationalization": "Applies the thin lens equation sequentially, using the output image of the first lens as the input object for the second lens, followed by calculating net magnification.",
+        "relatedTopics": [
+          "Optics",
+          "Thin Lenses",
+          "Geometric Optics",
+          "Magnification"
+        ],
+        "options": []
+      },
+      {
+        "number": 3,
+        "points": 12,
+        "type": "free-response",
+        "question": "A DC circuit is connected to a 48 V ideal power supply. Resistor R1 = 10 ohms is in series with a parallel network consisting of Branch A (containing R2 = 15 ohms in series with R3 = 25 ohms) and Branch B (containing R4 = 30 ohms). Resistor R5 = 5 ohms is connected in series with the rest of the circuit before returning to the source.\n- Find the total equivalent resistance of the circuit and the total current supplied by the source.\n- Calculate the voltage drop across R1 and the current passing through R3.\n- Calculate the total electrical energy dissipated by resistor R4 over an operating duration of 45 seconds.",
+        "correctAnswer": "",
+        "solution": "1) Branch A resistance: R_A = R2 + R3 = 15 + 25 = 40 ohms.\nBranch B resistance: R_B = R4 = 30 ohms.\nParallel combination R_p: 1/R_p = 1/40 + 1/30 = (3+4)/120 = 7/120 => R_p = 120/7 = 17.14 ohms.\nTotal equivalent resistance R_total = R1 + R_p + R5 = 10 + 17.14 + 5 = 32.14 ohms.\nTotal current I_total = V / R_total = 48 V / 32.14 ohms = 1.493 A.\n2) Voltage drop across R1: V_R1 = I_total * R1 = 1.493 A * 10 ohms = 14.93 V.\nVoltage across parallel network V_p = I_total * R_p = 1.493 A * 17.14 ohms = 25.59 V.\nCurrent through Branch A (and R3): I_R3 = V_p / R_A = 25.59 V / 40 ohms = 0.640 A.\n3) Current through R4: I_R4 = V_p / R4 = 25.59 V / 30 ohms = 0.853 A.\nPower in R4: P_R4 = (I_R4)^2 * R4 = (0.853)^2 * 30 = 21.83 W.\nEnergy dissipated in 45 s: E = P * t = 21.83 W * 45 s = 982.5 J.",
+        "rationalization": "Uses Ohm's law, series/parallel reductions, current divider rules, and power/energy relations to solve the circuit.",
+        "relatedTopics": [
+          "DC Circuits",
+          "Resistors in Series and Parallel",
+          "Ohm's Law",
+          "Joule Heating"
+        ],
+        "options": []
+      },
+      {
+        "number": 4,
+        "points": 13,
+        "type": "free-response",
+        "question": "Three point charges are positioned at the vertices of a right triangle in the xy-plane. Charge A = +8.0 microcoulombs is at (0, 4.0 m), Charge B = -5.0 microcoulombs is at the origin (0, 0), and Charge C = +12.0 microcoulombs is at (3.0 m, 0). Use k = 8.99 x 10^9 N*m^2/C^2.\n- Find the magnitude and direction of the electric field at the position of B produced individually by Charge A and by Charge C.\n- Calculate the magnitude and direction of the net electric field at point B.\n- Determine the magnitude and direction of the net electrostatic force acting on Charge B.\n- Calculate the total electric potential at point B due to charges A and C.\n- If Charge B has a mass of 2.5 x 10^-8 kg and is released from rest from infinity, calculate its speed when it reaches point B.",
+        "correctAnswer": "",
+        "solution": "1) Distance A to B: r_A = 4.0 m. Field E_A = k * |q_A| / r_A^2 = (8.99 x 10^9 * 8.0 x 10^-6) / (4.0)^2 = 4495 N/C (directed downward, -y direction, away from +A).\nDistance C to B: r_C = 3.0 m. Field E_C = k * |q_C| / r_C^2 = (8.99 x 10^9 * 12.0 x 10^-6) / (3.0)^2 = 11986.7 N/C (directed leftward, -x direction, away from +C).\n2) E_net_x = -11986.7 N/C, E_net_y = -4495 N/C.\nE_net = sqrt((-11986.7)^2 + (-4495)^2) = 12800 N/C.\nDirection theta = arctan(-4495 / -11986.7) = 20.5 degrees below the negative x-axis (200.5 degrees standard angle).\n3) Force on B: F_net = |q_B| * E_net = (5.0 x 10^-6 C) * (12800 N/C) = 0.064 N.\nSince q_B is negative, force direction is opposite to E_net: 20.5 degrees above the positive x-axis.\n4) Electric potential V_B = k*q_A/r_A + k*q_C/r_C = (8.99 x 10^9) * (8.0 x 10^-6 / 4.0 + 12.0 x 10^-6 / 3.0) = 8.99 x 10^9 * (2.0 x 10^-6 + 4.0 x 10^-6) = 53940 V.\n5) Conservation of energy: Potential energy U = q_B * V_B = (-5.0 x 10^-6 C) * (53940 V) = -0.2697 J.\nChange in kinetic energy Delta K = -Delta U = 0.2697 J.\n1/2 * m * v^2 = 0.2697 J => v = sqrt(2 * 0.2697 / (2.5 x 10^-8)) = 4645 m/s.",
+        "rationalization": "Calculates 2D vector electric fields, net electrostatic force, electric scalar potential, and applies energy conservation for a point charge moving from infinity.",
+        "relatedTopics": [
+          "Electrostatics",
+          "Electric Field",
+          "Electric Potential",
+          "Conservation of Energy"
+        ],
+        "options": []
+      },
+      {
+        "number": 5,
+        "points": 13,
+        "type": "free-response",
+        "question": "A charged particle velocity selector and magnetic deflection apparatus is set up using doubly ionized helium nuclei (alpha particles: q = +3.2 x 10^-19 C, m = 6.64 x 10^-27 kg). In Region 1, a uniform magnetic field B = 85.0 T points out of the page, and a uniform electric field E = 4.25 x 10^5 N/C points upward. Region 2 contains only the same magnetic field B = 85.0 T.\n- Calculate the precise speed at which the alpha particle must travel to pass through Region 1 undeflected.\n- Calculate the radius of curvature of the path of the alpha particle once it enters Region 2.\n- Describe qualitatively and sketch/characterize the trajectory of the particle through Region 1 and Region 2.",
+        "correctAnswer": "",
+        "solution": "1) For undeflected straight-line motion in Region 1, the electric force F_E = q*E and magnetic force F_B = q*v*B must balance.\nv = E / B = (4.25 x 10^5 N/C) / (85.0 T) = 5000 m/s.\n2) In Region 2, only magnetic force acts, providing centripetal acceleration: q*v*B = m*v^2 / r.\nr = (m * v) / (q * B) = (6.64 x 10^-27 kg * 5000 m/s) / (3.2 x 10^-19 C * 85.0 T) = 3.32 x 10^-23 / 2.72 x 10^-17 = 1.22 x 10^-6 m (1.22 micrometers).\n3) Trajectory description: In Region 1, the electric force acts upward (+y) and magnetic force acts downward (-y for velocity in +x and B out of page). Because F_E = F_B, the particle travels in a straight horizontal line. Upon entering Region 2, the electric field terminates, so the net downward magnetic force bends the positive alpha particle clockwise into a circular arc of radius 1.22 micrometers in the plane of the page.",
+        "rationalization": "Applies the principle of a velocity selector (Lorentz force balance) and circular motion under magnetic Lorentz force.",
+        "relatedTopics": [
+          "Electromagnetism",
+          "Lorentz Force",
+          "Velocity Selector",
+          "Cyclotron Motion"
+        ],
+        "options": []
+      },
+      {
+        "number": 6,
+        "points": 13,
+        "type": "free-response",
+        "question": "Light with a wavelength of 380 nm illuminates a polished potassium surface inside a vacuum tube. The work function of potassium is 2.29 eV (3.669 x 10^-19 J). Physical constants: h = 6.626 x 10^-34 J*s, c = 3.00 x 10^8 m/s, m_e = 9.11 x 10^-31 kg, e = 1.602 x 10^-19 C.\n- Calculate the incident photon energy (in Joules and eV), the maximum kinetic energy of emitted photoelectrons, and the stopping potential required to halt the photocurrent.\n- Calculate the maximum velocity of the emitted photoelectrons.\n- Determine the threshold frequency of the potassium metal.\n- Calculate the de Broglie wavelength of the most energetic emitted electrons.",
+        "correctAnswer": "",
+        "solution": "1) Photon energy E = h*c / lambda = (6.626 x 10^-34 * 3.00 x 10^8) / (380 x 10^-9 m) = 5.231 x 10^-19 J = 3.265 eV.\nMax kinetic energy K_max = E - Phi = 5.231 x 10^-19 J - 3.669 x 10^-19 J = 1.562 x 10^-19 J = 0.975 eV.\nStopping potential V_s = K_max / e = 0.975 V.\n2) K_max = 1/2 * m_e * v^2 => v = sqrt(2 * K_max / m_e) = sqrt(2 * 1.562 x 10^-19 / 9.11 x 10^-31) = 5.85 x 10^5 m/s.\n3) Threshold frequency f_0 = Phi / h = 3.669 x 10^-19 J / 6.626 x 10^-34 J*s = 5.537 x 10^14 Hz.\n4) De Broglie wavelength lambda_dB = h / p = h / (m_e * v) = 6.626 x 10^-34 / (9.11 x 10^-31 * 5.85 x 10^5) = 1.24 x 10^-9 m = 1.24 nm.",
+        "rationalization": "Uses Einstein's photoelectric equation, conversion between eV and Joules, calculation of stopping potential, kinetic speed, cutoff frequency, and de Broglie matter wave relations.",
+        "relatedTopics": [
+          "Quantum & Photoelectric Effect",
+          "Work Function",
+          "Stopping Potential",
+          "de Broglie Wavelength"
+        ],
+        "options": []
+      },
+      {
+        "number": 7,
+        "points": 12,
+        "type": "free-response",
+        "question": "A military tactical communications unit operates two coherent dipole radio antennas transmitting synchronously at a frequency of 150 MHz. A primary field unit is located along the central axis at a distance of 1800 m directly facing the antennas. An opposing intercept unit is stationed 45 m laterally off the central axis at the same 1800 m distance, positioned precisely at the first destructive interference node (first dark fringe).\n- Calculate the wavelength of the radio signal and the antenna separation distance required to place the first destructive fringe at the intercept unit's position.\n- State the mathematical interference condition used, describe the small-angle approximation validity, and list all physical assumptions.",
+        "correctAnswer": "",
+        "solution": "1) Speed of light c = 3.00 x 10^8 m/s. Wavelength lambda = c / f = 3.00 x 10^8 / 150 x 10^6 Hz = 2.00 m.\nFor destructive interference, path length difference Delta d = (m + 1/2) * lambda. First destructive fringe corresponds to m = 0, so Delta d = 0.5 * lambda = 1.00 m.\nUsing double-source interference geometry with L = 1800 m and lateral distance y = 45 m:\nSince y << L (45/1800 = 0.025 rad), small-angle approximation applies: sin(theta) ~ tan(theta) = y / L.\nd * sin(theta) = (m + 1/2) * lambda => d * (y / L) = 0.5 * lambda.\nd = (0.5 * lambda * L) / y = (1.00 m * 1800 m) / 45 m = 40.0 m.\n2) Condition used: d * sin(theta) = (m + 1/2) * lambda for destructive interference.\nAssumptions: 1) Antennas act as point sources emitting in phase (coherent). 2) Small-angle approximation tan(theta) ~ sin(theta) is valid since theta = arctan(45/1800) = 1.43 degrees < 10 degrees. 3) Wave propagation speed is speed of light in vacuum/air.",
+        "rationalization": "Applies Young's double-source wave interference formula for destructive nodes using RF transmission parameters.",
+        "relatedTopics": [
+          "Wave Optics & Interference",
+          "Two-Source Interference",
+          "Destructive Interference",
+          "Radio Wave Propagation"
+        ],
+        "options": []
+      },
+      {
+        "number": 8,
+        "points": 13,
+        "type": "free-response",
+        "question": "Consider the neutral carbon-12 isotope nucleus (Carbon-12 atomic mass = 12.000000 u). Use the following nuclear reference masses: 1 u = 931.49 MeV/c^2, proton mass m_p = 1.007276 u, neutron mass m_n = 1.008665 u, electron mass m_e = 0.000549 u.\n- Determine the exact number of protons, neutrons, and electrons in a neutral Carbon-12 atom.\n- Calculate the total combined mass of the constituent separated nucleons, the nuclear mass defect (delta m), and the total nuclear binding energy in MeV.\n- Calculate the binding energy per nucleon, determine the energy required to disassemble the nucleus into free nucleons, and explain the physical origin of this energy.",
+        "correctAnswer": "",
+        "solution": "1) Carbon has atomic number Z = 6. Protons = 6, Neutrons = 12 - 6 = 6, Electrons = 6.\n2) Nuclear mass of C-12 = Atomic mass - 6 * m_e = 12.000000 u - 6*(0.000549 u) = 12.000000 - 0.003294 = 11.996706 u.\nSeparated nucleons mass = 6 * m_p + 6 * m_n = 6*(1.007276 u) + 6*(1.008665 u) = 6.043656 + 6.051990 = 12.095646 u.\nMass defect delta m = Mass_nucleons - Mass_nucleus = 12.095646 u - 11.996706 u = 0.098940 u.\nTotal Binding Energy E_b = delta m * 931.49 MeV/u = 0.098940 u * 931.49 MeV/u = 92.16 MeV.\n3) Binding energy per nucleon = E_b / A = 92.16 MeV / 12 = 7.68 MeV/nucleon.\nEnergy released/required to break into nucleons = 92.16 MeV.\nPhysical explanation: Mass defect represents mass converted into strong nuclear force binding energy when nucleons bound together. According to mass-energy equivalence (E = mc^2), this missing mass is released as energy during nucleus formation, so equal energy must be supplied to separate them.",
+        "rationalization": "Applies mass defect calculations, atomic-to-nuclear mass corrections, mass-energy equivalence conversion (u to MeV), and conceptual explanations of strong force binding.",
+        "relatedTopics": [
+          "Nuclear Physics",
+          "Binding Energy",
+          "Mass Defect",
+          "Nuclear Structure"
+        ],
+        "options": []
+      }
+    ]
+  }
+}

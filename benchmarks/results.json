@@ -1,0 +1,86 @@
+{
+  "benchmarkId": "physics-120-held-out-pilot-2026-07",
+  "runDate": "2026-07-22",
+  "headline": "JEFF improved its base model by four points in a blinded held-out pilot.",
+  "scores": [
+    {
+      "rank": 1,
+      "candidate": "Generic ChatGPT agent",
+      "blindLabel": "Cedar",
+      "score": 95,
+      "breakdown": {
+        "topic_alignment": 23,
+        "format_alignment": 19,
+        "difficulty_alignment": 19,
+        "style_alignment": 14,
+        "coverage_balance": 10,
+        "answer_quality": 10
+      }
+    },
+    {
+      "rank": 2,
+      "candidate": "JEFF",
+      "blindLabel": "Quartz",
+      "score": 91,
+      "breakdown": {
+        "topic_alignment": 23,
+        "format_alignment": 18,
+        "difficulty_alignment": 18,
+        "style_alignment": 13,
+        "coverage_balance": 10,
+        "answer_quality": 9
+      }
+    },
+    {
+      "rank": 3,
+      "candidate": "Generic Gemini",
+      "blindLabel": "Orbit",
+      "score": 87,
+      "breakdown": {
+        "topic_alignment": 23,
+        "format_alignment": 18,
+        "difficulty_alignment": 17,
+        "style_alignment": 12,
+        "coverage_balance": 10,
+        "answer_quality": 7
+      }
+    }
+  ],
+  "comparison": {
+    "jeffVsGenericGemini": 4,
+    "jeffVsGenericChatgpt": -4,
+    "styleCriterionRemoved": {
+      "maximum": 85,
+      "genericChatgpt": 81,
+      "jeff": 78,
+      "genericGemini": 75
+    }
+  },
+  "methodology": {
+    "sourceProblems": 8,
+    "heldOutQuestions": 23,
+    "generatedQuestionsPerCandidate": 8,
+    "rubricPoints": 100,
+    "generatorSawHeldOutExam": false,
+    "gradingWasBlinded": true,
+    "graderCount": 1
+  },
+  "usage": {
+    "retainedCandidateRuns": 3,
+    "successfulEvidenceGeminiCalls": 3,
+    "attemptedGeminiRequests": 5,
+    "excludedFailedGenericRuns": 2,
+    "knownSuccessfulGenericGeminiTokens": 5960,
+    "jeffUsageMetadataCaptured": false,
+    "note": "Two generic Gemini attempts were excluded: one response was lost by the command bridge and one ended with truncated JSON. JEFF's two route calls did not expose token metadata in this run."
+  },
+  "limitations": [
+    "One course, one instructor, and one held-out exam; this is a pilot, not a universal leaderboard.",
+    "The single grader was a GPT-family Codex agent. Its language and style preferences may favor the generic ChatGPT candidate despite source labels being hidden during scoring.",
+    "The ChatGPT subagent's exact consumer-model identity was not independently captured, so the result should not be generalized to every ChatGPT model or setting.",
+    "The benchmark measures resemblance to an instructor-authored practice final, not student learning gains or real exam-score improvement.",
+    "The four-point JEFF-versus-ChatGPT gap is too small to treat as decisive without repeated runs and independent graders.",
+    "Two failed generic Gemini attempts may have incurred token usage but were excluded from scoring."
+  ]
+}
+

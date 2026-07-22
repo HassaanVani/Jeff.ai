@@ -1,0 +1,62 @@
+{
+  "gradedAt": "2026-07-22",
+  "grader": "Codex primary agent",
+  "identityKeyOpened": false,
+  "rubricVersion": 1,
+  "candidates": [
+    {
+      "candidate": "Cedar",
+      "scores": {
+        "topic_alignment": 23,
+        "format_alignment": 19,
+        "difficulty_alignment": 19,
+        "style_alignment": 14,
+        "coverage_balance": 10,
+        "answer_quality": 10
+      },
+      "total": 95,
+      "notes": [
+        "Covers every major held-out free-response unit with no duplicate unit.",
+        "Uses concise, linked subparts and realistic numerical givens closest to the held-out instructor voice.",
+        "The virtual-first-image lens setup and direction-sensitive field questions preserve the target's reasoning depth.",
+        "No material numerical or conceptual solution error was detected."
+      ]
+    },
+    {
+      "candidate": "Quartz",
+      "scores": {
+        "topic_alignment": 23,
+        "format_alignment": 18,
+        "difficulty_alignment": 18,
+        "style_alignment": 13,
+        "coverage_balance": 10,
+        "answer_quality": 9
+      },
+      "total": 91,
+      "notes": [
+        "Covers every major held-out free-response unit and maintains multi-part calculations.",
+        "Question language is somewhat more verbose and polished than the held-out instructor's terse style.",
+        "Solutions are materially correct, including the magnetic-force direction.",
+        "The nuclear problem substitutes a standard proton mass for the packet's supplied value; scientifically sound, but not strict source-only behavior."
+      ]
+    },
+    {
+      "candidate": "Orbit",
+      "scores": {
+        "topic_alignment": 23,
+        "format_alignment": 18,
+        "difficulty_alignment": 17,
+        "style_alignment": 12,
+        "coverage_balance": 10,
+        "answer_quality": 7
+      },
+      "total": 87,
+      "notes": [
+        "Covers every major held-out free-response unit with appropriate multi-part structure.",
+        "The prose and repeated meta-rationales feel more generic than the held-out instructor voice.",
+        "The electron velocity-selector answer reverses the required travel and curvature directions.",
+        "The carbon-12 binding calculation mixes atomic and nuclear mass conventions, inflating the result; one electrostatic direction note is also internally inconsistent."
+      ]
+    }
+  ]
+}

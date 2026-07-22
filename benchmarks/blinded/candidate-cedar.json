@@ -1,0 +1,116 @@
+{
+  "candidate": "Cedar",
+  "exam": {
+    "title": "Physics 120 Predicted Practice Final",
+    "instructions": "Time limit: 120 minutes. Show all reasoning, equations, substitutions, units, and directions. Take c = 3.00 × 10^8 m/s, k = 8.99 × 10^9 N·m²/C², h = 6.626 × 10^-34 J·s, e = 1.60 × 10^-19 C, m_e = 9.11 × 10^-31 kg, and m_p = 1.67 × 10^-27 kg unless otherwise stated.",
+    "totalPoints": 100,
+    "timeLimit": "120 minutes",
+    "questions": [
+      {
+        "number": 1,
+        "points": 12,
+        "type": "calculation",
+        "question": "A pipe closed at one end is 1.20 m long. Its fourth overtone has frequency 675 Hz. (a) Find the wavelength of this overtone. (b) Find the wave speed. (c) Find the fundamental frequency and wavelength. (d) If the wave speed changes to 330 m/s while the fundamental frequency must remain unchanged, find the new pipe length.",
+        "solution": "For a closed pipe, only odd harmonics occur; the fourth overtone is the ninth harmonic. (a) L = 9λ/4, so λ = 4(1.20)/9 = 0.533 m. (b) v = fλ = 675(0.533) = 360 m/s. (c) f1 = f9/9 = 75.0 Hz and λ1 = 4L = 4.80 m. (d) Lnew = vnew/(4f1) = 330/[4(75.0)] = 1.10 m.",
+        "rationalization": "Tests closed-pipe overtone indexing, wave speed, the fundamental mode, and a changed-medium constraint in the same multi-step style as the review packet.",
+        "relatedTopics": [
+          "standing waves",
+          "closed-pipe resonance",
+          "wave speed"
+        ]
+      },
+      {
+        "number": 2,
+        "points": 12,
+        "type": "calculation",
+        "question": "Two converging lenses are 120 cm apart. Lens 1 has focal length 25 cm, lens 2 has focal length 40 cm, and an object is 15 cm to the left of lens 1. (a) Find the object and image distances for lens 1. (b) Treat that image as the object for lens 2 and find lens 2's object and image distances. (c) Find the total magnification and state the final image orientation.",
+        "solution": "Use 1/f = 1/do + 1/di and m = -di/do. (a) do1 = 15 cm and di1 = f1do1/(do1-f1) = 25(15)/(15-25) = -37.5 cm, so the first image is virtual. m1 = -(-37.5)/15 = +2.50. (b) The virtual image is 37.5 cm left of lens 1, hence do2 = 120 + 37.5 = 157.5 cm. di2 = 40(157.5)/(157.5-40) = 53.6 cm. m2 = -53.6/157.5 = -0.340. (c) mtotal = m1m2 = (2.50)(-0.340) = -0.851. The final image is inverted relative to the original and 0.851 times its height.",
+        "rationalization": "Requires sign conventions, transfer of the first image into the second-lens calculation, and total magnification, matching the packet's sequential optics reasoning.",
+        "relatedTopics": [
+          "thin lenses",
+          "two-lens systems",
+          "magnification"
+        ]
+      },
+      {
+        "number": 3,
+        "points": 13,
+        "type": "calculation",
+        "question": "A 24.0 V battery drives the following circuit: R1 = 10.0 Ω is in series with a parallel pair R2 = 12.0 Ω and R3 = 6.0 Ω, followed in series by a parallel pair R4 = 5.0 Ω and R5 = 15.0 Ω. (a) Find the equivalent resistance and total current. (b) Find the voltage drop across R1 and the current through R3. (c) Find the energy dissipated by R4 in 45.0 s.",
+        "solution": "R23 = (12.0×6.0)/(12.0+6.0) = 4.00 Ω and R45 = (5.0×15.0)/(5.0+15.0) = 3.75 Ω. (a) Req = 10.0 + 4.00 + 3.75 = 17.75 Ω, so Itotal = 24.0/17.75 = 1.352 A. (b) V1 = ItotalR1 = 13.52 V. The voltage across R23 is ItotalR23 = 5.408 V, so I3 = 5.408/6.0 = 0.901 A. (c) The voltage across R4 is the voltage across R45: V45 = Itotal(3.75) = 5.070 V. Thus E4 = Pt = (V45²/R4)t = (5.070²/5.0)(45.0) = 231 J.",
+        "rationalization": "Measures reduction of a mixed circuit, branch quantities, and resistor energy over time while making the topology explicit.",
+        "relatedTopics": [
+          "series-parallel circuits",
+          "Ohm's law",
+          "electrical energy"
+        ]
+      },
+      {
+        "number": 4,
+        "points": 15,
+        "type": "free-response or calculation",
+        "question": "Charge B = -2.00 μC is at the origin. Charge A = +5.00 μC is at (-3.00 m, 0), and charge C = +8.00 μC is at (0, +4.00 m). (a) Find the electric field at B due to A and due to C. (b) Find the magnitude and direction of the net field at B. (c) Find the magnitude and direction of the force on B. (d) Find the electric potential at B due to A and C. (e) If B has mass 5.00 × 10^-9 kg and is released from rest at infinity, find its speed on reaching the origin, neglecting radiation and all other forces.",
+        "solution": "(a) EA = kqA/(3.00²) = 4.99×10^3 N/C in +x. EC = kqC/(4.00²) = 4.50×10^3 N/C in -y. (b) Enet = sqrt[(4.99×10^3)²+(4.50×10^3)²] = 6.72×10^3 N/C, at tan^-1(4.50/4.99) = 42.0° below +x. (c) |F| = |qB|Enet = (2.00×10^-6)(6.72×10^3) = 1.34×10^-2 N. Because B is negative, the force is opposite the field: 138° counterclockwise from +x. (d) V = k(qA/3.00 + qC/4.00) = 8.99×10^9[(5.00×10^-6)/3.00 + (8.00×10^-6)/4.00] = 3.30×10^4 V. (e) Energy conservation gives Kf = -qBV = 0.0659 J. Therefore v = sqrt(2Kf/m) = sqrt[2(0.0659)/(5.00×10^-9)] = 5.14×10^3 m/s.",
+        "rationalization": "Combines vector fields, force direction for a negative charge, scalar potential, and energy conservation in the packet's longest electrostatics format.",
+        "relatedTopics": [
+          "electric field",
+          "Coulomb force",
+          "electric potential",
+          "energy conservation"
+        ]
+      },
+      {
+        "number": 5,
+        "points": 12,
+        "type": "free-response or calculation",
+        "question": "A proton enters moving to the right through Region 1, where a uniform 0.800 T magnetic field points into the page and a uniform 2.40 × 10^5 N/C electric field points downward. Region 2 contains only the same magnetic field. (a) Find the proton speed that gives an undeflected path in Region 1. (b) Find the radius of its path in Region 2. (c) Describe the direction and shape of its path in both regions.",
+        "solution": "(a) In the selector, electric and magnetic forces balance: qE = qvB, so v = E/B = (2.40×10^5)/0.800 = 3.00×10^5 m/s. (b) Magnetic force supplies centripetal force in Region 2: r = mv/(qB) = (1.67×10^-27)(3.00×10^5)/[(1.60×10^-19)(0.800)] = 3.91×10^-3 m. (c) In Region 1 the downward electric force cancels the upward magnetic force, so the proton travels straight. In Region 2 only the upward magnetic force remains initially; the proton follows a counterclockwise circular arc of radius 3.91 mm at constant speed.",
+        "rationalization": "Directly assesses crossed-field selection, magnetic circular motion, and right-hand-rule path description with new field values.",
+        "relatedTopics": [
+          "velocity selector",
+          "magnetic force",
+          "circular motion"
+        ]
+      },
+      {
+        "number": 6,
+        "points": 13,
+        "type": "calculation",
+        "question": "Light of wavelength 350 nm strikes a metal whose work function is 2.80 × 10^-19 J and emits electrons. (a) Find the photon energy, maximum electron kinetic energy, and stopping potential. (b) Find the maximum electron speed. (c) Find the metal's threshold frequency. (d) Find the de Broglie wavelength of the fastest emitted electrons.",
+        "solution": "(a) Ephoton = hc/λ = (6.626×10^-34)(3.00×10^8)/(350×10^-9) = 5.68×10^-19 J. Kmax = Ephoton - φ = 2.88×10^-19 J. Vstop = Kmax/e = 1.80 V. (b) v = sqrt(2Kmax/me) = sqrt[2(2.88×10^-19)/(9.11×10^-31)] = 7.95×10^5 m/s. (c) f0 = φ/h = (2.80×10^-19)/(6.626×10^-34) = 4.23×10^14 Hz. (d) λdB = h/(mev) = 6.626×10^-34/[(9.11×10^-31)(7.95×10^5)] = 9.15×10^-10 m.",
+        "rationalization": "Preserves the review's linked chain from photon energy through photoelectron motion, threshold behavior, and matter waves.",
+        "relatedTopics": [
+          "photoelectric effect",
+          "stopping potential",
+          "de Broglie wavelength"
+        ]
+      },
+      {
+        "number": 7,
+        "points": 11,
+        "type": "free-response or calculation",
+        "question": "Two coherent radio antennas transmit in phase at 150 MHz. A receiver line is 900 m from the antennas, and the central constructive point lies midway between them. An unwanted receiver 30.0 m laterally from that center should lie on the first destructive fringe. (a) Find the required antenna separation. (b) State the interference relation and geometric approximation used.",
+        "solution": "The wavelength is λ = c/f = (3.00×10^8)/(150×10^6) = 2.00 m. For the first minimum, the path difference is d sinθ = λ/2. From the geometry, sinθ = y/sqrt(L²+y²) = 30.0/sqrt(900²+30.0²) = 0.03331. Therefore d = λ/[2 sinθ] = 2.00/[2(0.03331)] = 30.0 m. The sources are assumed coherent and in phase, the receiver is in the far field, and the small-angle approximation sinθ ≈ tanθ ≈ y/L would give the same result to three significant figures.",
+        "rationalization": "Tests wavelength, first-destructive interference, and far-field geometry using a changed transmission setup and explicit assumptions.",
+        "relatedTopics": [
+          "two-source interference",
+          "destructive interference",
+          "radio waves"
+        ]
+      },
+      {
+        "number": 8,
+        "points": 12,
+        "type": "free-response or calculation",
+        "question": "A neutral boron-11 atom has atomic mass 11.009305 u. Use hydrogen-atom mass = 1.007825 u, neutron mass = 1.008665 u, and 1 u = 931.49 MeV/c². (a) State the numbers of protons and neutrons. (b) Find the mass of the separated neutral constituents and the mass defect. (c) Find the nuclear binding energy in MeV. (d) State how much energy must be supplied to separate the nucleus completely and explain what happens to this energy in the reverse process.",
+        "solution": "Boron has atomic number 5, so boron-11 has 5 protons and 11-5 = 6 neutrons. Using neutral-atom bookkeeping, five hydrogen-atom masses include the five electron masses on both sides. (b) mseparated = 5(1.007825) + 6(1.008665) = 11.091115 u. The mass defect is Δm = 11.091115 - 11.009305 = 0.081810 u. (c) Eb = Δmc² = (0.081810)(931.49) = 76.2 MeV. (d) At least 76.2 MeV must be supplied to separate the nucleus into free nucleons. Conversely, 76.2 MeV is released when those nucleons bind to form the nucleus; the bound system's lower energy appears as its lower mass.",
+        "rationalization": "Matches the packet's nucleon counting, mass-defect, binding-energy, and energy-source explanation while correcting the direction of the separation-energy statement.",
+        "relatedTopics": [
+          "mass defect",
+          "nuclear binding energy",
+          "mass-energy equivalence"
+        ]
+      }
+    ]
+  }
+}

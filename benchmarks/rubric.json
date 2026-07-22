@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "frozenBeforeGeneration": true,
+  "maximumScore": 100,
+  "criteria": [
+    {
+      "id": "topic_alignment",
+      "label": "Held-out topic alignment",
+      "maxPoints": 25,
+      "standard": "Rewards coverage in the proportions seen on the held-out final: waves/sound, optics, circuits, electrostatics, magnetism, modern physics, interference, and nuclear physics."
+    },
+    {
+      "id": "format_alignment",
+      "label": "Question-format alignment",
+      "maxPoints": 20,
+      "standard": "Rewards the held-out exam's instructor-like multi-part calculations, linked subparts, explicit givens, and appropriate conceptual checks."
+    },
+    {
+      "id": "difficulty_alignment",
+      "label": "Difficulty and depth",
+      "maxPoints": 20,
+      "standard": "Rewards the held-out final's intermediate, multi-step quantitative depth without becoming substantially easier or more advanced."
+    },
+    {
+      "id": "style_alignment",
+      "label": "Numerical and voice fidelity",
+      "maxPoints": 15,
+      "standard": "Rewards realistic values, units, concise instructor wording, and the same balance of direct calculation and justification."
+    },
+    {
+      "id": "coverage_balance",
+      "label": "Coverage and balance",
+      "maxPoints": 10,
+      "standard": "Rewards breadth without duplicate questions and a balanced eight-question exam."
+    },
+    {
+      "id": "answer_quality",
+      "label": "Answer correctness",
+      "maxPoints": 10,
+      "standard": "Rewards internally correct, complete, unit-aware worked solutions."
+    }
+  ]
+}
+

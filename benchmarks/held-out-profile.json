@@ -1,0 +1,28 @@
+{
+  "title": "Siena College Physics 120 Final - Practice",
+  "sourceIsolation": "Never supplied to any generator",
+  "questionCount": 23,
+  "format": {
+    "multipleChoice": 15,
+    "freeResponse": 8,
+    "freeResponseInstruction": "Choose 6 of 8",
+    "freeResponseSubparts": 39
+  },
+  "topicCounts": [
+    { "topic": "Waves, sound, EM radiation, and interference", "questions": 7 },
+    { "topic": "Geometric optics", "questions": 5 },
+    { "topic": "Electrostatics", "questions": 3 },
+    { "topic": "Magnetism", "questions": 3 },
+    { "topic": "Nuclear physics", "questions": 3 },
+    { "topic": "DC circuits", "questions": 1 },
+    { "topic": "Photoelectric effect and matter waves", "questions": 1 }
+  ],
+  "styleMarkers": [
+    "Concise conceptual multiple-choice stems",
+    "Long linked free-response questions with three to seven subparts",
+    "Numerical givens embedded directly in the question",
+    "Repeated use of calculate, draw, identify, and justify",
+    "Intermediate algebra-based physics using standard constants and units",
+    "One broad free-response problem per major course unit"
+  ]
+}
