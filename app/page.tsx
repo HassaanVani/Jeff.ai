@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
 import { 
@@ -22,12 +23,25 @@ import AnalysisView from "./components/AnalysisView";
 import ExamPreview from "./components/ExamPreview";
 import ExamTaker from "./components/ExamTaker";
 import { db, auth, isFirebaseConfigured } from "@/lib/firebase";
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, User } from "firebase/auth";
-import { doc, updateDoc, onSnapshot } from "firebase/firestore";
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
+import {
+  ACCEPTED_FILE_TYPES,
+  formatMegabytes,
+  MAX_FILE_BYTES,
+  MAX_TOTAL_FILE_BYTES,
+  MAX_UPLOAD_FILES,
+} from "@/lib/upload-limits";
 
-const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
-const isStripeConfiguredOnClient = !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-const isLocalhost = process.env.NODE_ENV === "development";
+const isBillingEnabled = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
+const isLocalDevelopment = process.env.NODE_ENV !== "production";
+
+interface AppUser {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+}
 
 function parseTimeLimit(timeLimit: string): number {
   const match = timeLimit.match(/(\d+)\s*(minute|min|hour|hr)/i);
@@ -60,7 +74,7 @@ export default function Home() {
   const preLoadingStateRef = useRef<AppState>("ready");
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
   const [userProfile, setUserProfile] = useState<{ role: string; generationsCount: number } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -79,13 +93,13 @@ export default function Home() {
 
   // Load auth state on mount
   useEffect(() => {
-    if (isLocalhost) {
+    if (isLocalDevelopment) {
       setUser({
         uid: "local-dev-user",
         displayName: "Local Developer",
         email: "local@jeff.ai",
         photoURL: null,
-      } as any);
+      });
       setUserProfile({ role: "pro", generationsCount: 0 });
       setAuthLoading(false);
       return;
@@ -128,7 +142,12 @@ export default function Home() {
           unsubProfile = null;
         }
       }
-      setUser(u);
+      setUser(u ? {
+        uid: u.uid,
+        displayName: u.displayName,
+        email: u.email,
+        photoURL: u.photoURL,
+      } : null);
       setAuthLoading(false);
     });
 
@@ -137,20 +156,6 @@ export default function Home() {
       if (unsubProfile) unsubProfile();
     };
   }, []);
-
-  // Handle mock checkout redirect parameter
-  useEffect(() => {
-    if (user && db) {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("mock_checkout") === "success") {
-        const userRef = doc(db, "users", user.uid);
-        updateDoc(userRef, { role: "pro" }).then(() => {
-          // Clean parameters from address URL
-          window.history.replaceState({}, document.title, window.location.pathname);
-        });
-      }
-    }
-  }, [user]);
 
   // Load saved exams when user or authLoading state changes
   useEffect(() => {
@@ -164,13 +169,13 @@ export default function Home() {
   }, [user, authLoading]);
 
   const handleLogin = async () => {
-    if (isLocalhost) {
+    if (isLocalDevelopment) {
       setUser({
         uid: "local-dev-user",
         displayName: "Local Developer",
         email: "local@jeff.ai",
         photoURL: null,
-      } as any);
+      });
       setUserProfile({ role: "pro", generationsCount: 0 });
       return;
     }
@@ -185,7 +190,7 @@ export default function Home() {
   };
 
   const handleLogout = async () => {
-    if (isLocalhost) {
+    if (isLocalDevelopment) {
       setUser(null);
       setUserProfile(null);
       setExam(null);
@@ -211,7 +216,6 @@ export default function Home() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers,
-        body: JSON.stringify({ email: user?.email }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to initiate checkout");
@@ -256,8 +260,9 @@ export default function Home() {
 
   // Cleanup blob URLs on unmount
   useEffect(() => {
+    const blobUrls = blobUrlsRef.current;
     return () => {
-      blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      blobUrls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
 
@@ -278,10 +283,36 @@ export default function Home() {
   // --- File handling ---
 
   const processFiles = useCallback((newFiles: FileList | File[]) => {
-    const fileArray = Array.from(newFiles).filter(
-      (f) => ACCEPTED_TYPES.includes(f.type) && f.size < 20 * 1024 * 1024
-    );
-    const processed = fileArray.map((file) => {
+    const accepted: File[] = [];
+    let totalBytes = files.reduce((sum, item) => sum + item.file.size, 0);
+    let rejection: string | null = null;
+
+    for (const file of Array.from(newFiles)) {
+      if (!(ACCEPTED_FILE_TYPES as readonly string[]).includes(file.type)) {
+        rejection = "Only PDF, PNG, JPEG, and WebP files are supported.";
+        continue;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        rejection = `${file.name} exceeds the ${formatMegabytes(MAX_FILE_BYTES)} file limit.`;
+        continue;
+      }
+      if (files.length + accepted.length >= MAX_UPLOAD_FILES) {
+        rejection = `You can upload at most ${MAX_UPLOAD_FILES} files at once.`;
+        break;
+      }
+      if (totalBytes + file.size > MAX_TOTAL_FILE_BYTES) {
+        rejection = `Combined uploads cannot exceed ${formatMegabytes(MAX_TOTAL_FILE_BYTES)}.`;
+        continue;
+      }
+      const isDuplicate = [...files.map((item) => item.file), ...accepted].some(
+        (existing) => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified
+      );
+      if (isDuplicate) continue;
+      accepted.push(file);
+      totalBytes += file.size;
+    }
+
+    const processed = accepted.map((file) => {
       const id = `${file.name}-${Date.now()}-${Math.random()}`;
       let preview: string | undefined;
       if (file.type.startsWith("image/")) {
@@ -290,8 +321,9 @@ export default function Home() {
       }
       return { id, file, preview };
     });
-    setFiles((prev) => [...prev, ...processed].slice(0, 30));
-  }, []);
+    setFiles((previous) => [...previous, ...processed]);
+    if (rejection) setError(rejection);
+  }, [files]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -301,6 +333,7 @@ export default function Home() {
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) processFiles(e.target.files);
+    e.target.value = "";
   }, [processFiles]);
 
   const removeFile = (id: string) => {
@@ -507,6 +540,7 @@ export default function Home() {
   };
 
   const handleDeleteExam = async (id: string) => {
+    if (!window.confirm("Delete this saved exam? This cannot be undone.")) return;
     await deleteExam(id, user?.uid);
     const history = await getSavedExams(user?.uid);
     setSavedExams(history);
@@ -534,7 +568,8 @@ export default function Home() {
       const graded = prev.map((ua) => {
         const q = exam.questions.find((x) => x.number === ua.questionNum);
         if (!q || q.type !== "multiple-choice" || !q.options) return ua;
-        const correctLetter = q.solution.match(/^([A-D])/i)?.[1]?.toUpperCase();
+        const correctLetter = q.correctAnswer?.trim().toUpperCase() ||
+          q.solution.match(/^([A-D])/i)?.[1]?.toUpperCase();
         return { ...ua, isCorrect: correctLetter === ua.answer.toUpperCase() };
       });
 
@@ -570,6 +605,14 @@ export default function Home() {
   };
 
   // --- Render ---
+
+  if (!isFirebaseConfigured && !isLocalDevelopment) {
+    return (
+      <div className={`${styles.app} ${styles.initScreen}`}>
+        <span className={styles.initText}>JEFF is not configured. Contact the site administrator.</span>
+      </div>
+    );
+  }
 
   if (isFirebaseConfigured && authLoading) {
     return (
@@ -627,6 +670,9 @@ export default function Home() {
             </svg>
             Sign in with Google
           </button>
+          <Link href="/benchmark" className={styles.loginBenchmarkLink}>
+            Read the blinded benchmark →
+          </Link>
         </div>
       </div>
     );
@@ -640,6 +686,9 @@ export default function Home() {
           <span>JEFF</span>
         </button>
         <div className={styles.headerRight}>
+          <Link href="/benchmark" className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
+            Benchmark
+          </Link>
           {state !== "ready" && (
             <button onClick={handleReset} className={styles.newBtn}>New</button>
           )}
@@ -660,14 +709,16 @@ export default function Home() {
                   <span className={styles.proBadge}>PRO</span>
                 )}
               </span>
-              {userProfile?.role === "pro" ? (
-                <button onClick={handleManageBilling} className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
-                  Billing
-                </button>
-              ) : (
-                <button onClick={handleSubscribe} className={`${styles.upgradeBtn} ${styles.headerBtnSmall}`}>
-                  Upgrade
-                </button>
+              {isBillingEnabled && (
+                userProfile?.role === "pro" ? (
+                  <button onClick={handleManageBilling} className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
+                    Billing
+                  </button>
+                ) : (
+                  <button onClick={handleSubscribe} className={`${styles.upgradeBtn} ${styles.headerBtnSmall}`}>
+                    Upgrade
+                  </button>
+                )
               )}
               <button onClick={handleLogout} className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
                 Sign out
@@ -779,7 +830,7 @@ export default function Home() {
         )}
 
         <main className={styles.main}>
-          {state === "ready" && isStripeConfiguredOnClient && userProfile?.role === "free" && userProfile?.generationsCount === 1 && (
+          {state === "ready" && isBillingEnabled && userProfile?.role === "free" && userProfile?.generationsCount === 1 && (
             <div className={styles.upgradeBar}>
               <span>1 of 2 free generations used.</span>
               <button onClick={handleSubscribe} className={styles.upgradeBarLink}>
@@ -789,7 +840,7 @@ export default function Home() {
           )}
 
           {state === "ready" && (
-            isStripeConfiguredOnClient && userProfile?.role === "free" && userProfile?.generationsCount >= 2 ? (
+            isBillingEnabled && userProfile?.role === "free" && userProfile?.generationsCount >= 2 ? (
               <div className={styles.paywallSection}>
                 <div className={styles.paywallIcon}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -823,14 +874,13 @@ export default function Home() {
                   onClick={handleSubscribe}
                   className={`${styles.primaryBtn} ${styles.paywallCta}`}
                 >
-                  Upgrade — $9.99/mo
+                  Upgrade to Pro
                 </button>
               </div>
             ) : (
               <FileUpload
                 files={files}
                 isDragActive={isDragActive}
-                savedExams={savedExams}
                 fastMode={fastMode}
                 onDrop={handleDrop}
                 onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
@@ -840,14 +890,13 @@ export default function Home() {
                 onAnalyze={handleAnalyze}
                 onQuickGenerate={handleQuickGenerate}
                 onFastModeChange={setFastMode}
-                onLoadExam={handleLoadExam}
-                onDeleteExam={handleDeleteExam}
               />
             )
           )}
 
           {(state === "analyzing" || state === "generating") && (
             <ProgressBar
+              key={state}
               phase={state}
               completed={apiComplete}
               onCancel={handleCancel}

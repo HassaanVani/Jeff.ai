@@ -1,4 +1,4 @@
-import { SchemaType } from "@google/generative-ai";
+import { Type } from "@google/genai";
 import type { AnalysisResult } from "./client";
 
 // ---------------------------------------------------------------------------
@@ -101,7 +101,9 @@ ${topicsBlock}
 Exam metadata:
 ${titleInstruction}
 - timeLimit: "${timeLimit}"
-- totalPoints: 100`;
+- totalPoints: 100
+- Reserve $...$ and $$...$$ for LaTeX equations. For currency, write USD 50 or \\$50 so prices cannot be mistaken for math delimiters.
+- For every multiple-choice question, set correctAnswer to the exact option letter (A, B, C, or D). Use an empty string for non-multiple-choice questions.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,66 +111,66 @@ ${titleInstruction}
 // ---------------------------------------------------------------------------
 
 export const ANALYSIS_SCHEMA = {
-    type: SchemaType.OBJECT,
+    type: Type.OBJECT,
     properties: {
         topics: {
-            type: SchemaType.ARRAY,
+            type: Type.ARRAY,
             description: "Topics covered with percentage weights",
             items: {
-                type: SchemaType.OBJECT,
+                type: Type.OBJECT,
                 properties: {
-                    topic: { type: SchemaType.STRING },
-                    percentage: { type: SchemaType.NUMBER },
+                    topic: { type: Type.STRING },
+                    percentage: { type: Type.NUMBER },
                     subtopics: {
-                        type: SchemaType.ARRAY,
-                        items: { type: SchemaType.STRING },
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
                     },
                 },
                 required: ["topic", "percentage", "subtopics"],
             },
         },
         styleObservations: {
-            type: SchemaType.ARRAY,
-            items: { type: SchemaType.STRING },
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
             description: "Specific observations about the exam style",
         },
         questionStyle: {
-            type: SchemaType.OBJECT,
+            type: Type.OBJECT,
             properties: {
                 questionTypes: {
-                    type: SchemaType.ARRAY,
+                    type: Type.ARRAY,
                     items: {
-                        type: SchemaType.OBJECT,
+                        type: Type.OBJECT,
                         properties: {
-                            type: { type: SchemaType.STRING },
-                            frequency: { type: SchemaType.NUMBER },
+                            type: { type: Type.STRING },
+                            frequency: { type: Type.NUMBER },
                         },
                         required: ["type", "frequency"],
                     },
                 },
-                prefersSituational: { type: SchemaType.BOOLEAN },
+                prefersSituational: { type: Type.BOOLEAN },
                 formatNotes: {
-                    type: SchemaType.ARRAY,
-                    items: { type: SchemaType.STRING },
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
                 },
                 commonPatterns: {
-                    type: SchemaType.ARRAY,
-                    items: { type: SchemaType.STRING },
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
                 },
             },
             required: ["questionTypes", "prefersSituational", "formatNotes", "commonPatterns"],
         },
         instructorTendencies: {
-            type: SchemaType.ARRAY,
-            items: { type: SchemaType.STRING },
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
         },
-        difficultyLevel: { type: SchemaType.STRING },
+        difficultyLevel: { type: Type.STRING },
         recommendations: {
-            type: SchemaType.ARRAY,
-            items: { type: SchemaType.STRING },
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
         },
         detectedQuestionCount: {
-            type: SchemaType.INTEGER,
+            type: Type.INTEGER,
             description: "Number of questions on a single typical test",
         },
     },
@@ -184,38 +186,42 @@ export const ANALYSIS_SCHEMA = {
 };
 
 export const EXAM_SCHEMA = {
-    type: SchemaType.OBJECT,
+    type: Type.OBJECT,
     properties: {
-        title: { type: SchemaType.STRING },
-        instructions: { type: SchemaType.STRING },
-        totalPoints: { type: SchemaType.INTEGER },
-        timeLimit: { type: SchemaType.STRING },
+        title: { type: Type.STRING },
+        instructions: { type: Type.STRING },
+        totalPoints: { type: Type.INTEGER },
+        timeLimit: { type: Type.STRING },
         questions: {
-            type: SchemaType.ARRAY,
+            type: Type.ARRAY,
             items: {
-                type: SchemaType.OBJECT,
+                type: Type.OBJECT,
                 properties: {
-                    number: { type: SchemaType.INTEGER },
-                    points: { type: SchemaType.INTEGER },
+                    number: { type: Type.INTEGER },
+                    points: { type: Type.INTEGER },
                     type: {
-                        type: SchemaType.STRING,
+                        type: Type.STRING,
                         description: "One of: multiple-choice, short-answer, free-response, calculation",
                     },
-                    question: { type: SchemaType.STRING },
+                    question: { type: Type.STRING },
                     options: {
-                        type: SchemaType.ARRAY,
-                        items: { type: SchemaType.STRING },
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
                         description: "Answer options for multiple-choice questions. Empty array for non-MC.",
                         nullable: true,
                     },
-                    solution: { type: SchemaType.STRING },
-                    rationalization: { type: SchemaType.STRING },
+                    correctAnswer: {
+                        type: Type.STRING,
+                        description: "Correct option letter for multiple-choice questions; empty string otherwise",
+                    },
+                    solution: { type: Type.STRING },
+                    rationalization: { type: Type.STRING },
                     relatedTopics: {
-                        type: SchemaType.ARRAY,
-                        items: { type: SchemaType.STRING },
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
                     },
                 },
-                required: ["number", "points", "type", "question", "solution", "rationalization", "relatedTopics"],
+                required: ["number", "points", "type", "question", "correctAnswer", "solution", "rationalization", "relatedTopics"],
             },
         },
     },

@@ -1,58 +1,43 @@
 import { NextRequest } from "next/server";
+import { getAdminAuth } from "./firebase-admin";
+
+export const LOCAL_DEV_UID = "local-dev-user";
+
+export interface AuthenticatedUser {
+  uid: string;
+  email?: string;
+  isLocalDevelopment: boolean;
+}
+
+function isLocalDevelopmentRequest(request: NextRequest): boolean {
+  return process.env.NODE_ENV !== "production" &&
+    ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname);
+}
 
 /**
- * Verifies a Firebase Auth ID Token sent in the Authorization header.
- * Uses the stateless Google Identity Toolkit REST API to validate the token.
- * Falls back to 'local-dev-user' if Firebase is not configured.
- *
- * @returns The user's UID if valid, or null.
+ * Verifies a Firebase ID token. The development identity is only available on
+ * a local development server; production fails closed when auth is missing or
+ * misconfigured.
  */
-export async function verifyAuthToken(request: NextRequest): Promise<string | null> {
-    const isFirebaseConfigured = !!(
-        process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
-        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
-    );
-    
-    if (!isFirebaseConfigured) {
-        return "local-dev-user";
-    }
+export async function verifyAuthToken(request: NextRequest): Promise<AuthenticatedUser | null> {
+  if (isLocalDevelopmentRequest(request)) {
+    return { uid: LOCAL_DEV_UID, email: "local@jeff.ai", isLocalDevelopment: true };
+  }
 
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return null;
-    }
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) return null;
+  const token = authHeader.slice("Bearer ".length).trim();
+  if (!token) return null;
 
-    const token = authHeader.split("Bearer ")[1];
-    if (!token) {
-        return null;
-    }
-
-    try {
-        const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-        const res = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ idToken: token }),
-            }
-        );
-
-        if (!res.ok) {
-            console.error("Token lookup failed with status:", res.status);
-            return null;
-        }
-
-        const data = await res.json();
-        const user = data?.users?.[0];
-        if (user && user.localId) {
-            return user.localId; // Returns Firebase Auth UID
-        }
-        return null;
-    } catch (err) {
-        console.error("Error verifying token:", err);
-        return null;
-    }
+  try {
+    const decoded = await getAdminAuth().verifyIdToken(token);
+    return {
+      uid: decoded.uid,
+      email: typeof decoded.email === "string" ? decoded.email : undefined,
+      isLocalDevelopment: false,
+    };
+  } catch (error) {
+    console.error("Firebase token verification failed:", error);
+    return null;
+  }
 }

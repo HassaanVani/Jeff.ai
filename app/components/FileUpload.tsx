@@ -1,11 +1,10 @@
 import styles from "../page.module.css";
 import { UploadedFile } from "../types";
-import { SavedExam } from "@/lib/storage";
+import { formatMegabytes, MAX_TOTAL_FILE_BYTES, MAX_UPLOAD_FILES } from "@/lib/upload-limits";
 
 interface FileUploadProps {
   files: UploadedFile[];
   isDragActive: boolean;
-  savedExams: SavedExam[];
   fastMode: boolean;
   onDrop: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
@@ -15,8 +14,6 @@ interface FileUploadProps {
   onAnalyze: () => void;
   onQuickGenerate: () => void;
   onFastModeChange: (val: boolean) => void;
-  onLoadExam: (id: string) => void;
-  onDeleteExam: (id: string) => void;
 }
 
 export default function FileUpload({
@@ -52,7 +49,9 @@ export default function FileUpload({
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
           <span className={styles.dropPrimary}>Click to upload or drag files here</span>
-          <span className={styles.dropSecondary}>PDF and images · up to 30 files</span>
+          <span className={styles.dropSecondary}>
+            PDF and images · up to {MAX_UPLOAD_FILES} files / {formatMegabytes(MAX_TOTAL_FILE_BYTES)} total
+          </span>
         </label>
       </div>
 
@@ -70,7 +69,11 @@ export default function FileUpload({
                 <span className={styles.chipName}>
                   {f.file.name.length > 16 ? f.file.name.slice(0, 13) + "..." : f.file.name}
                 </span>
-                <button onClick={() => onRemoveFile(f.id)} className={styles.chipRemove}>
+                <button
+                  onClick={() => onRemoveFile(f.id)}
+                  className={styles.chipRemove}
+                  aria-label={`Remove ${f.file.name}`}
+                >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />

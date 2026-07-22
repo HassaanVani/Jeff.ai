@@ -79,6 +79,10 @@ export function validateExam(
                     `Question ${q.number}: MC question needs at least 2 options`
                 );
             }
+            const answer = q.correctAnswer?.trim().toUpperCase();
+            if (!answer || !/^[A-Z]$/.test(answer) || !q.options?.[answer.charCodeAt(0) - 65]) {
+                issues.push(`Question ${q.number}: invalid multiple-choice correctAnswer`);
+            }
         }
     }
 

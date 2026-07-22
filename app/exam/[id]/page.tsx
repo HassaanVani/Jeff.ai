@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import styles from "../../page.module.css";
 import { GeneratedExam } from "@/lib/gemini/client";
 import { getSavedExams } from "@/lib/storage";
@@ -43,16 +44,6 @@ export default function ExamPage({ params }: PageProps) {
 
   // Monitor auth state
   useEffect(() => {
-    const isLocalhost = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-    if (isLocalhost) {
-      setUser({
-        uid: "local-dev-user",
-        displayName: "Local Developer",
-        email: "local@jeff.ai",
-        photoURL: null,
-      } as any);
-      return;
-    }
     if (!isFirebaseConfigured || !auth) return;
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -179,10 +170,10 @@ export default function ExamPage({ params }: PageProps) {
     return (
       <div className={styles.app}>
         <header className={styles.header}>
-          <a href="/" className={styles.brand}>
+          <Link href="/" className={styles.brand}>
             <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
             <span>JEFF</span>
-          </a>
+          </Link>
         </header>
         <main className={`${styles.main} ${styles.initScreen}`}>
           <span className={styles.initText}>Loading practice exam…</span>
@@ -195,17 +186,17 @@ export default function ExamPage({ params }: PageProps) {
     return (
       <div className={styles.app}>
         <header className={styles.header}>
-          <a href="/" className={styles.brand}>
+          <Link href="/" className={styles.brand}>
             <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
             <span>JEFF</span>
-          </a>
+          </Link>
         </header>
         <main className={`${styles.main} ${styles.initScreen}`}>
           <div className={styles.title} style={{ color: "var(--error)" }}>Error</div>
           <p style={{ color: "var(--text-secondary)", textAlign: "center", maxWidth: "480px", marginBottom: "var(--space-5)" }}>
             {error || "Could not retrieve practice exam data."}
           </p>
-          <a href="/" className={styles.primaryBtn} style={{ textDecoration: "none" }}>Go to JEFF</a>
+          <Link href="/" className={styles.primaryBtn} style={{ textDecoration: "none" }}>Go to JEFF</Link>
         </main>
       </div>
     );
@@ -214,13 +205,13 @@ export default function ExamPage({ params }: PageProps) {
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <a href="/" className={styles.brand}>
+        <Link href="/" className={styles.brand}>
           <Image src="/logo_indigo_sq.png" alt="JEFF" width={28} height={28} />
           <span>JEFF</span>
-        </a>
+        </Link>
         <div className={styles.headerRight}>
           <span className={styles.sharedBadge}>Shared Exam</span>
-          <a href="/" className={styles.newBtn} style={{ textDecoration: "none" }}>Create yours</a>
+          <Link href="/" className={styles.newBtn} style={{ textDecoration: "none" }}>Create yours</Link>
         </div>
       </header>
 

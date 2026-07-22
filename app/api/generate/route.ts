@@ -1,137 +1,114 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateExam, analyzeDocuments, processFiles, AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
+import { analyzeDocuments, generateExam, processFiles, type AnalysisResult } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
-import { db } from "@/lib/firebase";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { getAdminDb } from "@/lib/firebase-admin";
 import { isStripeConfigured } from "@/lib/stripe";
+import {
+  readJsonObject,
+  RequestValidationError,
+  validateAnalysis,
+  validateFiles,
+  validateGenerateOptions,
+} from "@/lib/request-validation";
 
-export const maxDuration = 300; // 5 minutes for generation
-
-interface FileData {
-    base64: string;
-    mimeType: string;
-    name: string;
-}
-
-interface GenerateRequest {
-    files: FileData[];
-    analysis?: AnalysisResult;
-    skipAnalysis?: boolean;
-    fastMode?: boolean;
-    options?: {
-        numQuestions?: number;
-        examTitle?: string;
-        timeLimit?: string;
-    };
-}
+export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
-    try {
-        const uid = await verifyAuthToken(request);
-        if (!uid) {
-            return NextResponse.json(
-                { error: "Unauthorized: Invalid or missing authentication token" },
-                { status: 401 }
-            );
-        }
-
-        // Fetch or create user record to enforce quotas
-        const userRef = doc(db!, "users", uid);
-        const userSnap = await getDoc(userRef);
-        let role = "free";
-        let generationsCount = 0;
-
-        if (userSnap.exists()) {
-            const data = userSnap.data();
-            role = data.role || "free";
-            generationsCount = data.generationsCount || 0;
-        } else {
-            await setDoc(userRef, {
-                uid,
-                role: "free",
-                generationsCount: 0,
-            });
-        }
-
-        // Enforce Quota Limits only if Stripe is configured
-        if (isStripeConfigured && role === "free" && generationsCount >= 2) {
-            return NextResponse.json(
-                { error: "Free limit reached. Upgrade to Pro for unlimited forecasting." },
-                { status: 403 }
-            );
-        }
-
-        const body: GenerateRequest = await request.json();
-        const { files, options, skipAnalysis, fastMode } = body;
-        let { analysis } = body;
-
-        if (!files || files.length === 0) {
-            return NextResponse.json(
-                { error: "No files provided" },
-                { status: 400 }
-            );
-        }
-
-        if (!process.env.GEMINI_API_KEY) {
-            return NextResponse.json(
-                { error: "Gemini API key not configured" },
-                { status: 500 }
-            );
-        }
-
-        // Process files — extracts text from PDFs, passes images through
-        const { parts: fileParts } = await processFiles(
-            files.map((f) => ({
-                base64: f.base64,
-                mimeType: f.mimeType,
-                name: f.name,
-            })),
-            fastMode
-        );
-
-        // If skipping analysis, do a quick one internally
-        if (skipAnalysis || !analysis) {
-            try {
-                analysis = await analyzeDocuments(fileParts);
-            } catch {
-                // Use minimal defaults if analysis fails
-                analysis = {
-                    topics: [{ topic: "General", percentage: 100, subtopics: [] }],
-                    styleObservations: ["Match the style of input materials"],
-                    questionStyle: {
-                        questionTypes: [{ type: "mixed", frequency: 100 }],
-                        prefersSituational: true,
-                        formatNotes: [],
-                        commonPatterns: [],
-                    },
-                    instructorTendencies: [],
-                    difficultyLevel: "intermediate",
-                    recommendations: [],
-                };
-            }
-        }
-
-        const { exam, validation } = await generateExam(fileParts, analysis, options);
-
-        // Increment generationsCount
-        await updateDoc(userRef, {
-            generationsCount: generationsCount + 1,
-        });
-
-        return NextResponse.json({
-            success: true,
-            exam,
-            validation,
-            analysis,
-        });
-    } catch (error) {
-        console.error("Generation API error:", error);
-        return NextResponse.json(
-            {
-                error: error instanceof Error ? error.message : "Generation failed",
-            },
-            { status: 500 }
-        );
+  let reservedUid: string | null = null;
+  try {
+    const authUser = await verifyAuthToken(request);
+    if (!authUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-}
 
+    const body = await readJsonObject(request);
+    const files = validateFiles(body.files);
+    const options = validateGenerateOptions(body.options);
+    if (body.fastMode !== undefined && typeof body.fastMode !== "boolean") {
+      throw new RequestValidationError("fastMode must be a boolean");
+    }
+    if (body.skipAnalysis !== undefined && typeof body.skipAnalysis !== "boolean") {
+      throw new RequestValidationError("skipAnalysis must be a boolean");
+    }
+    let analysis: AnalysisResult | undefined = body.analysis === undefined
+      ? undefined
+      : validateAnalysis(body.analysis);
+    if (!process.env.GEMINI_API_KEY) {
+      return NextResponse.json({ error: "AI service is not configured" }, { status: 503 });
+    }
+
+    if (!authUser.isLocalDevelopment) {
+      const db = getAdminDb();
+      const userRef = db.collection("users").doc(authUser.uid);
+      await db.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+        const data = snapshot.data();
+        const role = typeof data?.role === "string" ? data.role : "free";
+        const generationsCount = typeof data?.generationsCount === "number" ? data.generationsCount : 0;
+        if (isStripeConfigured && role === "free" && generationsCount >= 2) {
+          throw new RequestValidationError(
+            "Free limit reached. Upgrade to Pro for unlimited forecasting.",
+            403
+          );
+        }
+        transaction.set(userRef, {
+          uid: authUser.uid,
+          email: authUser.email || data?.email || "",
+          role,
+          generationsCount: generationsCount + 1,
+        }, { merge: true });
+      });
+      reservedUid = authUser.uid;
+    }
+
+    const { parts } = await processFiles(files, body.fastMode === true);
+    if (body.skipAnalysis === true || !analysis) {
+      try {
+        analysis = await analyzeDocuments(parts);
+      } catch {
+        analysis = {
+          topics: [{ topic: "General", percentage: 100, subtopics: [] }],
+          styleObservations: ["Match the style of input materials"],
+          questionStyle: {
+            questionTypes: [{ type: "mixed", frequency: 100 }],
+            prefersSituational: true,
+            formatNotes: [],
+            commonPatterns: [],
+          },
+          instructorTendencies: [],
+          difficultyLevel: "intermediate",
+          recommendations: [],
+        };
+      }
+    }
+
+    const { exam, validation } = await generateExam(parts, analysis, options);
+    return NextResponse.json({ success: true, exam, validation, analysis });
+  } catch (error) {
+    // A failed AI attempt should not consume a generation credit. The atomic
+    // reservation above still prevents concurrent requests from bypassing quota.
+    if (reservedUid) {
+      try {
+        const db = getAdminDb();
+        const ref = db.collection("users").doc(reservedUid);
+        await db.runTransaction(async (transaction) => {
+          const snapshot = await transaction.get(ref);
+          const count = snapshot.data()?.generationsCount;
+          transaction.update(ref, {
+            generationsCount: typeof count === "number" ? Math.max(0, count - 1) : 0,
+          });
+        });
+      } catch (rollbackError) {
+        console.error("Generation quota rollback failed:", rollbackError);
+      }
+    }
+    if (error instanceof RequestValidationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error("Generation API error:", error);
+    return NextResponse.json(
+      { error: "Exam generation could not be completed. Please try again." },
+      { status: 502 }
+    );
+  }
+}

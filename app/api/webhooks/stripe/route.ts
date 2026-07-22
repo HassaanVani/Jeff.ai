@@ -1,109 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { db } from "@/lib/firebase";
-import { doc, updateDoc, collection, query, where, getDocs, limit } from "firebase/firestore";
+import { getAdminDb } from "@/lib/firebase-admin";
 import Stripe from "stripe";
 
-export async function POST(request: NextRequest) {
-    if (!stripe) {
-        return NextResponse.json({ error: "Stripe not configured on server" }, { status: 500 });
-    }
-
-    const payload = await request.text();
-    const sig = request.headers.get("stripe-signature");
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-    if (!sig || !webhookSecret) {
-        return NextResponse.json({ error: "Missing webhook secret or signature" }, { status: 400 });
-    }
-
-    let event: Stripe.Event;
-
-    try {
-        event = stripe.webhooks.constructEvent(payload, sig, webhookSecret);
-    } catch (err) {
-        console.error("Webhook signature verification failed:", err);
-        return NextResponse.json(
-            { error: `Webhook Error: ${err instanceof Error ? err.message : String(err)}` },
-            { status: 400 }
-        );
-    }
-
-    try {
-        console.log(`[Stripe Webhook] Processing event type: ${event.type}`);
-
-        switch (event.type) {
-            case "checkout.session.completed": {
-                const session = event.data.object as Stripe.Checkout.Session;
-                const uid = session.metadata?.uid;
-                const customerId = session.customer as string;
-                const subscriptionId = session.subscription as string;
-
-                if (uid) {
-                    const userRef = doc(db!, "users", uid);
-                    await updateDoc(userRef, {
-                        role: "pro",
-                        stripeCustomerId: customerId,
-                        stripeSubscriptionId: subscriptionId,
-                    });
-                    console.log(`[Stripe Webhook] Upgraded user ${uid} to PRO via checkout`);
-                }
-                break;
-            }
-
-            case "customer.subscription.updated": {
-                const subscription = event.data.object as Stripe.Subscription;
-                const customerId = subscription.customer as string;
-                const status = subscription.status;
-
-                // Find user by customerId
-                const usersRef = collection(db!, "users");
-                const q = query(usersRef, where("stripeCustomerId", "==", customerId), limit(1));
-                const snap = await getDocs(q);
-
-                if (!snap.empty) {
-                    const userDoc = snap.docs[0];
-                    const role = status === "active" ? "pro" : "free";
-                    await updateDoc(userDoc.ref, {
-                        role,
-                        stripeSubscriptionId: subscription.id,
-                    });
-                    console.log(`[Stripe Webhook] Updated subscription for customer ${customerId}: role=${role}`);
-                }
-                break;
-            }
-
-            case "customer.subscription.deleted": {
-                const subscription = event.data.object as Stripe.Subscription;
-                const customerId = subscription.customer as string;
-
-                // Find user by customerId
-                const usersRef = collection(db!, "users");
-                const q = query(usersRef, where("stripeCustomerId", "==", customerId), limit(1));
-                const snap = await getDocs(q);
-
-                if (!snap.empty) {
-                    const userDoc = snap.docs[0];
-                    await updateDoc(userDoc.ref, {
-                        role: "free",
-                        stripeSubscriptionId: null,
-                    });
-                    console.log(`[Stripe Webhook] Cancelled subscription for customer ${customerId}: role=free`);
-                }
-                break;
-            }
-
-            default:
-                console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
-        }
-
-        return NextResponse.json({ received: true });
-    } catch (error) {
-        console.error("Webhook processing error:", error);
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Webhook event handler failed" },
-            { status: 500 }
-        );
-    }
-}
 export const dynamic = "force-dynamic";
+
+export async function POST(request: NextRequest) {
+  const signature = request.headers.get("stripe-signature");
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!stripe || !signature || !webhookSecret) {
+    return NextResponse.json({ error: "Webhook is not configured" }, { status: 503 });
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(await request.text(), signature, webhookSecret);
+  } catch (error) {
+    console.error("Stripe webhook signature verification failed:", error);
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
+  }
+
+  try {
+    const db = getAdminDb();
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      const uid = session.metadata?.uid || session.client_reference_id;
+      const subscriptionIsFunded = session.payment_status === "paid" ||
+        session.payment_status === "no_payment_required";
+      if (uid && subscriptionIsFunded && typeof session.customer === "string") {
+        await db.collection("users").doc(uid).set({
+          role: "pro",
+          stripeCustomerId: session.customer,
+          stripeSubscriptionId: typeof session.subscription === "string" ? session.subscription : null,
+        }, { merge: true });
+      }
+    }
+
+    if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+      const subscription = event.data.object;
+      const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
+      const snapshot = await db.collection("users")
+        .where("stripeCustomerId", "==", customerId)
+        .limit(1)
+        .get();
+      const userDocument = snapshot.docs[0];
+      if (userDocument) {
+        const isActive = event.type !== "customer.subscription.deleted" &&
+          ["active", "trialing"].includes(subscription.status);
+        await userDocument.ref.set({
+          role: isActive ? "pro" : "free",
+          stripeSubscriptionId: isActive ? subscription.id : null,
+        }, { merge: true });
+      }
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error("Stripe webhook processing failed:", error);
+    // Stripe will retry non-2xx webhook deliveries.
+    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
+  }
+}

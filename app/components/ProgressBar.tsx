@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import styles from "../page.module.css";
 
 const STAGE_MESSAGES: Record<string, string[]> = {
@@ -28,41 +28,23 @@ interface ProgressBarProps {
 }
 
 export default function ProgressBar({ phase, completed, onCancel }: ProgressBarProps) {
-  const [progress, setProgress] = useState(0);
-  const [message, setMessage] = useState("");
-  const startTime = useRef(Date.now());
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    if (completed) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setProgress(100);
-      setMessage("Done");
-      return;
-    }
-
-    startTime.current = Date.now();
-    const messages = STAGE_MESSAGES[phase];
-    setMessage(messages[0]);
-
-    intervalRef.current = setInterval(() => {
-      const elapsed = (Date.now() - startTime.current) / 1000;
-      // Asymptotic curve: fast early, decelerates, caps below 95%
-      const timeConstant = phase === "analyzing" ? 15 : 25;
-      const pct = 95 * (1 - Math.exp(-elapsed / timeConstant));
-      setProgress(pct);
-
-      const msgIndex = Math.min(
-        Math.floor((pct / 95) * messages.length),
-        messages.length - 1
-      );
-      setMessage(messages[msgIndex]);
-    }, 200);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    if (completed) return;
+    const startedAt = Date.now();
+    const interval = setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 200);
+    return () => clearInterval(interval);
   }, [phase, completed]);
+
+  const messages = STAGE_MESSAGES[phase];
+  const timeConstant = phase === "analyzing" ? 15 : 25;
+  const progress = completed ? 100 : 95 * (1 - Math.exp(-elapsed / timeConstant));
+  const messageIndex = Math.min(
+    Math.floor((progress / 95) * messages.length),
+    messages.length - 1
+  );
+  const message = completed ? "Done" : messages[messageIndex];
 
   return (
     <section className={styles.loadingSection}>

@@ -6,7 +6,7 @@ import { GeneratedExam } from "@/lib/gemini/client";
 import { UserAnswer } from "../types";
 import MathRenderer from "./MathRenderer";
 import { collection, addDoc } from "firebase/firestore";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 
 interface ExamTakerProps {
   exam: GeneratedExam;
@@ -52,6 +52,7 @@ export default function ExamTaker({
     setSubmitting(true);
     try {
       const payload = {
+        userId: auth?.currentUser?.uid || null,
         examId: examId || null,
         title: exam.title,
         timestamp: new Date().toISOString(),
@@ -63,7 +64,7 @@ export default function ExamTaker({
         })),
       };
 
-      if (isFirebaseConfigured && db) {
+      if (isFirebaseConfigured && db && auth?.currentUser) {
         await addDoc(collection(db, "feedback"), payload);
       } else {
         console.log("Firebase not configured. Accuracy feedback payload:", payload);

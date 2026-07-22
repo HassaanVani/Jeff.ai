@@ -20,7 +20,17 @@ function getAll(): SavedExam[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((value): value is SavedExam => {
+      if (typeof value !== "object" || value === null) return false;
+      const candidate = value as Partial<SavedExam>;
+      return typeof candidate.id === "string" &&
+        typeof candidate.title === "string" &&
+        typeof candidate.date === "string" &&
+        typeof candidate.exam === "object" && candidate.exam !== null &&
+        Array.isArray(candidate.exam.questions);
+    }).slice(0, MAX_SAVED);
   } catch {
     return [];
   }
@@ -32,7 +42,7 @@ function persist(exams: SavedExam[]) {
 }
 
 export async function saveExam(exam: GeneratedExam, uid?: string | null): Promise<string> {
-  const id = `exam-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const id = `exam-${crypto.randomUUID()}`;
   const entry: SavedExam = {
     id,
     title: exam.title,
@@ -46,13 +56,13 @@ export async function saveExam(exam: GeneratedExam, uid?: string | null): Promis
   if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
     try {
       await setDoc(doc(db, "users", uid, "exams", id), entry);
+      return id;
     } catch (err) {
       console.error("Failed to save exam to Firestore:", err);
     }
-  } else {
-    const all = [entry, ...getAll()].slice(0, MAX_SAVED);
-    persist(all);
   }
+  const all = [entry, ...getAll()].slice(0, MAX_SAVED);
+  persist(all);
   return id;
 }
 
@@ -136,19 +146,21 @@ export async function migrateLocalExams(uid: string): Promise<void> {
 }
 
 export async function renameExam(id: string, newTitle: string, uid?: string | null): Promise<void> {
+  const normalizedTitle = newTitle.trim().slice(0, 120);
+  if (!normalizedTitle) return;
   if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
     try {
       const ref = doc(db, "users", uid, "exams", id);
       await updateDoc(ref, {
-        title: newTitle,
-        "exam.title": newTitle
+        title: normalizedTitle,
+        "exam.title": normalizedTitle
       });
     } catch (err) {
       console.error("Failed to rename exam in Firestore:", err);
     }
   } else {
     const all = getAll().map((e) =>
-      e.id === id ? { ...e, title: newTitle, exam: { ...e.exam, title: newTitle } } : e
+      e.id === id ? { ...e, title: normalizedTitle, exam: { ...e.exam, title: normalizedTitle } } : e
     );
     persist(all);
   }

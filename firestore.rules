@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Profile roles, quotas, and Stripe identifiers are server-managed.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+
+      match /exams/{examId} {
+        allow read, create, update, delete: if isOwner(userId);
+      }
+    }
+
+    // Shared exams are readable by link but cannot be listed or altered by
+    // anyone except their creator.
+    match /exams/{examId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['exam', 'createdAt', 'createdBy'])
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'userId', 'examId', 'title', 'timestamp', 'overallScore', 'questionOverlaps'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.overallScore is int
+        && request.resource.data.overallScore >= 1
+        && request.resource.data.overallScore <= 5;
+      allow read, update, delete: if false;
+    }
+  }
+}

@@ -1,9 +1,7 @@
-import { GoogleGenerativeAI, Part } from "@google/generative-ai";
+import { GoogleGenAI, ThinkingLevel, type Part, type Schema } from "@google/genai";
 import { extractTextFromPDF } from "../pdf";
 import { buildAnalysisPrompt, buildGenerationPrompt, ANALYSIS_SCHEMA, EXAM_SCHEMA } from "./prompts";
 import { validateAnalysis, validateExam } from "./validation";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 // ---------------------------------------------------------------------------
 //  Public types (unchanged — consumed by the rest of the app)
@@ -47,6 +45,7 @@ export interface ExamQuestion {
     type: "multiple-choice" | "short-answer" | "free-response" | "calculation";
     question: string;
     options?: string[];
+    correctAnswer?: string;
     solution: string;
     rationalization: string;
     relatedTopics: string[];
@@ -56,24 +55,38 @@ export interface ExamQuestion {
 //  Model configuration
 // ---------------------------------------------------------------------------
 
-const PRIMARY_MODEL = "gemini-3-flash-preview";
-const BACKUP_MODEL = "gemini-2.5-pro";
+const PRIMARY_MODEL = process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
+const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-3.1-pro-preview";
 
 interface ModelOptions {
-    temperature: number;
-    responseSchema?: object;
+    responseSchema: Schema;
 }
 
-function getModel(useBackup: boolean, opts: ModelOptions) {
-    return genAI.getGenerativeModel({
-        model: useBackup ? BACKUP_MODEL : PRIMARY_MODEL,
-        generationConfig: {
-            temperature: opts.temperature,
-            topP: 0.95,
+function getClient(): GoogleGenAI {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error("Gemini API key is not configured");
+    return new GoogleGenAI({ apiKey });
+}
+
+async function generateStructured(
+    model: string,
+    prompt: string,
+    fileParts: Part[],
+    opts: ModelOptions
+): Promise<string> {
+    const response = await getClient().models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: prompt }, ...fileParts] }],
+        config: {
             responseMimeType: "application/json",
-            responseSchema: opts.responseSchema as Parameters<typeof genAI.getGenerativeModel>[0]["generationConfig"] extends { responseSchema?: infer S } ? S : never,
+            responseSchema: opts.responseSchema,
+            // Structured exam generation benefits more from usable output space
+            // than hidden deliberation. This also makes usage more predictable.
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
     });
+    if (!response.text) throw new Error("Gemini returned an empty response");
+    return response.text;
 }
 
 // ---------------------------------------------------------------------------
@@ -185,12 +198,11 @@ export async function analyzeDocuments(
     textContent?: string
 ): Promise<AnalysisResult> {
     const prompt = buildAnalysisPrompt(textContent);
-    const modelOpts: ModelOptions = { temperature: 0.3, responseSchema: ANALYSIS_SCHEMA };
+    const modelOpts: ModelOptions = { responseSchema: ANALYSIS_SCHEMA };
 
     try {
-        const model = getModel(false, modelOpts);
-        const result = await withRetry(() => model.generateContent([prompt, ...fileParts]));
-        const analysis = JSON.parse(result.response.text()) as AnalysisResult;
+        const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
+        const analysis = JSON.parse(text) as AnalysisResult;
 
         validateAnalysis(analysis);
         return analysis;
@@ -199,10 +211,9 @@ export async function analyzeDocuments(
         console.error("Primary model failed:", errorMsg);
 
         try {
-            const backupModel = getModel(true, modelOpts);
             console.log("Trying backup model...");
-            const result = await withRetry(() => backupModel.generateContent([prompt, ...fileParts]));
-            const analysis = JSON.parse(result.response.text()) as AnalysisResult;
+            const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
+            const analysis = JSON.parse(text) as AnalysisResult;
 
             validateAnalysis(analysis);
             return analysis;
@@ -232,12 +243,11 @@ export async function generateExam(
     // User's requested count is what we validate against
     const userRequestedCount = options?.numQuestions || promptQuestionCount;
     const prompt = buildGenerationPrompt(analysis, options);
-    const modelOpts: ModelOptions = { temperature: 0.7, responseSchema: EXAM_SCHEMA };
+    const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA };
 
     try {
-        const model = getModel(false, modelOpts);
-        const result = await withRetry(() => model.generateContent([prompt, ...fileParts]));
-        const exam = JSON.parse(result.response.text()) as GeneratedExam;
+        const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
+        const exam = JSON.parse(text) as GeneratedExam;
 
         const validation = validateExam(exam, userRequestedCount);
         if (!validation.valid) {
@@ -249,10 +259,9 @@ export async function generateExam(
         console.error("Primary model failed:", errorMsg);
 
         try {
-            const backupModel = getModel(true, modelOpts);
             console.log("Trying backup model...");
-            const result = await withRetry(() => backupModel.generateContent([prompt, ...fileParts]));
-            const exam = JSON.parse(result.response.text()) as GeneratedExam;
+            const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
+            const exam = JSON.parse(text) as GeneratedExam;
 
             const validation = validateExam(exam, userRequestedCount);
             if (!validation.valid) {
@@ -266,4 +275,3 @@ export async function generateExam(
         }
     }
 }
-

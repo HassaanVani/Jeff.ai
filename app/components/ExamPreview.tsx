@@ -2,8 +2,8 @@ import { useState } from "react";
 import styles from "../page.module.css";
 import { GeneratedExam } from "@/lib/gemini/client";
 import MathRenderer from "./MathRenderer";
-import { collection, addDoc } from "firebase/firestore";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 
 interface ExamPreviewProps {
   exam: GeneratedExam;
@@ -24,14 +24,16 @@ export default function ExamPreview({
   const [isSharing, setIsSharing] = useState(false);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [operationError, setOperationError] = useState<string | null>(null);
 
   const handleExport = async () => {
     setIsExporting(true);
+    setOperationError(null);
     try {
       await onExportPDF();
     } catch (err) {
       console.error("PDF export failed:", err);
-      alert("Failed to export PDF: " + (err instanceof Error ? err.message : String(err)));
+      setOperationError(err instanceof Error ? err.message : "PDF export failed");
     } finally {
       setIsExporting(false);
     }
@@ -40,20 +42,21 @@ export default function ExamPreview({
   const handleShare = async () => {
     setIsSharing(true);
     setCopySuccess(false);
+    setOperationError(null);
     try {
       let link = shareLink;
       if (!link) {
-        const idToUse = examId || `exam-${Date.now()}`;
-        if (isFirebaseConfigured && db) {
-          const docRef = await addDoc(collection(db, "exams"), {
-            exam: exam,
+        if (isFirebaseConfigured && db && auth?.currentUser) {
+          const idToUse = examId || `exam-${crypto.randomUUID()}`;
+          const examRef = doc(db, "exams", idToUse);
+          await setDoc(examRef, {
+            exam,
             createdAt: new Date().toISOString(),
+            createdBy: auth.currentUser.uid,
           });
-          link = `${window.location.origin}/exam/${docRef.id}`;
+          link = `${window.location.origin}/exam/${examRef.id}`;
         } else {
-          // Local/demo fallback URL
-          link = `${window.location.origin}/exam/${idToUse}`;
-          console.warn("Firebase not configured. Generated local demo URL.");
+          throw new Error("Sign in to share an exam link.");
         }
         setShareLink(link);
       }
@@ -63,7 +66,7 @@ export default function ExamPreview({
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       console.error("Failed to share exam:", err);
-      alert("Failed to copy link: " + (err instanceof Error ? err.message : String(err)));
+      setOperationError(err instanceof Error ? err.message : "Sharing failed");
     } finally {
       setIsSharing(false);
     }
@@ -71,9 +74,10 @@ export default function ExamPreview({
 
   return (
     <section className={styles.examSection}>
+      {operationError && <div className={styles.warningBar}>{operationError}</div>}
       {insufficientQuestions && (
         <div className={styles.warningBar}>
-          Note: We couldn't generate the full amount of requested questions while maintaining the original difficulty and style.
+          Note: We couldn&apos;t generate the full amount of requested questions while maintaining the original difficulty and style.
         </div>
       )}
       <div className={styles.examBar}>
