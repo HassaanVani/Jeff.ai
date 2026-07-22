@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
+import { protectCurrencyDollars } from "@/lib/math-formatting";
 
 interface MathRendererProps {
   text: string;
@@ -8,18 +9,33 @@ interface MathRendererProps {
   tagName?: "div" | "span" | "p" | "h2" | "h3";
 }
 
-let mathJaxLoadingPromise: Promise<any> | null = null;
+interface MathJaxRuntime {
+  tex?: unknown;
+  options?: unknown;
+  svg?: unknown;
+  startup?: { promise?: Promise<void>; typeset?: boolean };
+  typesetPromise?: (elements?: HTMLElement[]) => Promise<void>;
+  tex2svg?: (latex: string, options?: { display?: boolean }) => HTMLElement;
+}
+
+declare global {
+  interface Window {
+    MathJax?: MathJaxRuntime;
+  }
+}
+
+let mathJaxLoadingPromise: Promise<MathJaxRuntime | null> | null = null;
 
 /**
  * Load MathJax from the local /tex-svg.js bundle.
  * Returns a Promise that resolves to the MathJax object once
  * the library is fully initialized (typesetPromise is available).
  */
-export function loadMathJax(): Promise<any> {
+export function loadMathJax(): Promise<MathJaxRuntime | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
 
   // Already fully initialized — return immediately
-  const existing = (window as any).MathJax;
+  const existing = window.MathJax;
   if (existing && typeof existing.typesetPromise === "function") {
     return Promise.resolve(existing);
   }
@@ -31,7 +47,7 @@ export function loadMathJax(): Promise<any> {
 
   mathJaxLoadingPromise = new Promise((resolve) => {
     // Double-check inside the promise constructor
-    const current = (window as any).MathJax;
+    const current = window.MathJax;
     if (current && typeof current.typesetPromise === "function") {
       resolve(current);
       return;
@@ -40,7 +56,7 @@ export function loadMathJax(): Promise<any> {
     // Set configuration before loading the script.
     // Only set if MathJax hasn't been configured yet.
     if (!current || !current.tex) {
-      (window as any).MathJax = {
+      window.MathJax = {
         tex: {
           inlineMath: [
             ["$", "$"],
@@ -67,7 +83,7 @@ export function loadMathJax(): Promise<any> {
     // Helper: poll until MathJax is fully ready
     const pollUntilReady = () => {
       const interval = setInterval(() => {
-        const mj = (window as any).MathJax;
+        const mj = window.MathJax;
         if (mj && typeof mj.typesetPromise === "function") {
           clearInterval(interval);
           resolve(mj);
@@ -86,7 +102,7 @@ export function loadMathJax(): Promise<any> {
     script.src = "/tex-svg.js";
     script.async = true;
     script.onload = () => {
-      const mj = (window as any).MathJax;
+      const mj = window.MathJax;
       if (mj?.startup?.promise) {
         mj.startup.promise.then(() => resolve(mj));
       } else {
@@ -115,7 +131,6 @@ function MathRendererInner({
   tagName = "p",
 }: MathRendererProps) {
   const containerRef = useRef<HTMLElement>(null);
-  const Tag = tagName as any;
 
   useEffect(() => {
     let cancelled = false;
@@ -130,11 +145,12 @@ function MathRendererInner({
       }
 
       try {
-        // Write raw text into the DOM node (React is not managing this content)
-        containerRef.current.textContent = text;
+        // Escape currency markers before MathJax sees them. Otherwise two
+        // prices such as "$50 ... $60" become one accidental math block.
+        containerRef.current.textContent = protectCurrencyDollars(text);
 
         // Typeset the container
-        await mathJax.typesetPromise([containerRef.current]);
+        await mathJax.typesetPromise?.([containerRef.current]);
       } catch (err) {
         // If typesetting fails, the raw text is already visible as a fallback
         console.warn("MathJax typesetting error:", err);
@@ -151,7 +167,12 @@ function MathRendererInner({
   // Render an empty element — all content is written via the ref in useEffect.
   // This prevents React from ever managing or reconciling the inner DOM,
   // which is critical because MathJax replaces text nodes with SVG elements.
-  return <Tag ref={containerRef} className={className} style={{ whiteSpace: "pre-wrap" }} />;
+  const commonProps = { className, style: { whiteSpace: "pre-wrap" as const } };
+  if (tagName === "div") return <div ref={containerRef as RefObject<HTMLDivElement>} {...commonProps} />;
+  if (tagName === "span") return <span ref={containerRef as RefObject<HTMLSpanElement>} {...commonProps} />;
+  if (tagName === "h2") return <h2 ref={containerRef as RefObject<HTMLHeadingElement>} {...commonProps} />;
+  if (tagName === "h3") return <h3 ref={containerRef as RefObject<HTMLHeadingElement>} {...commonProps} />;
+  return <p ref={containerRef as RefObject<HTMLParagraphElement>} {...commonProps} />;
 }
 
 /**

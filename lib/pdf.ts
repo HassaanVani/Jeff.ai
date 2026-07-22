@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { GeneratedExam } from "./gemini/client";
 import { loadMathJax } from "../app/components/MathRenderer";
+import { parseMathTextSegments } from "./math-formatting";
 
 /**
  * Extract raw text from a base64-encoded PDF.
@@ -198,53 +199,6 @@ function cleanText(text: string): string {
     .trim();
 }
 
-interface TextSegment {
-  text: string;
-  isMath: boolean;
-  isDisplay: boolean;
-}
-
-function parseTextSegments(text: string): TextSegment[] {
-  const segments: TextSegment[] = [];
-  let currentIdx = 0;
-  
-  while (currentIdx < text.length) {
-    const nextDisplay = text.indexOf("$$", currentIdx);
-    const nextInline = text.indexOf("$", currentIdx);
-    
-    if (nextDisplay === -1 && nextInline === -1) {
-      segments.push({ text: text.slice(currentIdx), isMath: false, isDisplay: false });
-      break;
-    }
-    
-    if (nextDisplay !== -1 && (nextInline === -1 || nextDisplay <= nextInline)) {
-      if (nextDisplay > currentIdx) {
-        segments.push({ text: text.slice(currentIdx, nextDisplay), isMath: false, isDisplay: false });
-      }
-      const endDisplay = text.indexOf("$$", nextDisplay + 2);
-      if (endDisplay === -1) {
-        segments.push({ text: text.slice(nextDisplay + 2), isMath: true, isDisplay: true });
-        break;
-      }
-      segments.push({ text: text.slice(nextDisplay + 2, endDisplay), isMath: true, isDisplay: true });
-      currentIdx = endDisplay + 2;
-    } else {
-      if (nextInline > currentIdx) {
-        segments.push({ text: text.slice(currentIdx, nextInline), isMath: false, isDisplay: false });
-      }
-      const endInline = text.indexOf("$", nextInline + 1);
-      if (endInline === -1) {
-        segments.push({ text: text.slice(nextInline + 1), isMath: true, isDisplay: false });
-        break;
-      }
-      segments.push({ text: text.slice(nextInline + 1, endInline), isMath: true, isDisplay: false });
-      currentIdx = endInline + 1;
-    }
-  }
-  
-  return segments.filter(s => s.text.length > 0);
-}
-
 interface MathImage {
   dataUrl: string;
   widthPt: number;
@@ -259,7 +213,7 @@ async function convertMathToImage(
 ): Promise<MathImage | null> {
   if (typeof window === "undefined") return null;
   const MathJax = await loadMathJax();
-  if (!MathJax) return null;
+  if (!MathJax?.tex2svg) return null;
   
   try {
     const container = MathJax.tex2svg(latex, { display: isDisplay });
@@ -350,7 +304,7 @@ export async function exportPDF(exam: GeneratedExam) {
     doc.setFont("helvetica", isBold ? "bold" : "normal");
     doc.setTextColor(0);
 
-    const segments = parseTextSegments(text);
+    const segments = parseMathTextSegments(text);
     
     const resolvedSegments: { text: string; isMath: boolean; isDisplay: boolean; math?: MathImage }[] = [];
     for (const seg of segments) {
