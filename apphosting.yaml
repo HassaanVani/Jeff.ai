@@ -3,15 +3,27 @@
 
 runConfig:
   cpu: 1
-  memoryMiB: 512
+  memoryMiB: 1024
   minInstances: 0
   maxInstances: 10
-  concurrency: 80
+  # PDF parsing and base64 payloads are memory-heavy; keep per-instance
+  # concurrency bounded instead of accepting the Cloud Run default of 80.
+  concurrency: 8
 
 # Environment variables built into the Next.js bundle
 env:
   - variable: GEMINI_API_KEY
     secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
+
+  - variable: GEMINI_PRIMARY_MODEL
+    value: "gemini-3.6-flash"
+    availability:
+      - RUNTIME
+
+  - variable: GEMINI_BACKUP_MODEL
+    value: "gemini-3.1-pro-preview"
     availability:
       - RUNTIME
 
@@ -50,3 +62,8 @@ env:
     availability:
       - BUILD
       - RUNTIME
+
+# Billing is optional and fails closed. Before enabling it, provision
+# STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and STRIPE_WEBHOOK_SECRET as App Hosting
+# secrets; set APP_URL; and expose NEXT_PUBLIC_BILLING_ENABLED=true at build
+# and runtime. See README.md for the complete launch checklist.

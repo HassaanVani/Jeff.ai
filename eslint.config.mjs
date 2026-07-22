@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "coverage/**",
+    "public/tex-svg.js",
     "next-env.d.ts",
   ]),
 ]);

@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep the safe template in version control)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -40,8 +41,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# reference materials (not part of the product)
-/claude-code/
-/Physics_2_final/
-implementation-lessons-from-claude-code.md
 firebase-debug.log

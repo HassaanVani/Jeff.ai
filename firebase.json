@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "apphosting": {
     "backendId": "jeff-backend",
     "rootDir": "/",
@@ -6,9 +9,7 @@
       "node_modules",
       ".git",
       "firebase-debug.log",
-      "firebase-debug.*.log",
-      "claude-code",
-      "Physics_2_final"
+      "firebase-debug.*.log"
     ]
   }
 }
