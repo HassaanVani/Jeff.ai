@@ -1,7 +1,7 @@
 {
   "benchmarkVersion": 2,
   "generatedAt": "2026-08-09",
-  "status": "generated-not-graded",
+  "status": "generated-one-blind-grade",
   "track": "product-default",
   "datasets": 5,
   "coreCandidates": ["jeff", "generic-gemini"],
@@ -9,6 +9,10 @@
   "supplementalDataset": "ocw-accounting-final",
   "supplementalCandidates": ["llama-3.1-8b-instruct", "deepseek-r1-distill-llama-8b"],
   "supplementalArtifacts": 2,
+  "blindGradesCollected": 1,
+  "blindGradesRequired": 3,
+  "graderFamiliesCollected": 1,
+  "graderFamiliesRequired": 2,
   "successfulGoogleModelCalls": 16,
   "recordedSuccessfulUsage": {
     "googleInputTokens": 1191959,
@@ -19,7 +23,7 @@
   "limitations": [
     "This is one generation attempt per candidate and course, not a ranking.",
     "The OCW suite is internal development evidence and is not eligible for marketing claims.",
-    "Held-out grading, repeated runs, the equal-budget track, and independent graders remain incomplete.",
+    "One blinded GPT-family grading pass is complete; repeated runs, the equal-budget track, and two more independent graders remain incomplete.",
     "Recorded Google usage excludes one successful Algorithms analysis call whose later handoff failed before the run artifact was finalized."
   ]
 }

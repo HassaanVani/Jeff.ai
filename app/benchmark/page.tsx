@@ -74,7 +74,7 @@ export default function BenchmarkPage() {
       <dl className={styles.metrics} aria-label="Benchmark 002 collection status">
         <div><dt>Course packets</dt><dd>{developmentSnapshot.datasets}</dd></div>
         <div><dt>Core outputs</dt><dd>{developmentSnapshot.coreArtifacts}</dd></div>
-        <div><dt>Local supplements</dt><dd>{developmentSnapshot.supplementalArtifacts}</dd></div>
+        <div><dt>Blind grades</dt><dd>{developmentSnapshot.blindGradesCollected} / {developmentSnapshot.blindGradesRequired}</dd></div>
         <div><dt>Published ranking</dt><dd className={styles.pending}>Not yet</dd></div>
       </dl>
 
@@ -104,7 +104,7 @@ export default function BenchmarkPage() {
           <div>
             <p className={styles.eyebrow}>Active evidence</p>
             <h2 id="evidence-title">Five courses. No victory lap.</h2>
-            <p>The first product-default generation pass is complete. It has not been promoted into a score.</p>
+            <p>The first product-default generation and blinded grading passes are complete. They have not been promoted into a ranking.</p>
           </div>
         </header>
 
@@ -120,10 +120,10 @@ export default function BenchmarkPage() {
         </div>
 
         <aside className={styles.callout}>
-          <p className={styles.eyebrow}>Why no score?</p>
+          <p className={styles.eyebrow}>Why no ranking?</p>
           <p>
-            One sample can flatter or punish any system. Benchmark 002 requires repeated runs, an equal-budget track,
-            and three independent graders from at least two model families before publishing a ranking.
+            One sample and one grader can flatter or punish any system. Benchmark 002 requires repeated runs, an
+            equal-budget track, and three independent graders from at least two model families before publishing a ranking.
           </p>
         </aside>
       </section>
@@ -133,8 +133,8 @@ export default function BenchmarkPage() {
           <p className={styles.sectionIndex}>03</p>
           <div>
             <p className={styles.eyebrow}>Fail-closed evaluation</p>
-            <h2 id="method-title">The identity key stays sealed.</h2>
-            <p>Generation and grading are separate workflows with separate files.</p>
+            <h2 id="method-title">The identity key opened last.</h2>
+            <p>The first scores were saved and validated before candidate names were revealed.</p>
           </div>
         </header>
 
