@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   readJsonObject,
   RequestValidationError,
+  validateExamGuidance,
   validateFiles,
   validateGenerateOptions,
 } from "./request-validation";
@@ -38,6 +39,26 @@ describe("request validation", () => {
       timeLimit: undefined,
     });
     expect(() => validateGenerateOptions({ numQuestions: 31 })).toThrow(/between 5 and 30/);
+  });
+
+  it("accepts structured exam guidance", () => {
+    expect(validateExamGuidance({
+      exactQuestionCount: 12,
+      topicStructure: "mixed-topics",
+      everyQuestionMultiStep: true,
+      additionalInstructions: "Use the professor's usual short scenarios.",
+    })).toEqual({
+      exactQuestionCount: 12,
+      topicStructure: "mixed-topics",
+      everyQuestionMultiStep: true,
+      additionalInstructions: "Use the professor's usual short scenarios.",
+    });
+  });
+
+  it("rejects invalid or oversized exam guidance", () => {
+    expect(() => validateExamGuidance({ exactQuestionCount: 31 })).toThrow(/between 1 and 30/);
+    expect(() => validateExamGuidance({ topicStructure: "random" })).toThrow(/topicStructure/);
+    expect(() => validateExamGuidance({ additionalInstructions: "x".repeat(1_001) })).toThrow(/1 and 1000/);
   });
 
   it("rejects oversized bodies before parsing JSON", async () => {

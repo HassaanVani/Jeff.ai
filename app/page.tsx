@@ -32,6 +32,7 @@ import {
   MAX_TOTAL_FILE_BYTES,
   MAX_UPLOAD_FILES,
 } from "@/lib/upload-limits";
+import type { ExamGuidance } from "@/lib/exam-guidance";
 
 const isBillingEnabled = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 const isLocalDevelopment = process.env.NODE_ENV !== "production";
@@ -63,6 +64,7 @@ export default function Home() {
   const [isDragActive, setIsDragActive] = useState(false);
   const [fastMode, setFastMode] = useState(false);
   const [numQuestions, setNumQuestions] = useState(10);
+  const [guidance, setGuidance] = useState<ExamGuidance>({});
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [showResults, setShowResults] = useState(false);
   const [apiComplete, setApiComplete] = useState(false);
@@ -414,7 +416,7 @@ export default function Home() {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers,
-        body: JSON.stringify({ files: prep.converted, fastMode }),
+        body: JSON.stringify({ files: prep.converted, fastMode, guidance }),
         signal: prep.signal,
       });
       const data = await response.json();
@@ -422,7 +424,9 @@ export default function Home() {
 
       finishApiCall(() => {
         setAnalysis(data.analysis);
-        if (data.analysis.detectedQuestionCount) {
+        if (guidance.exactQuestionCount !== undefined) {
+          setNumQuestions(guidance.exactQuestionCount);
+        } else if (data.analysis.detectedQuestionCount) {
           setNumQuestions(data.analysis.detectedQuestionCount);
         }
         setState("analysis");
@@ -440,7 +444,13 @@ export default function Home() {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers,
-        body: JSON.stringify({ files: prep.converted, skipAnalysis: true, fastMode, options: { numQuestions } }),
+        body: JSON.stringify({
+          files: prep.converted,
+          skipAnalysis: true,
+          fastMode,
+          guidance,
+          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions },
+        }),
         signal: prep.signal,
       });
       const data = await response.json();
@@ -476,7 +486,13 @@ export default function Home() {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers,
-        body: JSON.stringify({ files: fileData, analysis, fastMode, options: { numQuestions } }),
+        body: JSON.stringify({
+          files: fileData,
+          analysis,
+          fastMode,
+          guidance,
+          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions },
+        }),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -516,6 +532,7 @@ export default function Home() {
     setError(null);
     setInsufficientQuestions(false);
     setFastMode(false);
+    setGuidance({});
     setUserAnswers([]);
     setShowResults(false);
     setCurrentExamId(null);
@@ -882,6 +899,7 @@ export default function Home() {
                 files={files}
                 isDragActive={isDragActive}
                 fastMode={fastMode}
+                guidance={guidance}
                 onDrop={handleDrop}
                 onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
                 onDragLeave={() => setIsDragActive(false)}
@@ -890,6 +908,12 @@ export default function Home() {
                 onAnalyze={handleAnalyze}
                 onQuickGenerate={handleQuickGenerate}
                 onFastModeChange={setFastMode}
+                onGuidanceChange={(nextGuidance) => {
+                  setGuidance(nextGuidance);
+                  if (nextGuidance.exactQuestionCount !== undefined) {
+                    setNumQuestions(nextGuidance.exactQuestionCount);
+                  }
+                }}
               />
             )
           )}
@@ -907,7 +931,12 @@ export default function Home() {
             <AnalysisView
               analysis={analysis}
               numQuestions={numQuestions}
-              onNumQuestionsChange={setNumQuestions}
+              onNumQuestionsChange={(count) => {
+                setNumQuestions(count);
+                if (guidance.exactQuestionCount !== undefined) {
+                  setGuidance((current) => ({ ...current, exactQuestionCount: count }));
+                }
+              }}
               onGenerate={handleGenerate}
             />
           )}

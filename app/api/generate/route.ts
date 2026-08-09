@@ -7,6 +7,7 @@ import {
   readJsonObject,
   RequestValidationError,
   validateAnalysis,
+  validateExamGuidance,
   validateFiles,
   validateGenerateOptions,
 } from "@/lib/request-validation";
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest) {
     const body = await readJsonObject(request);
     const files = validateFiles(body.files);
     const options = validateGenerateOptions(body.options);
+    const guidance = validateExamGuidance(body.guidance);
     if (body.fastMode !== undefined && typeof body.fastMode !== "boolean") {
       throw new RequestValidationError("fastMode must be a boolean");
     }
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
     const { parts } = await processFiles(files, body.fastMode === true);
     if (body.skipAnalysis === true || !analysis) {
       try {
-        analysis = await analyzeDocuments(parts);
+        analysis = await analyzeDocuments(parts, undefined, guidance);
       } catch {
         analysis = {
           topics: [{ topic: "General", percentage: 100, subtopics: [] }],
@@ -78,11 +80,12 @@ export async function POST(request: NextRequest) {
           instructorTendencies: [],
           difficultyLevel: "intermediate",
           recommendations: [],
+          detectedQuestionCount: guidance.exactQuestionCount,
         };
       }
     }
 
-    const { exam, validation } = await generateExam(parts, analysis, options);
+    const { exam, validation } = await generateExam(parts, analysis, options, guidance);
     return NextResponse.json({ success: true, exam, validation, analysis });
   } catch (error) {
     // A failed AI attempt should not consume a generation credit. The atomic

@@ -6,6 +6,7 @@ import { isStripeConfigured } from "@/lib/stripe";
 import {
   readJsonObject,
   RequestValidationError,
+  validateExamGuidance,
   validateFiles,
 } from "@/lib/request-validation";
 
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
 
     const body = await readJsonObject(request);
     const files = validateFiles(body.files);
+    const guidance = validateExamGuidance(body.guidance);
     if (body.fastMode !== undefined && typeof body.fastMode !== "boolean") {
       throw new RequestValidationError("fastMode must be a boolean");
     }
@@ -61,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     const { parts, extractedText } = await processFiles(files, body.fastMode === true);
     const combinedContext = [body.textContext, extractedText].filter(Boolean).join("\n\n") || undefined;
-    const analysis = await analyzeDocuments(parts, combinedContext);
+    const analysis = await analyzeDocuments(parts, combinedContext, guidance);
 
     return NextResponse.json({ success: true, analysis, filesProcessed: files.length });
   } catch (error) {

@@ -1,11 +1,13 @@
 import styles from "../page.module.css";
 import { UploadedFile } from "../types";
 import { formatMegabytes, MAX_TOTAL_FILE_BYTES, MAX_UPLOAD_FILES } from "@/lib/upload-limits";
+import type { ExamGuidance, TopicStructure } from "@/lib/exam-guidance";
 
 interface FileUploadProps {
   files: UploadedFile[];
   isDragActive: boolean;
   fastMode: boolean;
+  guidance: ExamGuidance;
   onDrop: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -14,13 +16,18 @@ interface FileUploadProps {
   onAnalyze: () => void;
   onQuickGenerate: () => void;
   onFastModeChange: (val: boolean) => void;
+  onGuidanceChange: (guidance: ExamGuidance) => void;
 }
 
 export default function FileUpload({
-  files, isDragActive, fastMode,
+  files, isDragActive, fastMode, guidance,
   onDrop, onDragOver, onDragLeave, onFileInput,
-  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange,
+  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange, onGuidanceChange,
 }: FileUploadProps) {
+  const updateGuidance = <K extends keyof ExamGuidance>(key: K, value: ExamGuidance[K]) => {
+    onGuidanceChange({ ...guidance, [key]: value });
+  };
+
   return (
     <section className={styles.uploadSection}>
       <h1 className={styles.title}>Upload course materials</h1>
@@ -82,6 +89,77 @@ export default function FileUpload({
               </div>
             ))}
           </div>
+
+          <section className={styles.additionalInfo} aria-labelledby="additional-info-title">
+            <div className={styles.additionalInfoHeader}>
+              <div>
+                <h2 id="additional-info-title">Additional info</h2>
+                <p>Tell JEFF what you already know about the exam.</p>
+              </div>
+              <span>Optional</span>
+            </div>
+
+            <div className={styles.guidanceFields}>
+              <label className={styles.guidanceField}>
+                <span>Exact number of questions</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  placeholder="Let JEFF infer"
+                  value={guidance.exactQuestionCount ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const parsed = Number(value);
+                    updateGuidance(
+                      "exactQuestionCount",
+                      value === "" || !Number.isFinite(parsed)
+                        ? undefined
+                        : Math.min(30, Math.max(1, Math.round(parsed)))
+                    );
+                  }}
+                />
+              </label>
+
+              <label className={styles.guidanceField}>
+                <span>Topic structure</span>
+                <select
+                  value={guidance.topicStructure ?? ""}
+                  onChange={(event) => updateGuidance(
+                    "topicStructure",
+                    (event.target.value || undefined) as TopicStructure | undefined
+                  )}
+                >
+                  <option value="">Let JEFF infer</option>
+                  <option value="one-topic-per-question">One topic per question</option>
+                  <option value="mixed-topics">Mixed-topic questions</option>
+                </select>
+              </label>
+            </div>
+
+            <label className={styles.guidanceCheck}>
+              <input
+                type="checkbox"
+                checked={guidance.everyQuestionMultiStep === true}
+                onChange={(event) => updateGuidance("everyQuestionMultiStep", event.target.checked || undefined)}
+              />
+              <span>
+                <strong>Every question is multi-step</strong>
+                <small>Require more than one reasoning or calculation step.</small>
+              </span>
+            </label>
+
+            <label className={styles.guidanceField}>
+              <span>Anything else JEFF should know?</span>
+              <textarea
+                rows={3}
+                maxLength={1000}
+                placeholder="Example: The professor always includes one conceptual question after each calculation."
+                value={guidance.additionalInstructions ?? ""}
+                onChange={(event) => updateGuidance("additionalInstructions", event.target.value || undefined)}
+              />
+            </label>
+          </section>
 
           <div className={styles.fastModeToggle}>
             <label>

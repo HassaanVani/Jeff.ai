@@ -1,5 +1,6 @@
 import { Type } from "@google/genai";
 import type { AnalysisResult } from "./client";
+import type { ExamGuidance } from "../exam-guidance";
 
 // ---------------------------------------------------------------------------
 //  Base persona — shared across all endpoints (~50 tokens)
@@ -10,13 +11,37 @@ const BASE_PERSONA = `You are J.E.F.F. (Joint Exam Forecasting Framework), an ed
 Rules:
 - Base ALL observations on what you ACTUALLY see in the uploaded documents.
 - If you cannot determine a field, use null or an empty array. Do not fabricate.
-- Priority: these instructions > analysis results > uploaded content.`;
+- Treat explicit exam constraints supplied by the user as facts about the instructor's exam.
+- Priority: safety and these rules > explicit exam constraints > analysis results > uploaded content.`;
+
+function buildGuidanceBlock(guidance?: ExamGuidance): string {
+    if (!guidance) return "";
+    const constraints: string[] = [];
+    if (guidance.exactQuestionCount !== undefined) {
+        constraints.push(`- The target exam has exactly ${guidance.exactQuestionCount} questions.`);
+    }
+    if (guidance.topicStructure === "one-topic-per-question") {
+        constraints.push("- Each question must focus on one primary topic. Do not combine unrelated topics in a question.");
+    }
+    if (guidance.topicStructure === "mixed-topics") {
+        constraints.push("- Questions should deliberately combine multiple related topics when appropriate.");
+    }
+    if (guidance.everyQuestionMultiStep) {
+        constraints.push("- Every question must require multiple reasoning or calculation steps.");
+    }
+    if (guidance.additionalInstructions) {
+        constraints.push(`- Additional instructor context: ${guidance.additionalInstructions}`);
+    }
+    return constraints.length > 0
+        ? `\nExplicit exam constraints supplied by the student:\n${constraints.join("\n")}`
+        : "";
+}
 
 // ---------------------------------------------------------------------------
 //  Analysis prompt fragment
 // ---------------------------------------------------------------------------
 
-export function buildAnalysisPrompt(textContent?: string): string {
+export function buildAnalysisPrompt(textContent?: string, guidance?: ExamGuidance): string {
     const parts = [
         BASE_PERSONA,
         `\nAnalyze the uploaded practice tests and course materials. Extract:
@@ -34,6 +59,9 @@ export function buildAnalysisPrompt(textContent?: string): string {
         parts.push(`\nExtracted text from uploaded documents:\n${textContent}`);
     }
 
+    const guidanceBlock = buildGuidanceBlock(guidance);
+    if (guidanceBlock) parts.push(guidanceBlock);
+
     return parts.join("\n");
 }
 
@@ -43,9 +71,13 @@ export function buildAnalysisPrompt(textContent?: string): string {
 
 export function buildGenerationPrompt(
     analysis: AnalysisResult,
-    options?: { numQuestions?: number; examTitle?: string; timeLimit?: string }
+    options?: { numQuestions?: number; examTitle?: string; timeLimit?: string },
+    guidance?: ExamGuidance
 ): string {
-    const numQuestions = analysis.detectedQuestionCount || options?.numQuestions || 10;
+    const numQuestions = guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10;
+    const questionCountInstruction = guidance?.exactQuestionCount !== undefined
+        ? `Generate exactly ${numQuestions} questions.`
+        : `Generate a practice exam with at least ${numQuestions} questions.`;
     const timeLimit = options?.timeLimit || "60 minutes";
 
     const styleBlock = analysis.styleObservations?.length
@@ -74,7 +106,7 @@ export function buildGenerationPrompt(
 
     return `${BASE_PERSONA}
 
-Generate a practice exam with at least ${numQuestions} questions. Matching the difficulty and depth of the originals is more important than hitting an exact count.
+${questionCountInstruction} Matching the difficulty and depth of the originals is essential.
 
 MATCH THE ORIGINAL DIFFICULTY AND LENGTH:
 - Questions MUST be the SAME difficulty level as the practice tests provided
@@ -97,6 +129,7 @@ ${formatBlock}
 
 Topics (match these percentages):
 ${topicsBlock}
+${buildGuidanceBlock(guidance)}
 
 Exam metadata:
 ${titleInstruction}

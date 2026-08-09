@@ -2,6 +2,7 @@ import { GoogleGenAI, ThinkingLevel, type Part, type Schema } from "@google/gena
 import { extractTextFromPDF } from "../pdf";
 import { buildAnalysisPrompt, buildGenerationPrompt, ANALYSIS_SCHEMA, EXAM_SCHEMA } from "./prompts";
 import { validateAnalysis, validateExam } from "./validation";
+import type { ExamGuidance } from "../exam-guidance";
 
 // ---------------------------------------------------------------------------
 //  Public types (unchanged — consumed by the rest of the app)
@@ -195,9 +196,10 @@ export async function processFiles(
 
 export async function analyzeDocuments(
     fileParts: Part[],
-    textContent?: string
+    textContent?: string,
+    guidance?: ExamGuidance
 ): Promise<AnalysisResult> {
-    const prompt = buildAnalysisPrompt(textContent);
+    const prompt = buildAnalysisPrompt(textContent, guidance);
     const modelOpts: ModelOptions = { responseSchema: ANALYSIS_SCHEMA };
 
     try {
@@ -236,20 +238,18 @@ export async function generateExam(
         numQuestions?: number;
         examTitle?: string;
         timeLimit?: string;
-    }
+    },
+    guidance?: ExamGuidance
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam> }> {
-    // Detected count drives the prompt (what to ask the model for)
-    const promptQuestionCount = analysis.detectedQuestionCount || options?.numQuestions || 10;
-    // User's requested count is what we validate against
-    const userRequestedCount = options?.numQuestions || promptQuestionCount;
-    const prompt = buildGenerationPrompt(analysis, options);
+    const requestedCount = guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10;
+    const prompt = buildGenerationPrompt(analysis, options, guidance);
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA };
 
     try {
         const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
         const exam = JSON.parse(text) as GeneratedExam;
 
-        const validation = validateExam(exam, userRequestedCount);
+        const validation = validateExam(exam, requestedCount);
         if (!validation.valid) {
             console.warn("Exam validation issues (non-fatal):", validation.issues);
         }
@@ -263,7 +263,7 @@ export async function generateExam(
             const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
             const exam = JSON.parse(text) as GeneratedExam;
 
-            const validation = validateExam(exam, userRequestedCount);
+            const validation = validateExam(exam, requestedCount);
             if (!validation.valid) {
                 console.warn("Exam validation issues (non-fatal, backup):", validation.issues);
             }

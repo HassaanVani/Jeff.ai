@@ -1,4 +1,5 @@
 import type { AnalysisResult } from "./gemini/client";
+import type { ExamGuidance, TopicStructure } from "./exam-guidance";
 import {
   isAcceptedFileType,
   MAX_FILE_BYTES,
@@ -186,6 +187,44 @@ export function validateGenerateOptions(value: unknown): ValidatedGenerateOption
     numQuestions,
     examTitle: optionalString(value.examTitle, "options.examTitle", 120),
     timeLimit: optionalString(value.timeLimit, "options.timeLimit", 50),
+  };
+}
+
+export function validateExamGuidance(value: unknown): ExamGuidance {
+  if (value === undefined || value === null) return {};
+  if (!isRecord(value)) throw new RequestValidationError("guidance is invalid");
+
+  let exactQuestionCount: number | undefined;
+  if (value.exactQuestionCount !== undefined && value.exactQuestionCount !== null) {
+    if (!Number.isInteger(value.exactQuestionCount) ||
+      (value.exactQuestionCount as number) < 1 ||
+      (value.exactQuestionCount as number) > 30) {
+      throw new RequestValidationError("guidance.exactQuestionCount must be between 1 and 30");
+    }
+    exactQuestionCount = value.exactQuestionCount as number;
+  }
+
+  let topicStructure: TopicStructure | undefined;
+  if (value.topicStructure !== undefined && value.topicStructure !== null && value.topicStructure !== "") {
+    if (value.topicStructure !== "one-topic-per-question" && value.topicStructure !== "mixed-topics") {
+      throw new RequestValidationError("guidance.topicStructure is invalid");
+    }
+    topicStructure = value.topicStructure;
+  }
+
+  if (value.everyQuestionMultiStep !== undefined && typeof value.everyQuestionMultiStep !== "boolean") {
+    throw new RequestValidationError("guidance.everyQuestionMultiStep must be a boolean");
+  }
+
+  return {
+    exactQuestionCount,
+    topicStructure,
+    everyQuestionMultiStep: value.everyQuestionMultiStep === true || undefined,
+    additionalInstructions: optionalString(
+      value.additionalInstructions,
+      "guidance.additionalInstructions",
+      1_000
+    ),
   };
 }
 
