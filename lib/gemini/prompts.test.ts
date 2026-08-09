@@ -46,4 +46,11 @@ describe("exam guidance prompts", () => {
       expect(prompt).toContain("Include one adjusting-entry scenario");
     }
   });
+
+  it("sanity-checks inferred and explicit question counts", () => {
+    expect(buildGenerationPrompt({ ...analysis, detectedQuestionCount: 500 }))
+      .toContain("at least 30 questions");
+    expect(buildGenerationPrompt(analysis, undefined, { exactQuestionCount: -4 }))
+      .toContain("exactly 1 question");
+  });
 });

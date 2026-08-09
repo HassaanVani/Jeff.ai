@@ -1,6 +1,10 @@
 import { Type } from "@google/genai";
 import type { AnalysisResult } from "./client";
-import type { ExamGuidance } from "../exam-guidance";
+import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
+
+function formatQuestionCount(count: number): string {
+    return `${count} ${count === 1 ? "question" : "questions"}`;
+}
 
 // ---------------------------------------------------------------------------
 //  Base persona — shared across all endpoints (~50 tokens)
@@ -18,7 +22,7 @@ function buildGuidanceBlock(guidance?: ExamGuidance): string {
     if (!guidance) return "";
     const constraints: string[] = [];
     if (guidance.exactQuestionCount !== undefined) {
-        constraints.push(`- The target exam has exactly ${guidance.exactQuestionCount} questions.`);
+        constraints.push(`- The target exam has exactly ${formatQuestionCount(clampQuestionCount(guidance.exactQuestionCount))}.`);
     }
     if (guidance.topicStructure === "one-topic-per-question") {
         constraints.push("- Each question must focus on one primary topic. Do not combine unrelated topics in a question.");
@@ -74,10 +78,12 @@ export function buildGenerationPrompt(
     options?: { numQuestions?: number; examTitle?: string; timeLimit?: string },
     guidance?: ExamGuidance
 ): string {
-    const numQuestions = guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10;
+    const numQuestions = clampQuestionCount(
+        guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
+    );
     const questionCountInstruction = guidance?.exactQuestionCount !== undefined
-        ? `Generate exactly ${numQuestions} questions.`
-        : `Generate a practice exam with at least ${numQuestions} questions.`;
+        ? `Generate exactly ${formatQuestionCount(numQuestions)}.`
+        : `Generate a practice exam with at least ${formatQuestionCount(numQuestions)}.`;
     const timeLimit = options?.timeLimit || "60 minutes";
 
     const styleBlock = analysis.styleObservations?.length

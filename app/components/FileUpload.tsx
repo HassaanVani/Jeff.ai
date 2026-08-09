@@ -1,7 +1,13 @@
 import styles from "../page.module.css";
 import { UploadedFile } from "../types";
 import { formatMegabytes, MAX_TOTAL_FILE_BYTES, MAX_UPLOAD_FILES } from "@/lib/upload-limits";
-import type { ExamGuidance, TopicStructure } from "@/lib/exam-guidance";
+import {
+  clampQuestionCount,
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+  type ExamGuidance,
+  type TopicStructure,
+} from "@/lib/exam-guidance";
 
 interface FileUploadProps {
   files: UploadedFile[];
@@ -104,8 +110,8 @@ export default function FileUpload({
                 <span>Exact number of questions</span>
                 <input
                   type="number"
-                  min={1}
-                  max={30}
+                  min={MIN_QUESTION_COUNT}
+                  max={MAX_QUESTION_COUNT}
                   placeholder="Let JEFF infer"
                   value={guidance.exactQuestionCount ?? ""}
                   onChange={(event) => {
@@ -115,7 +121,7 @@ export default function FileUpload({
                       "exactQuestionCount",
                       value === "" || !Number.isFinite(parsed)
                         ? undefined
-                        : Math.min(30, Math.max(1, Math.round(parsed)))
+                        : clampQuestionCount(parsed)
                     );
                   }}
                 />

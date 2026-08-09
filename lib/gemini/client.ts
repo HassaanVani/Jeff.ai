@@ -2,7 +2,7 @@ import { GoogleGenAI, ThinkingLevel, type Part, type Schema } from "@google/gena
 import { extractTextFromPDF } from "../pdf";
 import { buildAnalysisPrompt, buildGenerationPrompt, ANALYSIS_SCHEMA, EXAM_SCHEMA } from "./prompts";
 import { validateAnalysis, validateExam } from "./validation";
-import type { ExamGuidance } from "../exam-guidance";
+import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
 
 // ---------------------------------------------------------------------------
 //  Public types (unchanged — consumed by the rest of the app)
@@ -205,6 +205,9 @@ export async function analyzeDocuments(
     try {
         const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
         const analysis = JSON.parse(text) as AnalysisResult;
+        if (analysis.detectedQuestionCount !== undefined) {
+            analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
+        }
 
         validateAnalysis(analysis);
         return analysis;
@@ -216,6 +219,9 @@ export async function analyzeDocuments(
             console.log("Trying backup model...");
             const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
             const analysis = JSON.parse(text) as AnalysisResult;
+            if (analysis.detectedQuestionCount !== undefined) {
+                analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
+            }
 
             validateAnalysis(analysis);
             return analysis;
@@ -241,7 +247,9 @@ export async function generateExam(
     },
     guidance?: ExamGuidance
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam> }> {
-    const requestedCount = guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10;
+    const requestedCount = clampQuestionCount(
+        guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
+    );
     const prompt = buildGenerationPrompt(analysis, options, guidance);
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA };
 

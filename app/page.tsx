@@ -32,7 +32,7 @@ import {
   MAX_TOTAL_FILE_BYTES,
   MAX_UPLOAD_FILES,
 } from "@/lib/upload-limits";
-import type { ExamGuidance } from "@/lib/exam-guidance";
+import { clampQuestionCount, type ExamGuidance } from "@/lib/exam-guidance";
 
 const isBillingEnabled = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 const isLocalDevelopment = process.env.NODE_ENV !== "production";
@@ -425,9 +425,9 @@ export default function Home() {
       finishApiCall(() => {
         setAnalysis(data.analysis);
         if (guidance.exactQuestionCount !== undefined) {
-          setNumQuestions(guidance.exactQuestionCount);
+          setNumQuestions(clampQuestionCount(guidance.exactQuestionCount));
         } else if (data.analysis.detectedQuestionCount) {
-          setNumQuestions(data.analysis.detectedQuestionCount);
+          setNumQuestions(clampQuestionCount(data.analysis.detectedQuestionCount));
         }
         setState("analysis");
       });
@@ -810,7 +810,7 @@ export default function Home() {
                           {s.title}
                         </span>
                         <span className={styles.sidebarItemMeta}>
-                          {s.questionCount} q{s.lastScore ? ` · ${s.lastScore.correct}/${s.lastScore.total}` : ""}
+                          {s.questionCount} {s.questionCount === 1 ? "question" : "questions"}{s.lastScore ? ` · ${s.lastScore.correct}/${s.lastScore.total}` : ""}
                         </span>
                       </button>
                       <div className={styles.sidebarActions}>
@@ -911,7 +911,7 @@ export default function Home() {
                 onGuidanceChange={(nextGuidance) => {
                   setGuidance(nextGuidance);
                   if (nextGuidance.exactQuestionCount !== undefined) {
-                    setNumQuestions(nextGuidance.exactQuestionCount);
+                    setNumQuestions(clampQuestionCount(nextGuidance.exactQuestionCount));
                   }
                 }}
               />

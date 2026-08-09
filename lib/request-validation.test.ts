@@ -38,7 +38,9 @@ describe("request validation", () => {
       examTitle: undefined,
       timeLimit: undefined,
     });
-    expect(() => validateGenerateOptions({ numQuestions: 31 })).toThrow(/between 5 and 30/);
+    expect(validateGenerateOptions({ numQuestions: 1 })?.numQuestions).toBe(1);
+    expect(() => validateGenerateOptions({ numQuestions: -1 })).toThrow(/between 1 and 30/);
+    expect(() => validateGenerateOptions({ numQuestions: 31 })).toThrow(/between 1 and 30/);
   });
 
   it("accepts structured exam guidance", () => {

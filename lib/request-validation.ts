@@ -1,5 +1,10 @@
 import type { AnalysisResult } from "./gemini/client";
-import type { ExamGuidance, TopicStructure } from "./exam-guidance";
+import {
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+  type ExamGuidance,
+  type TopicStructure,
+} from "./exam-guidance";
 import {
   isAcceptedFileType,
   MAX_FILE_BYTES,
@@ -151,8 +156,12 @@ export function validateAnalysis(value: unknown): AnalysisResult {
 
   let detectedQuestionCount: number | undefined;
   if (value.detectedQuestionCount !== undefined && value.detectedQuestionCount !== null) {
-    if (!Number.isInteger(value.detectedQuestionCount) || (value.detectedQuestionCount as number) < 1 || (value.detectedQuestionCount as number) > 30) {
-      throw new RequestValidationError("analysis.detectedQuestionCount must be between 1 and 30");
+    if (!Number.isInteger(value.detectedQuestionCount) ||
+      (value.detectedQuestionCount as number) < MIN_QUESTION_COUNT ||
+      (value.detectedQuestionCount as number) > MAX_QUESTION_COUNT) {
+      throw new RequestValidationError(
+        `analysis.detectedQuestionCount must be between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT}`
+      );
     }
     detectedQuestionCount = value.detectedQuestionCount as number;
   }
@@ -178,8 +187,12 @@ export function validateGenerateOptions(value: unknown): ValidatedGenerateOption
   if (!isRecord(value)) throw new RequestValidationError("options is invalid");
   let numQuestions: number | undefined;
   if (value.numQuestions !== undefined) {
-    if (!Number.isInteger(value.numQuestions) || (value.numQuestions as number) < 5 || (value.numQuestions as number) > 30) {
-      throw new RequestValidationError("options.numQuestions must be between 5 and 30");
+    if (!Number.isInteger(value.numQuestions) ||
+      (value.numQuestions as number) < MIN_QUESTION_COUNT ||
+      (value.numQuestions as number) > MAX_QUESTION_COUNT) {
+      throw new RequestValidationError(
+        `options.numQuestions must be between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT}`
+      );
     }
     numQuestions = value.numQuestions as number;
   }
@@ -197,9 +210,11 @@ export function validateExamGuidance(value: unknown): ExamGuidance {
   let exactQuestionCount: number | undefined;
   if (value.exactQuestionCount !== undefined && value.exactQuestionCount !== null) {
     if (!Number.isInteger(value.exactQuestionCount) ||
-      (value.exactQuestionCount as number) < 1 ||
-      (value.exactQuestionCount as number) > 30) {
-      throw new RequestValidationError("guidance.exactQuestionCount must be between 1 and 30");
+      (value.exactQuestionCount as number) < MIN_QUESTION_COUNT ||
+      (value.exactQuestionCount as number) > MAX_QUESTION_COUNT) {
+      throw new RequestValidationError(
+        `guidance.exactQuestionCount must be between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT}`
+      );
     }
     exactQuestionCount = value.exactQuestionCount as number;
   }

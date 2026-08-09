@@ -1,5 +1,10 @@
 import styles from "../page.module.css";
 import { AnalysisResult } from "@/lib/gemini/client";
+import {
+  clampQuestionCount,
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+} from "@/lib/exam-guidance";
 
 interface AnalysisViewProps {
   analysis: AnalysisResult;
@@ -63,10 +68,10 @@ export default function AnalysisView({
           Questions:
           <input
             type="number"
-            min={5}
-            max={30}
+            min={MIN_QUESTION_COUNT}
+            max={MAX_QUESTION_COUNT}
             value={numQuestions}
-            onChange={(e) => onNumQuestionsChange(parseInt(e.target.value) || 10)}
+            onChange={(e) => onNumQuestionsChange(clampQuestionCount(Number(e.target.value)))}
             className={styles.qInput}
           />
         </label>
