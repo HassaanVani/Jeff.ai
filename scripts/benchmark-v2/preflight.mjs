@@ -13,7 +13,7 @@ import {
 const args = parseArgs(process.argv.slice(2));
 const protocol = await readJson(path.join(benchmarkRoot, "protocol.json"));
 const datasets = await loadDatasets();
-const privateRoot = process.env.BENCHMARK_PRIVATE_ROOT;
+const privateRoot = process.env.BENCHMARK_PRIVATE_ROOT || path.join(benchmarkRoot, "private/ocw");
 const datasetReports = await Promise.all(datasets.map(async (dataset) => {
   let inputSha256 = null;
   try {
@@ -21,13 +21,17 @@ const datasetReports = await Promise.all(datasets.map(async (dataset) => {
   } catch {
     // Dataset validation reports the specific missing source file.
   }
+  const validation = await validateDataset(dataset, { privateRoot });
+  const developmentReady = dataset.manifest.permissions?.internalResearchOnly === true
+    && validation.issues.every((issue) => issue === "Dataset is marked development-only");
   return {
     id: dataset.manifest.id,
     course: dataset.manifest.course,
     discipline: dataset.manifest.discipline,
     eligibleForPublication: dataset.manifest.eligibleForPublication === true,
+    developmentReady,
     inputSha256,
-    ...await validateDataset(dataset, { privateRoot }),
+    ...validation,
   };
 }));
 
@@ -105,7 +109,8 @@ if (args.json) {
   process.stdout.write(`Publication status: ${report.readyToPublish ? "READY" : "NOT READY"}\n`);
   process.stdout.write(`API calls made: 0\n\n`);
   for (const dataset of datasetReports) {
-    process.stdout.write(`${dataset.valid ? "PASS" : "BLOCKED"} ${dataset.id} (${dataset.course})\n`);
+    const status = dataset.valid ? "PASS" : dataset.developmentReady ? "DEV READY" : "BLOCKED";
+    process.stdout.write(`${status} ${dataset.id} (${dataset.course})\n`);
     if (dataset.inputSha256) process.stdout.write(`  input sha256: ${dataset.inputSha256}\n`);
     for (const issue of dataset.issues) process.stdout.write(`  - ${issue}\n`);
   }

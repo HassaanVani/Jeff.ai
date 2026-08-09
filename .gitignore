@@ -48,3 +48,4 @@ firebase-debug.log
 /benchmarks/v2/batches/
 /benchmarks/v2/private/
 /benchmarks/v2/results/
+/benchmarks/v2/cache/

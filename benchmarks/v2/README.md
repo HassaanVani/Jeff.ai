@@ -12,6 +12,7 @@ The harness is implemented, but the repository does not yet contain enough eligi
 
 - `npm run benchmark:v2:preflight` reports readiness without spending model tokens.
 - `npm run benchmark:v2:preflight:strict` exits unsuccessfully unless publication gates pass.
+- `npm run benchmark:v2:acquire -- --all --include-targets --acknowledge-ocw-license` downloads and hashes the internal OCW development suite.
 - `npm run benchmark:v2:run -- --dataset <id> --candidate <jeff|generic-gemini> --repeat <n>` generates one recorded candidate run.
 - `npm run benchmark:v2:import -- --dataset <id> --candidate generic-chatgpt --repeat <n> --artifact <path>` validates and records a run made outside this repository.
 - `npm run benchmark:v2:blind -- --dataset <id> --track product-default` creates a randomized grading batch.
@@ -45,3 +46,9 @@ Every candidate receives identical raw files and the same short task. Each produ
 Candidates receive the same raw input representation, model-call limit, and output-token budget. This isolates workflow quality from extra inference spend.
 
 Both tracks are required for publication.
+
+## OCW development suite
+
+Five MIT OpenCourseWare assessment windows are registered as a repeatable development suite. Downloaded sources live under the ignored `cache` directory. Target exams and solutions live under the ignored private root and are never read by generation scripts.
+
+The suite is not eligible for marketing claims. MIT OCW uses the CC BY-NC-SA 4.0 license, the targets are public enough to create model-memorization risk, and commercial-use permission has not been established. The committed manifests and artifact locks preserve attribution, URLs, and hashes without redistributing the course materials.

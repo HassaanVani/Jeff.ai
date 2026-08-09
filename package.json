@@ -13,6 +13,7 @@
     "benchmark:jeff": "node scripts/run-jeff-benchmark.mjs",
     "benchmark:v2:preflight": "node scripts/benchmark-v2/preflight.mjs",
     "benchmark:v2:preflight:strict": "node scripts/benchmark-v2/preflight.mjs --strict",
+    "benchmark:v2:acquire": "node scripts/benchmark-v2/acquire-ocw.mjs",
     "benchmark:v2:run": "node --env-file=.env scripts/benchmark-v2/run.mjs",
     "benchmark:v2:import": "node scripts/benchmark-v2/import-run.mjs",
     "benchmark:v2:blind": "node scripts/benchmark-v2/blind.mjs",

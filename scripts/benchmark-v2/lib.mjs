@@ -75,18 +75,30 @@ export async function hashFiles(filePaths) {
 export async function validateDataset(dataset, { privateRoot } = {}) {
   const issues = [];
   const manifest = dataset.manifest;
+  const protocol = await readJson(path.join(benchmarkRoot, "protocol.json"));
   if (!manifest.id || !manifest.course || !manifest.discipline || !manifest.instructorPseudonym) {
     issues.push("Missing dataset identity fields");
   }
   if (!Array.isArray(manifest.sourceFiles) || manifest.sourceFiles.length === 0) {
     issues.push("No generator-visible source files");
   } else {
+    if (manifest.sourceFiles.length > protocol.inputLimits.maximumFiles) {
+      issues.push(`Source packet exceeds the ${protocol.inputLimits.maximumFiles}-file product limit`);
+    }
+    let totalBytes = 0;
     for (const source of manifest.sourceFiles) {
       try {
-        await readFile(resolveSourcePath(dataset, source));
+        const bytes = await readFile(resolveSourcePath(dataset, source));
+        totalBytes += bytes.length;
+        if (bytes.length > protocol.inputLimits.maximumBytesPerFile) {
+          issues.push(`Source file exceeds the product size limit: ${source.path}`);
+        }
       } catch {
         issues.push(`Missing source file: ${source.path}`);
       }
+    }
+    if (totalBytes > protocol.inputLimits.maximumTotalBytes) {
+      issues.push("Source packet exceeds the product's combined upload size limit");
     }
   }
   if (!manifest.heldOut?.complete) issues.push("Held-out exam is not marked complete");
@@ -101,10 +113,62 @@ export async function validateDataset(dataset, { privateRoot } = {}) {
       issues.push("Private held-out exam file is unavailable");
     }
   }
+  if (manifest.heldOut?.privateSolutionPath && privateRoot) {
+    try {
+      await readFile(path.resolve(privateRoot, manifest.heldOut.privateSolutionPath));
+    } catch {
+      issues.push("Private held-out solution file is unavailable");
+    }
+  }
   if (!manifest.permissions?.privateEvaluationAllowed) {
-    issues.push("Private evaluation permission is not recorded");
+    issues.push("Private evaluation permission is not established");
   }
   if (!manifest.eligibleForPublication) issues.push("Dataset is marked development-only");
+
+  if (manifest.acquisition?.provider === "mit-ocw") {
+    try {
+      const lock = await readJson(path.join(dataset.directory, "artifacts.lock.json"));
+      if (lock.datasetId !== manifest.id || lock.benchmarkVersion !== 2) {
+        issues.push("Artifact lock identity does not match the dataset");
+      }
+      const hashesByScope = { source: new Set(), target: new Set() };
+      const idsByScope = { source: new Set(), target: new Set() };
+      for (const artifact of lock.artifacts || []) {
+        const artifactPath = artifact.scope === "source"
+          ? path.join(benchmarkRoot, "cache", manifest.id, "sources", artifact.localFile)
+          : privateRoot
+            ? path.join(privateRoot, manifest.id, "targets", artifact.localFile)
+            : null;
+        if (!artifactPath) continue;
+        try {
+          const bytes = await readFile(artifactPath);
+          const actualHash = createHash("sha256").update(bytes).digest("hex");
+          if (actualHash !== artifact.sha256 || bytes.length !== artifact.bytes) {
+            issues.push(`Artifact lock mismatch: ${artifact.id}`);
+          }
+          hashesByScope[artifact.scope]?.add(actualHash);
+          idsByScope[artifact.scope]?.add(artifact.id);
+        } catch {
+          issues.push(`Locked artifact is unavailable: ${artifact.id}`);
+        }
+      }
+      const expectedSourceIds = new Set(manifest.acquisition.sources?.map((artifact) => artifact.id));
+      const expectedTargetIds = new Set(manifest.acquisition.targets?.map((artifact) => artifact.id));
+      if (expectedSourceIds.size !== idsByScope.source.size
+        || [...expectedSourceIds].some((id) => !idsByScope.source.has(id))) {
+        issues.push("Artifact lock does not contain every registered source");
+      }
+      if (manifest.heldOut?.complete && (expectedTargetIds.size !== idsByScope.target.size
+        || [...expectedTargetIds].some((id) => !idsByScope.target.has(id)))) {
+        issues.push("Artifact lock does not contain every registered target");
+      }
+      if ([...hashesByScope.source].some((hash) => hashesByScope.target.has(hash))) {
+        issues.push("A held-out target is duplicated in the generator-visible sources");
+      }
+    } catch {
+      issues.push("Artifact lock is unavailable");
+    }
+  }
   return { valid: issues.length === 0, issues };
 }
 

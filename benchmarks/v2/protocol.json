@@ -3,6 +3,11 @@
   "status": "collecting-datasets",
   "taskVersion": "2.0.0",
   "rubricVersion": "2.0.0",
+  "inputLimits": {
+    "maximumFiles": 10,
+    "maximumBytesPerFile": 18874368,
+    "maximumTotalBytes": 18874368
+  },
   "publicationGates": {
     "minimumEligibleDatasets": 5,
     "minimumDisciplines": 3,
