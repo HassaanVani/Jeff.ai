@@ -16,9 +16,13 @@ The harness is implemented, but the repository does not yet contain enough eligi
 - `npm run benchmark:v2:run -- --dataset <id> --candidate <jeff|generic-gemini|llama-3.1-8b-instruct|deepseek-r1-distill-llama-8b> --repeat <n>` generates one recorded candidate run.
 - `npm run benchmark:v2:import -- --dataset <id> --candidate generic-chatgpt --repeat <n> --artifact <path>` validates and records a run made outside this repository.
 - `npm run benchmark:v2:blind -- --dataset <id> --track product-default` creates a randomized grading batch.
+- `npm run benchmark:v2:blind -- --dataset <id> --track product-default --development` creates a clearly non-publishable one-run grading packet for shakedowns.
+- `npm run benchmark:v2:grade:validate -- --batch <batch-id> --grade <path>` checks one blinded grade submission before aggregation.
 - `npm run benchmark:v2:aggregate -- --batch <batch-id>` validates graders and calculates blinded aggregate results.
 
 Generation never reads held-out files. Dataset manifests separate generator-visible sources from grader-only targets.
+
+Each grading packet is self-contained under the ignored `batches` directory. It includes anonymous candidate exams, the frozen rubric and instructions, generator-visible sources, held-out exam and solutions, and an empty grade template. The identity key remains in the separate ignored `private` directory. Development packets are marked `eligibleForPublication: false` and cannot be mistaken for formal evidence.
 
 External artifacts must include the exact input hash, task and rubric versions, provider, model ID, inference settings, timestamps, usage when available, and the generated exam. This lets an OpenAI baseline be recorded without putting an OpenAI key in JEFF's environment. See `external-run.example.json` for the accepted shape.
 

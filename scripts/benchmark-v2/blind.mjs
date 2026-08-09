@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   benchmarkRoot,
+  loadDataset,
   parseArgs,
   readJson,
+  resolvePrivateHeldOutPath,
+  resolveSourcePath,
   shuffledLabels,
   validateRun,
 } from "./lib.mjs";
@@ -12,6 +15,7 @@ import {
 const args = parseArgs(process.argv.slice(2));
 const datasetId = args.dataset;
 const track = args.track || "product-default";
+const development = args.development === true;
 if (!datasetId) throw new Error("--dataset is required");
 
 const protocol = await readJson(path.join(benchmarkRoot, "protocol.json"));
@@ -29,7 +33,7 @@ for (const run of runs) {
   }
 }
 
-const minimumRepeats = protocol.publicationGates.minimumRunsPerCandidatePerDataset;
+const minimumRepeats = development ? 1 : protocol.publicationGates.minimumRunsPerCandidatePerDataset;
 for (const candidate of trackConfig.requiredCandidates) {
   const attempts = runs.filter((run) => run.candidate === candidate);
   const successfulRepeats = new Set(attempts.filter((run) => !run.failure).map((run) => run.repeat));
@@ -56,8 +60,11 @@ const labels = shuffledLabels(successfulRuns.length);
 const batchId = args.batch || `${datasetId}-${track}-${new Date().toISOString().slice(0, 10)}-${randomUUID().slice(0, 8)}`;
 const batchDirectory = path.join(benchmarkRoot, "batches", batchId);
 const candidateDirectory = path.join(batchDirectory, "candidates");
+const referenceDirectory = path.join(batchDirectory, "reference");
+const referenceSourceDirectory = path.join(referenceDirectory, "sources");
 const privateDirectory = path.join(benchmarkRoot, "private");
 await mkdir(candidateDirectory, { recursive: true });
+await mkdir(referenceSourceDirectory, { recursive: true });
 await mkdir(privateDirectory, { recursive: true });
 
 const identityKey = {};
@@ -85,6 +92,8 @@ const batch = {
   datasetId,
   track,
   createdAt: new Date().toISOString(),
+  mode: development ? "development" : "formal",
+  eligibleForPublication: !development,
   rubricVersion: "2.0.0",
   taskVersion: "2.0.0",
   candidates,
@@ -108,6 +117,26 @@ await writeFile(
 );
 
 const rubric = await readJson(path.join(benchmarkRoot, "rubric.json"));
+const dataset = await loadDataset(datasetId);
+const privateRoot = path.resolve(
+  args["private-root"] || process.env.BENCHMARK_PRIVATE_ROOT || path.join(benchmarkRoot, "private/ocw"),
+);
+const heldOutExamPath = resolvePrivateHeldOutPath(dataset, privateRoot);
+if (!heldOutExamPath) throw new Error("A held-out exam is required to create a grading packet");
+await copyFile(heldOutExamPath, path.join(referenceDirectory, "held-out-exam.pdf"));
+if (dataset.manifest.heldOut?.privateSolutionPath) {
+  await copyFile(
+    path.resolve(privateRoot, dataset.manifest.heldOut.privateSolutionPath),
+    path.join(referenceDirectory, "held-out-solutions.pdf"),
+  );
+}
+for (let index = 0; index < dataset.manifest.sourceFiles.length; index += 1) {
+  const source = dataset.manifest.sourceFiles[index];
+  const sourceName = `${String(index + 1).padStart(2, "0")}-${path.basename(source.path)}`;
+  await copyFile(resolveSourcePath(dataset, source), path.join(referenceSourceDirectory, sourceName));
+}
+await copyFile(path.join(benchmarkRoot, "rubric.json"), path.join(batchDirectory, "rubric.json"));
+await copyFile(path.join(benchmarkRoot, "grader-instructions.md"), path.join(batchDirectory, "grader-instructions.md"));
 const gradeTemplate = {
   benchmarkVersion: 2,
   batchId,
@@ -120,4 +149,10 @@ const gradeTemplate = {
   })),
 };
 await writeFile(path.join(batchDirectory, "grade-template.json"), `${JSON.stringify(gradeTemplate, null, 2)}\n`, "utf8");
-process.stdout.write(`${JSON.stringify({ batchId, candidateCount: candidates.length, excludedFailures: batch.excludedFailures }, null, 2)}\n`);
+process.stdout.write(`${JSON.stringify({
+  batchId,
+  mode: batch.mode,
+  candidateCount: candidates.length,
+  excludedFailures: batch.excludedFailures,
+  packetDirectory: batchDirectory,
+}, null, 2)}\n`);

@@ -17,6 +17,7 @@
     "benchmark:v2:run": "node --env-file=.env scripts/benchmark-v2/run.mjs",
     "benchmark:v2:import": "node scripts/benchmark-v2/import-run.mjs",
     "benchmark:v2:blind": "node scripts/benchmark-v2/blind.mjs",
+    "benchmark:v2:grade:validate": "node scripts/benchmark-v2/validate-grade.mjs",
     "benchmark:v2:aggregate": "node scripts/benchmark-v2/aggregate.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },

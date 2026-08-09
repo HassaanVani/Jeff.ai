@@ -205,6 +205,42 @@ export function validateRun(run, { requireVerifiedModel = false } = {}) {
   return { valid: issues.length === 0, issues };
 }
 
+export function validateGradeSubmission(submission, batch, rubric) {
+  const issues = [];
+  if (submission?.benchmarkVersion !== batch?.benchmarkVersion) issues.push("Benchmark version does not match");
+  if (submission?.batchId !== batch?.batchId) issues.push("Batch ID does not match");
+  if (!submission?.grader?.id || submission.grader.id === "replace-me") issues.push("Grader ID is missing");
+  if (!submission?.grader?.family || submission.grader.family === "replace-me") issues.push("Grader family is missing");
+  if (submission?.grader?.independent !== true) issues.push("Grader must affirm independent scoring");
+  if (submission?.identityKeySeen !== false) issues.push("Grader must not see the identity key");
+
+  const expectedLabels = new Set(batch?.candidates?.map((candidate) => candidate.label) || []);
+  const grades = Array.isArray(submission?.grades) ? submission.grades : [];
+  const submittedLabels = new Set(grades.map((grade) => grade?.label));
+  if (grades.length !== expectedLabels.size
+    || submittedLabels.size !== expectedLabels.size
+    || [...expectedLabels].some((label) => !submittedLabels.has(label))) {
+    issues.push("Every blinded candidate must be scored exactly once");
+  }
+
+  for (const grade of grades) {
+    if (!expectedLabels.has(grade?.label)) {
+      issues.push(`Unknown candidate label: ${grade?.label || "missing"}`);
+      continue;
+    }
+    for (const criterion of rubric?.criteria || []) {
+      const score = grade?.criteria?.[criterion.id];
+      if (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > criterion.maxPoints) {
+        issues.push(`${grade.label}: ${criterion.id} must be between 0 and ${criterion.maxPoints}`);
+      }
+      if (typeof grade?.rationales?.[criterion.id] !== "string" || !grade.rationales[criterion.id].trim()) {
+        issues.push(`${grade.label}: ${criterion.id} needs an evidence-specific rationale`);
+      }
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
 export function mean(values) {
   if (values.length === 0) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;

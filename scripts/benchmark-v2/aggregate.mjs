@@ -8,6 +8,7 @@ import {
   readJson,
   roundMetric,
   sampleStandardDeviation,
+  validateGradeSubmission,
 } from "./lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
@@ -36,12 +37,8 @@ if (new Set(graderIds).size !== graders.length) {
   throw new Error("Every grade file must have a distinct, non-empty grader ID");
 }
 for (const grader of graders) {
-  if (grader.batchId !== batchId || grader.benchmarkVersion !== 2) {
-    throw new Error(`Grader ${grader.grader?.id || "unknown"} submitted a mismatched batch or benchmark version`);
-  }
-  if (!grader.grader?.independent || grader.identityKeySeen !== false) {
-    throw new Error(`Grader ${grader.grader?.id || "unknown"} was not independently blinded`);
-  }
+  const validation = validateGradeSubmission(grader, batch, rubric);
+  if (!validation.valid) throw new Error(`${grader.grader?.id || "unknown"}: ${validation.issues.join("; ")}`);
 }
 
 const expectedLabels = new Set(batch.candidates.map((candidate) => candidate.label));

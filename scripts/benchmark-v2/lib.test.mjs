@@ -4,6 +4,7 @@ import {
   mean,
   sampleStandardDeviation,
   validateExam,
+  validateGradeSubmission,
   validateRun,
 } from "./lib.mjs";
 
@@ -60,5 +61,33 @@ describe("Benchmark 002 harness", () => {
     const interval = confidenceInterval95([80, 90, 100]);
     expect(interval?.low).toBeCloseTo(78.6839347, 6);
     expect(interval?.high).toBeCloseTo(101.3160653, 6);
+  });
+
+  it("validates a complete blinded grade submission", () => {
+    const rubric = { criteria: [{ id: "fit", maxPoints: 10 }] };
+    const batch = { benchmarkVersion: 2, batchId: "batch-1", candidates: [{ label: "Alder" }] };
+    const result = validateGradeSubmission({
+      benchmarkVersion: 2,
+      batchId: "batch-1",
+      grader: { id: "grader-1", family: "human", independent: true },
+      identityKeySeen: false,
+      grades: [{ label: "Alder", criteria: { fit: 8 }, rationales: { fit: "Matches the target format." } }],
+    }, batch, rubric);
+    expect(result).toEqual({ valid: true, issues: [] });
+  });
+
+  it("rejects incomplete, unblinded grade submissions", () => {
+    const rubric = { criteria: [{ id: "fit", maxPoints: 10 }] };
+    const batch = { benchmarkVersion: 2, batchId: "batch-1", candidates: [{ label: "Alder" }] };
+    const result = validateGradeSubmission({
+      benchmarkVersion: 2,
+      batchId: "batch-1",
+      grader: { id: "replace-me", family: "replace-me", independent: false },
+      identityKeySeen: true,
+      grades: [{ label: "Alder", criteria: { fit: 11 }, rationales: { fit: "" } }],
+    }, batch, rubric);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContain("Grader must not see the identity key");
+    expect(result.issues).toContain("Alder: fit must be between 0 and 10");
   });
 });
