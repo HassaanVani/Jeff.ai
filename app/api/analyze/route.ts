@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { analyzeDocuments, processFiles } from "@/lib/gemini/client";
+import { analyzeDocuments, processFiles, type ModelExecutionMetadata } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { isStripeConfigured } from "@/lib/stripe";
@@ -63,9 +63,15 @@ export async function POST(request: NextRequest) {
 
     const { parts, extractedText } = await processFiles(files, body.fastMode === true);
     const combinedContext = [body.textContext, extractedText].filter(Boolean).join("\n\n") || undefined;
-    const analysis = await analyzeDocuments(parts, combinedContext, guidance);
+    let modelExecution: ModelExecutionMetadata | undefined;
+    const analysis = await analyzeDocuments(
+      parts,
+      combinedContext,
+      guidance,
+      (metadata) => { modelExecution = metadata; }
+    );
 
-    return NextResponse.json({ success: true, analysis, filesProcessed: files.length });
+    return NextResponse.json({ success: true, analysis, filesProcessed: files.length, modelExecution });
   } catch (error) {
     if (error instanceof RequestValidationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

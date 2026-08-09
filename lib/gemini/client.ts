@@ -63,6 +63,12 @@ interface ModelOptions {
     responseSchema: Schema;
 }
 
+export interface ModelExecutionMetadata {
+    provider: "google";
+    id: string;
+    usage: unknown;
+}
+
 function getClient(): GoogleGenAI {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("Gemini API key is not configured");
@@ -74,7 +80,7 @@ async function generateStructured(
     prompt: string,
     fileParts: Part[],
     opts: ModelOptions
-): Promise<string> {
+): Promise<{ text: string; execution: ModelExecutionMetadata }> {
     const response = await getClient().models.generateContent({
         model,
         contents: [{ role: "user", parts: [{ text: prompt }, ...fileParts] }],
@@ -87,7 +93,14 @@ async function generateStructured(
         },
     });
     if (!response.text) throw new Error("Gemini returned an empty response");
-    return response.text;
+    return {
+        text: response.text,
+        execution: {
+            provider: "google",
+            id: model,
+            usage: response.usageMetadata ?? null,
+        },
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -197,14 +210,16 @@ export async function processFiles(
 export async function analyzeDocuments(
     fileParts: Part[],
     textContent?: string,
-    guidance?: ExamGuidance
+    guidance?: ExamGuidance,
+    onModelExecution?: (metadata: ModelExecutionMetadata) => void
 ): Promise<AnalysisResult> {
     const prompt = buildAnalysisPrompt(textContent, guidance);
     const modelOpts: ModelOptions = { responseSchema: ANALYSIS_SCHEMA };
 
     try {
-        const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
-        const analysis = JSON.parse(text) as AnalysisResult;
+        const result = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
+        onModelExecution?.(result.execution);
+        const analysis = JSON.parse(result.text) as AnalysisResult;
         if (analysis.detectedQuestionCount !== undefined) {
             analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
         }
@@ -217,8 +232,9 @@ export async function analyzeDocuments(
 
         try {
             console.log("Trying backup model...");
-            const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
-            const analysis = JSON.parse(text) as AnalysisResult;
+            const result = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
+            onModelExecution?.(result.execution);
+            const analysis = JSON.parse(result.text) as AnalysisResult;
             if (analysis.detectedQuestionCount !== undefined) {
                 analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
             }
@@ -245,7 +261,8 @@ export async function generateExam(
         examTitle?: string;
         timeLimit?: string;
     },
-    guidance?: ExamGuidance
+    guidance?: ExamGuidance,
+    onModelExecution?: (metadata: ModelExecutionMetadata) => void
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam> }> {
     const requestedCount = clampQuestionCount(
         guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
@@ -254,8 +271,9 @@ export async function generateExam(
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA };
 
     try {
-        const text = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
-        const exam = JSON.parse(text) as GeneratedExam;
+        const result = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
+        onModelExecution?.(result.execution);
+        const exam = JSON.parse(result.text) as GeneratedExam;
 
         const validation = validateExam(exam, requestedCount);
         if (!validation.valid) {
@@ -268,8 +286,9 @@ export async function generateExam(
 
         try {
             console.log("Trying backup model...");
-            const text = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
-            const exam = JSON.parse(text) as GeneratedExam;
+            const result = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
+            onModelExecution?.(result.execution);
+            const exam = JSON.parse(result.text) as GeneratedExam;
 
             const validation = validateExam(exam, requestedCount);
             if (!validation.valid) {

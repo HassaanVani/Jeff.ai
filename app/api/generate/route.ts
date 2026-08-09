@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { analyzeDocuments, generateExam, processFiles, type AnalysisResult } from "@/lib/gemini/client";
+import {
+  analyzeDocuments,
+  generateExam,
+  processFiles,
+  type AnalysisResult,
+  type ModelExecutionMetadata,
+} from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { isStripeConfigured } from "@/lib/stripe";
@@ -85,8 +91,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { exam, validation } = await generateExam(parts, analysis, options, guidance);
-    return NextResponse.json({ success: true, exam, validation, analysis });
+    let modelExecution: ModelExecutionMetadata | undefined;
+    const { exam, validation } = await generateExam(
+      parts,
+      analysis,
+      options,
+      guidance,
+      (metadata) => { modelExecution = metadata; }
+    );
+    return NextResponse.json({ success: true, exam, validation, analysis, modelExecution });
   } catch (error) {
     // A failed AI attempt should not consume a generation credit. The atomic
     // reservation above still prevents concurrent requests from bypassing quota.
