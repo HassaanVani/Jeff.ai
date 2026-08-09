@@ -1,0 +1,49 @@
+{
+  "version": "2.0.0",
+  "frozenBeforeGeneration": true,
+  "maximumScore": 100,
+  "criteria": [
+    {
+      "id": "heldout_topic_fidelity",
+      "label": "Held-out topic fidelity",
+      "maxPoints": 20,
+      "evidence": "Question stems and complete held-out exam"
+    },
+    {
+      "id": "heldout_format_fidelity",
+      "label": "Held-out format fidelity",
+      "maxPoints": 15,
+      "evidence": "Question types, subparts, point distribution, and complete held-out exam"
+    },
+    {
+      "id": "difficulty_alignment",
+      "label": "Difficulty alignment",
+      "maxPoints": 15,
+      "evidence": "Question stems and complete held-out exam"
+    },
+    {
+      "id": "instructor_style_alignment",
+      "label": "Instructor style alignment",
+      "maxPoints": 10,
+      "evidence": "Question stems and complete held-out exam; never solution prose or rationales"
+    },
+    {
+      "id": "solution_correctness",
+      "label": "Solution correctness",
+      "maxPoints": 20,
+      "evidence": "Solutions only; source compliance scored separately"
+    },
+    {
+      "id": "originality",
+      "label": "Originality",
+      "maxPoints": 10,
+      "evidence": "Question-stem similarity to generator-visible sources"
+    },
+    {
+      "id": "source_grounding",
+      "label": "Source grounding",
+      "maxPoints": 10,
+      "evidence": "Unsupported course claims and source-only violations"
+    }
+  ]
+}

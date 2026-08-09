@@ -1,0 +1,42 @@
+{
+  "benchmarkVersion": 2,
+  "taskVersion": "2.0.0",
+  "rubricVersion": "2.0.0",
+  "inputSha256": "replace-with-the-preflighted-source-hash",
+  "startedAt": "2026-08-09T12:00:00.000Z",
+  "completedAt": "2026-08-09T12:01:00.000Z",
+  "model": {
+    "provider": "openai",
+    "id": "replace-with-exact-model-id",
+    "settings": {
+      "workflow": "one-shot",
+      "calls": 1,
+      "temperature": null,
+      "maxOutputTokens": 12000,
+      "reasoningEffort": "replace-with-exact-value"
+    },
+    "identityVerified": true
+  },
+  "usage": {
+    "inputTokens": null,
+    "outputTokens": null
+  },
+  "exam": {
+    "title": "Practice exam",
+    "instructions": "",
+    "totalPoints": 0,
+    "timeLimit": "",
+    "questions": [
+      {
+        "number": 1,
+        "points": 0,
+        "type": "free-response",
+        "question": "Replace with generated question.",
+        "correctAnswer": "Replace with answer.",
+        "solution": "Replace with solution.",
+        "rationalization": "Replace with rationale.",
+        "relatedTopics": ["Replace with topic"]
+      }
+    ]
+  }
+}

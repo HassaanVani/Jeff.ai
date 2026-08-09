@@ -1,0 +1,29 @@
+{
+  "id": "physics-120-development",
+  "course": "Physics 120",
+  "discipline": "physics",
+  "instructorPseudonym": "physics-instructor-001",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    {
+      "path": "../../../source-packet.md",
+      "role": "review-problems",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "knownExamConstraints": {},
+  "heldOut": {
+    "profilePath": "../../../held-out-profile.json",
+    "privateExamPath": null,
+    "complete": false
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "publicArtifactAllowed": false
+  },
+  "limitations": [
+    "The complete held-out exam is not available in the benchmark environment.",
+    "The source packet contains only free-response review problems while the target profile includes multiple-choice questions.",
+    "This fixture may test harness mechanics but may not contribute to a published ranking."
+  ]
+}

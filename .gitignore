@@ -42,3 +42,9 @@ yarn-error.log*
 next-env.d.ts
 
 firebase-debug.log
+
+# Benchmark 002 generated and private artifacts
+/benchmarks/v2/runs/
+/benchmarks/v2/batches/
+/benchmarks/v2/private/
+/benchmarks/v2/results/

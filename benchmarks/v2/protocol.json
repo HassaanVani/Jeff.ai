@@ -1,0 +1,38 @@
+{
+  "benchmarkVersion": 2,
+  "status": "collecting-datasets",
+  "taskVersion": "2.0.0",
+  "rubricVersion": "2.0.0",
+  "publicationGates": {
+    "minimumEligibleDatasets": 5,
+    "minimumDisciplines": 3,
+    "minimumRunsPerCandidatePerDataset": 3,
+    "minimumIndependentGraders": 3,
+    "minimumGraderFamilies": 2,
+    "requireCompleteHeldOutExam": true,
+    "requireProductDefaultTrack": true,
+    "requireEqualBudgetTrack": true,
+    "requireRecordedModelIdentity": true,
+    "requireRecordedInferenceSettings": true,
+    "requireFailureAccounting": true
+  },
+  "tracks": {
+    "product-default": {
+      "description": "Same raw files and short task; each product uses its normal workflow.",
+      "requiredCandidates": ["jeff", "generic-gemini", "generic-chatgpt"]
+    },
+    "equal-budget": {
+      "description": "Same raw files, maximum model calls, and output-token budget.",
+      "requiredCandidates": ["jeff", "generic-gemini", "generic-chatgpt"]
+    }
+  },
+  "reporting": {
+    "includeMean": true,
+    "includeStandardDeviation": true,
+    "includeConfidenceInterval95": true,
+    "includeEveryRun": true,
+    "includeEveryGrader": true,
+    "includeFailures": true,
+    "banSingleRunLeaderboard": true
+  }
+}
