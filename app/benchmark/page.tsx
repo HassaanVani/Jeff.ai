@@ -6,8 +6,8 @@ import rubric from "@/benchmarks/rubric.json";
 import styles from "./benchmark.module.css";
 
 export const metadata: Metadata = {
-  title: "JEFF benchmark | Archived Physics 120 pilot",
-  description: "An archived blinded pilot and the methodology reassessment informing JEFF's next benchmark.",
+  title: "JEFF benchmark | Benchmark 002 in progress",
+  description: "The active blinded evaluation protocol for JEFF, plus the archived Benchmark 001 pilot.",
 };
 
 const scoreByCandidate = Object.fromEntries(
@@ -30,7 +30,7 @@ export default function BenchmarkPage() {
           <Image src="/logo_indigo_sq.png" alt="" width={26} height={26} />
           <span>JEFF</span>
         </Link>
-        <span className={styles.issue}>Benchmark 001 / archived pilot</span>
+        <span className={styles.issue}>Benchmark 002 / collecting evidence</span>
         <div className={styles.navLinks}>
           <a href="#method">Method</a>
           <Link href="/">Open JEFF ↗</Link>
@@ -38,10 +38,10 @@ export default function BenchmarkPage() {
       </nav>
 
       <aside className={styles.reassessmentNotice}>
-        <span>Reassessment</span>
+        <span>Active protocol</span>
         <p>
-          This pilot&apos;s ranking is retired. The target had 23 questions, including 15 multiple-choice,
-          while candidates generated only eight free-response questions. The scores remain below as a historical record.
+          Benchmark 002 is now the standard. It requires complete hidden exams, repeated runs, two fairness tracks,
+          and independent graders from more than one model family. No new ranking will appear until every gate passes.
         </p>
       </aside>
 
@@ -189,23 +189,23 @@ export default function BenchmarkPage() {
         <header className={styles.sectionHeader}>
           <p className={styles.sectionIndex}>05</p>
           <div>
-            <h2 id="next-title">The next credible test</h2>
-            <p>Scale the evidence before scaling the claim.</p>
+            <h2 id="next-title">Benchmark 002</h2>
+            <p>The protocol is active. Evidence collection is the remaining work.</p>
           </div>
         </header>
 
         <div className={styles.nextList}>
-          <p><span>10+</span> held-out courses</p>
+          <p><span>5+</span> complete held-out courses</p>
           <p><span>3+</span> independent judges per exam</p>
-          <p><span>30+</span> repeated generations</p>
-          <p><span>1</span> real outcome: student improvement</p>
+          <p><span>3</span> runs per system and course</p>
+          <p><span>2</span> fairness tracks</p>
         </div>
       </section>
 
       <section className={styles.close}>
-        <p className={styles.label}>Current evidence</p>
-        <h2>JEFF deserves a cleaner test.</h2>
-        <p>The next benchmark will use complete exam formats, repeated runs, prompt parity, and independent graders.</p>
+        <p className={styles.label}>Current status</p>
+        <h2>The protocol is ready. The ranking is not.</h2>
+        <p>Benchmark 002 stays unpublished until its dataset, repeat, model identity, and grading gates all pass.</p>
         <Link href="/" className={styles.textLink}>Open JEFF ↗</Link>
       </section>
 
