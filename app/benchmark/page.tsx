@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import results from "@/benchmarks/results.json";
 import rubric from "@/benchmarks/rubric.json";
+import developmentSnapshot from "@/benchmarks/v2/development-snapshot.json";
 import styles from "./benchmark.module.css";
 
 export const metadata: Metadata = {
@@ -40,8 +41,9 @@ export default function BenchmarkPage() {
       <aside className={styles.reassessmentNotice}>
         <span>Active protocol</span>
         <p>
-          Benchmark 002 is now the standard. It requires complete hidden exams, repeated runs, two fairness tracks,
-          and independent graders from more than one model family. No new ranking will appear until every gate passes.
+          Benchmark 002 has completed its first five-course generation pass with {developmentSnapshot.coreArtifacts} core outputs
+          and {developmentSnapshot.supplementalArtifacts} local Accounting supplements. Scoring stays hidden until repeated runs,
+          both fairness tracks, and independent grading are complete.
         </p>
       </aside>
 
@@ -195,17 +197,17 @@ export default function BenchmarkPage() {
         </header>
 
         <div className={styles.nextList}>
-          <p><span>5+</span> complete held-out courses</p>
-          <p><span>3+</span> independent judges per exam</p>
-          <p><span>3</span> runs per system and course</p>
-          <p><span>2</span> fairness tracks</p>
+          <p><span>{developmentSnapshot.datasets}</span> course packets generated</p>
+          <p><span>{developmentSnapshot.coreArtifacts}</span> JEFF and Gemini outputs</p>
+          <p><span>{developmentSnapshot.supplementalArtifacts}</span> local Accounting outputs</p>
+          <p><span>0</span> results promoted to ranking</p>
         </div>
       </section>
 
       <section className={styles.close}>
         <p className={styles.label}>Current status</p>
-        <h2>The protocol is ready. The ranking is not.</h2>
-        <p>Benchmark 002 stays unpublished until its dataset, repeat, model identity, and grading gates all pass.</p>
+        <h2>The first pass is generated. The ranking is not.</h2>
+        <p>Benchmark 002 stays unpublished until its repeat, fairness-track, and independent-grading gates all pass.</p>
         <Link href="/" className={styles.textLink}>Open JEFF ↗</Link>
       </section>
 

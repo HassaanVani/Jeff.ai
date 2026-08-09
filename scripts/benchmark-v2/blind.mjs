@@ -38,7 +38,20 @@ for (const candidate of trackConfig.requiredCandidates) {
   }
 }
 
-const successfulRuns = runs.filter((run) => !run.failure);
+const optionalCandidates = [
+  ...(trackConfig.supplementalCandidates || []),
+  ...(trackConfig.deferredCandidates || []),
+];
+const includedCandidates = [
+  ...trackConfig.requiredCandidates,
+  ...optionalCandidates.filter((candidate) => {
+    const successfulRepeats = new Set(
+      runs.filter((run) => run.candidate === candidate && !run.failure).map((run) => run.repeat),
+    );
+    return successfulRepeats.size >= minimumRepeats;
+  }),
+];
+const successfulRuns = runs.filter((run) => !run.failure && includedCandidates.includes(run.candidate));
 const labels = shuffledLabels(successfulRuns.length);
 const batchId = args.batch || `${datasetId}-${track}-${new Date().toISOString().slice(0, 10)}-${randomUUID().slice(0, 8)}`;
 const batchDirectory = path.join(benchmarkRoot, "batches", batchId);
@@ -77,7 +90,7 @@ const batch = {
   candidates,
   recordedAttempts: runs.length,
   excludedFailures: runs.filter((run) => run.failure).length,
-  attemptsByCandidate: Object.fromEntries(trackConfig.requiredCandidates.map((candidate) => {
+  attemptsByCandidate: Object.fromEntries(includedCandidates.map((candidate) => {
     const attempts = runs.filter((run) => run.candidate === candidate);
     return [candidate, {
       recorded: attempts.length,

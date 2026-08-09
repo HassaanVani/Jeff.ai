@@ -26,7 +26,12 @@ if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat must be a
 const protocol = await readJson(path.join(benchmarkRoot, "protocol.json"));
 const trackConfig = protocol.tracks[track];
 if (!trackConfig) throw new Error(`Unknown track: ${track}`);
-if (!trackConfig.requiredCandidates.includes(candidate)) {
+const registeredCandidates = [
+  ...trackConfig.requiredCandidates,
+  ...(trackConfig.supplementalCandidates || []),
+  ...(trackConfig.deferredCandidates || []),
+];
+if (!registeredCandidates.includes(candidate)) {
   throw new Error(`${candidate} is not a registered candidate for ${track}`);
 }
 

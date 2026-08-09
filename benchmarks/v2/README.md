@@ -13,7 +13,7 @@ The harness is implemented, but the repository does not yet contain enough eligi
 - `npm run benchmark:v2:preflight` reports readiness without spending model tokens.
 - `npm run benchmark:v2:preflight:strict` exits unsuccessfully unless publication gates pass.
 - `npm run benchmark:v2:acquire -- --all --include-targets --acknowledge-ocw-license` downloads and hashes the internal OCW development suite.
-- `npm run benchmark:v2:run -- --dataset <id> --candidate <jeff|generic-gemini> --repeat <n>` generates one recorded candidate run.
+- `npm run benchmark:v2:run -- --dataset <id> --candidate <jeff|generic-gemini|llama-3.1-8b-instruct|deepseek-r1-distill-llama-8b> --repeat <n>` generates one recorded candidate run.
 - `npm run benchmark:v2:import -- --dataset <id> --candidate generic-chatgpt --repeat <n> --artifact <path>` validates and records a run made outside this repository.
 - `npm run benchmark:v2:blind -- --dataset <id> --track product-default` creates a randomized grading batch.
 - `npm run benchmark:v2:aggregate -- --batch <batch-id>` validates graders and calculates blinded aggregate results.
@@ -46,6 +46,17 @@ Every candidate receives identical raw files and the same short task. Each produ
 Candidates receive the same raw input representation, model-call limit, and output-token budget. This isolates workflow quality from extra inference spend.
 
 Both tracks are required for publication.
+
+The current five-course core roster is JEFF and generic Gemini. Meta Llama 3.1 8B Instruct Q4_K_M and DeepSeek R1 Distill Llama 8B Q4_K_M are registered supplemental candidates for the Accounting development fixture. ChatGPT remains a registered deferred candidate so it can be added later without rewriting or rerunning the completed blinded core comparison.
+
+Supplemental and deferred candidates enter a formal blinded batch only after they independently meet the same repeat requirement as the core candidates. A one-run local shakedown is retained as development evidence, not promoted into a publishable leaderboard.
+
+Local candidates run sequentially through Ollama. Their adapter extracts text from each registered PDF with `pdf-parse`, preserves document names and roles, and records extraction coverage, exact Ollama model digest, quantization, context, seed, and token counts in every artifact. Install these exact tags before running them:
+
+```sh
+ollama pull llama3.1:8b-instruct-q4_K_M
+ollama pull hf.co/lm-kit/deepseek-r1-distill-llama-8b-gguf:Q4_K_M
+```
 
 ## OCW development suite
 

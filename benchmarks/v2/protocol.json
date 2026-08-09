@@ -24,11 +24,15 @@
   "tracks": {
     "product-default": {
       "description": "Same raw files and short task; each product uses its normal workflow.",
-      "requiredCandidates": ["jeff", "generic-gemini", "generic-chatgpt"]
+      "requiredCandidates": ["jeff", "generic-gemini"],
+      "supplementalCandidates": ["llama-3.1-8b-instruct", "deepseek-r1-distill-llama-8b"],
+      "deferredCandidates": ["generic-chatgpt"]
     },
     "equal-budget": {
       "description": "Same raw files, maximum model calls, and output-token budget.",
-      "requiredCandidates": ["jeff", "generic-gemini", "generic-chatgpt"]
+      "requiredCandidates": ["jeff", "generic-gemini"],
+      "supplementalCandidates": ["llama-3.1-8b-instruct", "deepseek-r1-distill-llama-8b"],
+      "deferredCandidates": ["generic-chatgpt"]
     }
   },
   "reporting": {

@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { jsPDF } from "jspdf";
+import { PDFParse } from "pdf-parse";
 import {
   benchmarkRoot,
   hashFiles,
@@ -17,17 +18,26 @@ const datasetId = args.dataset;
 const candidate = args.candidate;
 const track = args.track || "product-default";
 const repeat = Number(args.repeat || 1);
-const modelId = args.model || process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
+const candidateModels = {
+  "generic-gemini": process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash",
+  "llama-3.1-8b-instruct": process.env.BENCHMARK_LLAMA_MODEL || "llama3.1:8b-instruct-q4_K_M",
+  "deepseek-r1-distill-llama-8b": process.env.BENCHMARK_DEEPSEEK_MODEL
+    || "hf.co/lm-kit/deepseek-r1-distill-llama-8b-gguf:Q4_K_M",
+};
+const supportedCandidates = ["jeff", ...Object.keys(candidateModels)];
+const modelId = args.model || candidateModels[candidate] || process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
 
 if (!datasetId) throw new Error("--dataset is required");
-if (!candidate || !["jeff", "generic-gemini"].includes(candidate)) {
-  throw new Error("--candidate must be jeff or generic-gemini");
+if (!candidate || !supportedCandidates.includes(candidate)) {
+  throw new Error(`--candidate must be one of: ${supportedCandidates.join(", ")}`);
 }
 if (track !== "product-default") {
   throw new Error("The equal-budget runner is not implemented yet; publication remains blocked");
 }
 if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat must be a positive integer");
-if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
+if (["jeff", "generic-gemini"].includes(candidate) && !process.env.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY is not configured");
+}
 
 const dataset = await loadDataset(datasetId);
 const sourcePaths = dataset.manifest.sourceFiles.map((source) => resolveSourcePath(dataset, source));
@@ -96,6 +106,40 @@ const examSchema = {
     totalPoints: { type: Type.INTEGER },
     timeLimit: { type: Type.STRING },
     questions: { type: Type.ARRAY, items: questionSchema },
+  },
+  required: ["title", "instructions", "totalPoints", "timeLimit", "questions"],
+};
+
+const localExamSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    title: { type: "string" },
+    instructions: { type: "string" },
+    totalPoints: { type: "integer" },
+    timeLimit: { type: "string" },
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          number: { type: "integer" },
+          points: { type: "integer" },
+          type: { type: "string" },
+          question: { type: "string" },
+          options: { anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }] },
+          correctAnswer: { type: "string" },
+          solution: { type: "string" },
+          rationalization: { type: "string" },
+          relatedTopics: { type: "array", items: { type: "string" } },
+        },
+        required: [
+          "number", "points", "type", "question", "options", "correctAnswer",
+          "solution", "rationalization", "relatedTopics",
+        ],
+      },
+    },
   },
   required: ["title", "instructions", "totalPoints", "timeLimit", "questions"],
 };
@@ -188,11 +232,146 @@ async function runGenericGemini(files) {
   };
 }
 
+async function extractSourceText() {
+  const sections = [];
+  const extraction = [];
+  for (let index = 0; index < dataset.manifest.sourceFiles.length; index += 1) {
+    const source = dataset.manifest.sourceFiles[index];
+    const filePath = sourcePaths[index];
+    let text;
+    if (source.mimeType === "text/markdown" || source.mimeType === "text/plain") {
+      text = await readFile(filePath, "utf8");
+    } else if (source.mimeType === "application/pdf") {
+      const parser = new PDFParse({ data: await readFile(filePath) });
+      try {
+        text = (await parser.getText()).text || "";
+      } finally {
+        await parser.destroy();
+      }
+    } else {
+      throw new Error(`Local candidates do not support source type ${source.mimeType}`);
+    }
+    const cleaned = text.trim();
+    extraction.push({
+      name: path.basename(filePath),
+      role: source.role,
+      characters: cleaned.length,
+      empty: cleaned.length === 0,
+    });
+    sections.push(`\n===== ${path.basename(filePath)} | role: ${source.role} =====\n${cleaned}`);
+  }
+  return { text: sections.join("\n"), extraction };
+}
+
+async function ollamaModelIdentity(baseUrl, name) {
+  const response = await fetch(`${baseUrl}/api/tags`);
+  if (!response.ok) throw new Error(`Ollama model inventory failed (${response.status})`);
+  const inventory = await response.json();
+  const model = inventory.models?.find((entry) => entry.name === name || entry.model === name);
+  if (!model?.digest) throw new Error(`Ollama model is not installed: ${name}`);
+  return model;
+}
+
+async function readOllamaStream(response) {
+  if (!response.body) throw new Error("Ollama returned no response body");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let content = "";
+  let finalChunk = null;
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const parsed = JSON.parse(line);
+      if (parsed.error) throw new Error(`Ollama generation failed: ${parsed.error}`);
+      content += parsed.message?.content || "";
+      if (parsed.done) finalChunk = parsed;
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) {
+    const parsed = JSON.parse(buffer);
+    if (parsed.error) throw new Error(`Ollama generation failed: ${parsed.error}`);
+    content += parsed.message?.content || "";
+    if (parsed.done) finalChunk = parsed;
+  }
+  if (!finalChunk) throw new Error("Ollama stream ended without a completion record");
+  return { ...finalChunk, content };
+}
+
+async function runLocalModel() {
+  const baseUrl = args["ollama-url"] || process.env.OLLAMA_HOST || "http://127.0.0.1:11434";
+  const modelIdentity = await ollamaModelIdentity(baseUrl, modelId);
+  const constraints = dataset.manifest.knownExamConstraints || {};
+  const { text: sourceText, extraction } = await extractSourceText();
+  const prompt = [
+    task.trim(),
+    `Known exam constraints supplied by the user:\n${JSON.stringify(constraints)}`,
+    "Return only the requested exam object. Use the source filenames and roles to distinguish notes, assessments, and solutions.",
+    `Extracted source materials:\n${sourceText}`,
+  ].join("\n\n");
+  const settings = {
+    workflow: "one-shot local text adapter",
+    calls: 1,
+    temperature: 0.2,
+    seed: repeat,
+    contextTokens: 32768,
+    maxOutputTokens: 12000,
+    quantization: "Q4_K_M",
+    configuredTag: modelId,
+    modelDigest: modelIdentity.digest,
+    sourceAdapter: "pdf-parse text extraction",
+  };
+  const response = await fetch(`${baseUrl}/api/chat`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: modelId,
+      stream: true,
+      format: localExamSchema,
+      messages: [{ role: "user", content: prompt }],
+      options: {
+        temperature: settings.temperature,
+        seed: settings.seed,
+        num_ctx: settings.contextTokens,
+        num_predict: settings.maxOutputTokens,
+      },
+      keep_alive: 0,
+    }),
+  });
+  if (!response.ok) {
+    const json = await response.json();
+    throw new Error(`Ollama generation failed (${response.status}): ${json.error || "unknown error"}`);
+  }
+  const json = await readOllamaStream(response);
+  if (!json.content) throw new Error("Ollama returned an empty response");
+  return {
+    model: {
+      provider: "ollama",
+      id: `${modelId}@${modelIdentity.digest}`,
+      settings,
+      identityVerified: true,
+    },
+    usage: {
+      promptTokens: json.prompt_eval_count ?? null,
+      outputTokens: json.eval_count ?? null,
+      totalDurationNanoseconds: json.total_duration ?? null,
+      loadDurationNanoseconds: json.load_duration ?? null,
+    },
+    exam: JSON.parse(json.content),
+    candidateMetadata: { extraction },
+  };
+}
+
 let outcome;
 let failure = null;
 try {
   const files = await sourceParts();
-  outcome = candidate === "jeff" ? await runJeff(files) : await runGenericGemini(files);
+  if (candidate === "jeff") outcome = await runJeff(files);
+  else if (candidate === "generic-gemini") outcome = await runGenericGemini(files);
+  else outcome = await runLocalModel();
 } catch (error) {
   failure = {
     name: error instanceof Error ? error.name : "Error",
@@ -200,12 +379,14 @@ try {
   };
   outcome = {
     model: {
-      provider: "google",
+      provider: ["jeff", "generic-gemini"].includes(candidate) ? "google" : "ollama",
       id: modelId,
       settings: candidate === "jeff"
         ? { workflow: "JEFF analyze + generate", calls: 2, thinkingLevel: "minimal" }
-        : { workflow: "one-shot", calls: 1, temperature: 0.2, maxOutputTokens: 12000, thinkingLevel: "minimal" },
-      identityVerified: candidate !== "jeff",
+        : candidate === "generic-gemini"
+          ? { workflow: "one-shot", calls: 1, temperature: 0.2, maxOutputTokens: 12000, thinkingLevel: "minimal" }
+          : { workflow: "one-shot local text adapter", calls: 1, temperature: 0.2, seed: repeat, contextTokens: 32768, maxOutputTokens: 12000 },
+      identityVerified: candidate === "generic-gemini",
     },
     usage: null,
     exam: null,
