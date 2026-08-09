@@ -6,8 +6,8 @@ import rubric from "@/benchmarks/rubric.json";
 import styles from "./benchmark.module.css";
 
 export const metadata: Metadata = {
-  title: "JEFF benchmark | Physics 120 pilot",
-  description: "A blinded comparison of JEFF, one-shot Gemini, and a generic ChatGPT agent on a held-out Physics II exam.",
+  title: "JEFF benchmark | Archived Physics 120 pilot",
+  description: "An archived blinded pilot and the methodology reassessment informing JEFF's next benchmark.",
 };
 
 const scoreByCandidate = Object.fromEntries(
@@ -30,17 +30,25 @@ export default function BenchmarkPage() {
           <Image src="/logo_indigo_sq.png" alt="" width={26} height={26} />
           <span>JEFF</span>
         </Link>
-        <span className={styles.issue}>Benchmark 001 / July 2026</span>
+        <span className={styles.issue}>Benchmark 001 / archived pilot</span>
         <div className={styles.navLinks}>
           <a href="#method">Method</a>
           <Link href="/">Open JEFF ↗</Link>
         </div>
       </nav>
 
+      <aside className={styles.reassessmentNotice}>
+        <span>Reassessment</span>
+        <p>
+          This pilot&apos;s ranking is retired. The target had 23 questions, including 15 multiple-choice,
+          while candidates generated only eight free-response questions. The scores remain below as a historical record.
+        </p>
+      </aside>
+
       <header className={styles.hero}>
         <div className={styles.heroTitle}>
-          <p className={styles.label}>Physics 120 / blinded pilot</p>
-          <h1>JEFF moves Gemini from 87 to 91.</h1>
+          <p className={styles.label}>Physics 120 / archived pilot</p>
+          <h1>Benchmark 001 is not a verdict.</h1>
         </div>
         <div className={styles.heroAside}>
           <p>
@@ -49,25 +57,25 @@ export default function BenchmarkPage() {
           </p>
           <p>
             Generic ChatGPT scored 95. JEFF scored 91. Generic Gemini scored 87.
-            The useful result is the controlled comparison: JEFF improved the model it runs on.
+            A later audit found that the task shape, prompt parity, and single-grader design made those gaps inconclusive.
           </p>
           <Link href="/" className={styles.textLink}>Build a practice exam ↗</Link>
         </div>
       </header>
 
       <dl className={styles.metrics}>
-        <div><dt>JEFF</dt><dd>91<span>/100</span></dd></div>
-        <div><dt>Lift over Gemini</dt><dd className={styles.accent}>+4<span> points</span></dd></div>
+        <div><dt>Historical JEFF score</dt><dd>91<span>/100</span></dd></div>
+        <div><dt>Reported lift</dt><dd className={styles.accent}>+4<span> points</span></dd></div>
         <div><dt>Held-out exam</dt><dd>23<span> questions</span></dd></div>
-        <div><dt>Identities</dt><dd>Hidden<span> during grading</span></dd></div>
+        <div><dt>Status</dt><dd>Retired<span> pilot</span></dd></div>
       </dl>
 
       <section className={styles.section} aria-labelledby="results-title">
         <header className={styles.sectionHeader}>
           <p className={styles.sectionIndex}>01</p>
           <div>
-            <h2 id="results-title">Results</h2>
-            <p>One run, one grader, one course. Directional evidence, not a leaderboard.</p>
+            <h2 id="results-title">Archived results</h2>
+            <p>One run, one grader, one course. Preserved for transparency, not as a current ranking.</p>
           </div>
         </header>
 
@@ -90,8 +98,8 @@ export default function BenchmarkPage() {
         </div>
 
         <div className={styles.finding}>
-          <p className={styles.label}>Finding</p>
-          <p>JEFF and generic Gemini used the same model and source packet. The analyze-then-generate workflow added four points.</p>
+          <p className={styles.label}>Reassessment</p>
+          <p>The old design cannot distinguish a real product lift from prompt, sampling, and grader effects. Benchmark 002 must rerun the comparison.</p>
         </div>
       </section>
 
@@ -196,8 +204,8 @@ export default function BenchmarkPage() {
 
       <section className={styles.close}>
         <p className={styles.label}>Current evidence</p>
-        <h2>JEFF makes Gemini better at matching an instructor.</h2>
-        <p>A promising pilot. The next benchmark should try to disprove it.</p>
+        <h2>JEFF deserves a cleaner test.</h2>
+        <p>The next benchmark will use complete exam formats, repeated runs, prompt parity, and independent graders.</p>
         <Link href="/" className={styles.textLink}>Open JEFF ↗</Link>
       </section>
 

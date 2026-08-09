@@ -1,5 +1,7 @@
 # JEFF blinded benchmark
 
+> Benchmark 001 is an archived pilot under reassessment. Its single-run ranking is not considered decisive evidence. See [reassessment-2026-08.md](./reassessment-2026-08.md) for the audit and Benchmark 002 protocol.
+
 This directory contains the reproducible evidence behind `/benchmark`.
 
 ## Pilot design
@@ -20,4 +22,3 @@ This is a product pilot, not a universal model leaderboard. It uses one course, 
 - `rubric.json`: scoring rubric frozen before generation
 - `raw/`: unedited candidate responses
 - `results.json`: blinded rubric scores and disclosed candidate mapping
-
