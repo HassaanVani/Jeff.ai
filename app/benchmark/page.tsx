@@ -48,7 +48,10 @@ export default function BenchmarkPage() {
           <a href="#evidence">Evidence</a>
           <a href="#method">Method</a>
         </div>
-        <Link href="/" className={styles.openLink}>Make an exam</Link>
+        <Link href="/" className={styles.openLink}>
+          <span>Make an exam</span>
+          <span aria-hidden="true">↗</span>
+        </Link>
       </nav>
 
       <header className={styles.hero}>
@@ -193,7 +196,10 @@ export default function BenchmarkPage() {
       <section className={styles.close}>
         <p className={styles.eyebrow}>Try the workflow</p>
         <h2>Bring the materials. Leave with an exam.</h2>
-        <Link href="/" className={styles.primaryLink}>Make a practice exam <span>↗</span></Link>
+        <Link href="/" className={styles.primaryLink}>
+          <span>Make a practice exam</span>
+          <span aria-hidden="true">↗</span>
+        </Link>
       </section>
 
       <footer className={styles.footer}>

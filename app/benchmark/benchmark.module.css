@@ -63,26 +63,31 @@
   font-size: 0.7rem;
 }
 
-.openLink,
-.primaryLink {
+.openLink {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   width: fit-content;
-  color: var(--paper);
-  background: var(--ink);
-  border: 1px solid var(--ink);
-  font-size: 0.72rem;
+  padding: 8px 0 7px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  font-size: 0.7rem;
   font-weight: 600;
 }
 
-.openLink {
-  justify-self: end;
-  padding: 8px 12px;
+.openLink span:last-child {
+  color: var(--accent);
+  font-size: 0.82rem;
+  transition: transform 160ms ease;
 }
 
-.openLink:hover,
-.primaryLink:hover {
-  color: var(--paper);
-  background: var(--accent);
-  border-color: var(--accent);
+.openLink:hover {
+  color: var(--accent);
+}
+
+.openLink:hover span:last-child {
+  transform: translate(2px, -2px);
 }
 
 .hero {
@@ -388,10 +393,39 @@
 }
 
 .primaryLink {
-  display: inline-flex;
-  gap: 42px;
+  display: inline-grid;
+  grid-template-columns: auto 42px;
+  align-items: center;
+  gap: 34px;
+  width: fit-content;
   margin-top: 38px;
-  padding: 12px 14px;
+  padding-left: 14px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.primaryLink span:last-child {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  background: var(--accent);
+  font-size: 0.86rem;
+  transition: transform 160ms ease;
+}
+
+.primaryLink:hover {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--accent);
+}
+
+.primaryLink:hover span:last-child {
+  transform: translate(2px, -2px);
 }
 
 .footer {
