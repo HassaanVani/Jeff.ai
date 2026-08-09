@@ -34,6 +34,19 @@ export default function FileUpload({
     onGuidanceChange({ ...guidance, [key]: value });
   };
 
+  const guidanceSummary = [
+    guidance.exactQuestionCount !== undefined
+      ? `${guidance.exactQuestionCount} ${guidance.exactQuestionCount === 1 ? "question" : "questions"}`
+      : null,
+    guidance.topicStructure === "one-topic-per-question"
+      ? "One topic each"
+      : guidance.topicStructure === "mixed-topics"
+        ? "Mixed topics"
+        : null,
+    guidance.everyQuestionMultiStep ? "Multi-step" : null,
+    guidance.additionalInstructions ? "Notes added" : null,
+  ].filter(Boolean).join(" · ");
+
   return (
     <section className={styles.uploadSection}>
       <h1 className={styles.title}>Upload course materials</h1>
@@ -96,76 +109,77 @@ export default function FileUpload({
             ))}
           </div>
 
-          <section className={styles.additionalInfo} aria-labelledby="additional-info-title">
-            <div className={styles.additionalInfoHeader}>
-              <div>
-                <h2 id="additional-info-title">Additional info</h2>
-                <p>Tell JEFF what you already know about the exam.</p>
-              </div>
-              <span>Optional</span>
-            </div>
+          <details className={styles.additionalInfo}>
+            <summary className={styles.additionalInfoSummary}>
+              <span>
+                <strong>Additional info</strong>
+                <small>{guidanceSummary || "Optional exam details"}</small>
+              </span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </summary>
 
-            <div className={styles.guidanceFields}>
-              <label className={styles.guidanceField}>
-                <span>Exact number of questions</span>
+            <div className={styles.additionalInfoBody}>
+              <div className={styles.guidanceFields}>
+                <label className={styles.guidanceField}>
+                  <span>Exact question count</span>
+                  <input
+                    type="number"
+                    min={MIN_QUESTION_COUNT}
+                    max={MAX_QUESTION_COUNT}
+                    placeholder="Let JEFF infer"
+                    value={guidance.exactQuestionCount ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const parsed = Number(value);
+                      updateGuidance(
+                        "exactQuestionCount",
+                        value === "" || !Number.isFinite(parsed)
+                          ? undefined
+                          : clampQuestionCount(parsed)
+                      );
+                    }}
+                  />
+                </label>
+
+                <label className={styles.guidanceField}>
+                  <span>Topic structure</span>
+                  <select
+                    value={guidance.topicStructure ?? ""}
+                    onChange={(event) => updateGuidance(
+                      "topicStructure",
+                      (event.target.value || undefined) as TopicStructure | undefined
+                    )}
+                  >
+                    <option value="">Let JEFF infer</option>
+                    <option value="one-topic-per-question">One topic per question</option>
+                    <option value="mixed-topics">Mixed-topic questions</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className={styles.guidanceCheck}>
                 <input
-                  type="number"
-                  min={MIN_QUESTION_COUNT}
-                  max={MAX_QUESTION_COUNT}
-                  placeholder="Let JEFF infer"
-                  value={guidance.exactQuestionCount ?? ""}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    const parsed = Number(value);
-                    updateGuidance(
-                      "exactQuestionCount",
-                      value === "" || !Number.isFinite(parsed)
-                        ? undefined
-                        : clampQuestionCount(parsed)
-                    );
-                  }}
+                  type="checkbox"
+                  checked={guidance.everyQuestionMultiStep === true}
+                  onChange={(event) => updateGuidance("everyQuestionMultiStep", event.target.checked || undefined)}
+                />
+                <span>Every question is multi-step</span>
+              </label>
+
+              <label className={styles.guidanceField}>
+                <span>Other details</span>
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  placeholder="Example: One conceptual question follows each calculation."
+                  value={guidance.additionalInstructions ?? ""}
+                  onChange={(event) => updateGuidance("additionalInstructions", event.target.value || undefined)}
                 />
               </label>
-
-              <label className={styles.guidanceField}>
-                <span>Topic structure</span>
-                <select
-                  value={guidance.topicStructure ?? ""}
-                  onChange={(event) => updateGuidance(
-                    "topicStructure",
-                    (event.target.value || undefined) as TopicStructure | undefined
-                  )}
-                >
-                  <option value="">Let JEFF infer</option>
-                  <option value="one-topic-per-question">One topic per question</option>
-                  <option value="mixed-topics">Mixed-topic questions</option>
-                </select>
-              </label>
             </div>
-
-            <label className={styles.guidanceCheck}>
-              <input
-                type="checkbox"
-                checked={guidance.everyQuestionMultiStep === true}
-                onChange={(event) => updateGuidance("everyQuestionMultiStep", event.target.checked || undefined)}
-              />
-              <span>
-                <strong>Every question is multi-step</strong>
-                <small>Require more than one reasoning or calculation step.</small>
-              </span>
-            </label>
-
-            <label className={styles.guidanceField}>
-              <span>Anything else JEFF should know?</span>
-              <textarea
-                rows={3}
-                maxLength={1000}
-                placeholder="Example: The professor always includes one conceptual question after each calculation."
-                value={guidance.additionalInstructions ?? ""}
-                onChange={(event) => updateGuidance("additionalInstructions", event.target.value || undefined)}
-              />
-            </label>
-          </section>
+          </details>
 
           <div className={styles.fastModeToggle}>
             <label>

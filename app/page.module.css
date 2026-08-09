@@ -672,37 +672,63 @@
 .additionalInfo {
   width: 100%;
   max-width: 520px;
-  padding: var(--space-5);
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  border-radius: var(--radius-md);
 }
 
-.additionalInfoHeader {
+.additionalInfoSummary {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
 }
 
-.additionalInfoHeader h2 {
-  font-size: 0.9375rem;
-  font-weight: 600;
+.additionalInfoSummary::-webkit-details-marker {
+  display: none;
 }
 
-.additionalInfoHeader p {
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-size: 0.75rem;
+.additionalInfoSummary > span {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
-.additionalInfoHeader > span {
+.additionalInfoSummary strong {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.additionalInfoSummary small {
   color: var(--text-muted);
   font-size: 0.6875rem;
-  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.additionalInfoSummary svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.additionalInfo[open] .additionalInfoSummary svg {
+  transform: rotate(180deg);
+}
+
+.additionalInfoBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .guidanceFields {
@@ -742,7 +768,7 @@
 
 .guidanceField textarea {
   resize: vertical;
-  min-height: 74px;
+  min-height: 58px;
   line-height: 1.5;
 }
 
@@ -759,36 +785,15 @@
 
 .guidanceCheck {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
 .guidanceCheck input {
-  margin-top: 3px;
   accent-color: var(--accent-primary);
-}
-
-.guidanceCheck span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.guidanceCheck strong {
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.guidanceCheck small {
-  color: var(--text-muted);
-  font-size: 0.6875rem;
-  line-height: 1.45;
 }
 
 /* Action Row */
