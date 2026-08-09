@@ -69,6 +69,19 @@ export interface ModelExecutionMetadata {
     usage: unknown;
 }
 
+function normalizeAnalysisResult(analysis: AnalysisResult): AnalysisResult {
+    if (typeof analysis.difficultyLevel === "string" && analysis.difficultyLevel.trim().length > 100) {
+        const shortened = analysis.difficultyLevel.trim().slice(0, 97);
+        const lastSpace = shortened.lastIndexOf(" ");
+        analysis.difficultyLevel = `${shortened.slice(0, lastSpace > 60 ? lastSpace : 97).trimEnd()}...`;
+    }
+    if (analysis.detectedQuestionCount !== undefined) {
+        analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
+    }
+    validateAnalysis(analysis);
+    return analysis;
+}
+
 function getClient(): GoogleGenAI {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("Gemini API key is not configured");
@@ -219,13 +232,7 @@ export async function analyzeDocuments(
     try {
         const result = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
         onModelExecution?.(result.execution);
-        const analysis = JSON.parse(result.text) as AnalysisResult;
-        if (analysis.detectedQuestionCount !== undefined) {
-            analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
-        }
-
-        validateAnalysis(analysis);
-        return analysis;
+        return normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
     } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error);
         console.error("Primary model failed:", errorMsg);
@@ -234,13 +241,7 @@ export async function analyzeDocuments(
             console.log("Trying backup model...");
             const result = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
             onModelExecution?.(result.execution);
-            const analysis = JSON.parse(result.text) as AnalysisResult;
-            if (analysis.detectedQuestionCount !== undefined) {
-                analysis.detectedQuestionCount = clampQuestionCount(analysis.detectedQuestionCount);
-            }
-
-            validateAnalysis(analysis);
-            return analysis;
+            return normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
         } catch (backupError) {
             const backupMsg = backupError instanceof Error ? backupError.message : String(backupError);
             console.error("Backup model also failed:", backupMsg);

@@ -54,7 +54,7 @@ export function buildAnalysisPrompt(textContent?: string, guidance?: ExamGuidanc
 2. styleObservations — Specific observations about the exam style (e.g. "Questions use real-world scenarios", "Multi-step calculations required").
 3. questionStyle — Question format analysis: types and frequency, situational vs abstract, formatting conventions, recurring patterns.
 4. instructorTendencies — What the instructor seems to value.
-5. difficultyLevel — Your assessment of the difficulty.
+5. difficultyLevel — A concise assessment of the difficulty, no more than 100 characters.
 6. recommendations — What students should focus on.
 7. detectedQuestionCount — Count of questions on a SINGLE typical test (average if multiple tests).`,
     ];
