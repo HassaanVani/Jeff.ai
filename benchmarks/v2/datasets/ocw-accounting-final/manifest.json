@@ -1,0 +1,57 @@
+{
+  "id": "ocw-accounting-final",
+  "course": "Financial Accounting",
+  "discipline": "accounting",
+  "instructorPseudonym": "ocw-accounting-2004",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/ocw-accounting-final/sources/lecture-1.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/lecture-7.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/lecture-11.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/lecture-16.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/lecture-19.pdf", "role": "course-review", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/problem-set-5.pdf", "role": "problem-set", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/midterm.pdf", "role": "prior-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-accounting-final/sources/midterm-solutions.pdf", "role": "prior-exam-solutions", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": {
+    "additionalInstructions": "The final assessment has a 120-minute time limit."
+  },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "ocw-accounting-final/targets/exam.pdf",
+    "privateSolutionPath": "ocw-accounting-final/targets/solutions.pdf",
+    "complete": true
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "internalResearchOnly": true,
+    "commercialPublicationAllowed": false,
+    "licenseReviewRequired": true
+  },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "lecture-1", "localFile": "lecture-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec1/" },
+      { "id": "lecture-7", "localFile": "lecture-7.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec7/" },
+      { "id": "lecture-11", "localFile": "lecture-11.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec11/" },
+      { "id": "lecture-16", "localFile": "lecture-16.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec16/" },
+      { "id": "lecture-19", "localFile": "lecture-19.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec19/" },
+      { "id": "problem-set-5", "localFile": "problem-set-5.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/pset5/" },
+      { "id": "midterm", "localFile": "midterm.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/midterm_2004/" },
+      { "id": "midterm-solutions", "localFile": "midterm-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/midterm_soln/" }
+    ],
+    "targets": [
+      { "id": "exam", "localFile": "exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/final_2004/" },
+      { "id": "solutions", "localFile": "solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/final_soln/" }
+    ]
+  },
+  "limitations": [
+    "Public target may be present in model training data.",
+    "The source packet samples rather than reproduces every lecture note to stay within JEFF's upload limits.",
+    "MIT OCW licensing has not been cleared for commercial publication.",
+    "Development results may not contribute to a public ranking."
+  ]
+}

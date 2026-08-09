@@ -1,0 +1,98 @@
+{
+  "benchmarkVersion": 2,
+  "datasetId": "ocw-accounting-final",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "lecture-1",
+      "scope": "source",
+      "localFile": "lecture-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/0e68f17b95eb3456dca61d44e36086d8_lec1.pdf",
+      "bytes": 251213,
+      "sha256": "d6f389207e41fd274df88de6cdfaac5c43ce70b003fe3a81dff25def2f4ebf99"
+    },
+    {
+      "id": "lecture-7",
+      "scope": "source",
+      "localFile": "lecture-7.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec7/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/1a1aa8574f35422f7849529c561183e3_lec7.pdf",
+      "bytes": 179033,
+      "sha256": "d4a8e1e88c313b40aa0c6813ca331b343cbee1ccac366001758f6134d2103446"
+    },
+    {
+      "id": "lecture-11",
+      "scope": "source",
+      "localFile": "lecture-11.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec11/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/2e0a8f0681b627456cbae06319aae443_lec11.pdf",
+      "bytes": 346492,
+      "sha256": "baabb642711c4de2c9157201b5f9a92cde2354ff5fa8fd60e54bc6e926f2c1a0"
+    },
+    {
+      "id": "lecture-16",
+      "scope": "source",
+      "localFile": "lecture-16.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec16/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/57ebcfbc1b0fe966003d21f64c4a8d21_lec16.pdf",
+      "bytes": 238928,
+      "sha256": "7e5bed8f3a8aaeccbf992bbf9d81ae4166225b5f0197c764da5c26f86f336f4a"
+    },
+    {
+      "id": "lecture-19",
+      "scope": "source",
+      "localFile": "lecture-19.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/lec19/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/3aad6bd8a9d766a56fc1315cc56c38d0_lec19.pdf",
+      "bytes": 105509,
+      "sha256": "5f04860aa4fd72d2b25810350c36288f999a785318728ad4d1a09a90124ede60"
+    },
+    {
+      "id": "problem-set-5",
+      "scope": "source",
+      "localFile": "problem-set-5.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/pset5/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/4fbb562d88e1372dcca4c56cd5bd8bfa_pset5.pdf",
+      "bytes": 109048,
+      "sha256": "dfe9a7344b06eef779520b46a002a027924546a78efab63740e85c7c20203b6c"
+    },
+    {
+      "id": "midterm",
+      "scope": "source",
+      "localFile": "midterm.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/midterm_2004/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/42025aef1d302b4f5316015e63e90477_midterm_2004.pdf",
+      "bytes": 70526,
+      "sha256": "686d68a60d7fb931bc89e500bef440dacfca9a5100e1e305376cbf7c494dee69"
+    },
+    {
+      "id": "midterm-solutions",
+      "scope": "source",
+      "localFile": "midterm-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/midterm_soln/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/be58a7f2f49967cdd5fe7be9f79fe46b_midterm_soln.pdf",
+      "bytes": 74615,
+      "sha256": "083c25ee1c6605f432c7408218a5067e849f7c99614858e8ec431cf583f4c90b"
+    },
+    {
+      "id": "exam",
+      "scope": "target",
+      "localFile": "exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/final_2004/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/36fc58f76d914afc6d669edae0742b32_final_2004.pdf",
+      "bytes": 53803,
+      "sha256": "1aef0c40048dc82fb2d30ad615d63760f7c4c2154cd0c5c457019566dd054e2e"
+    },
+    {
+      "id": "solutions",
+      "scope": "target",
+      "localFile": "solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/resources/final_soln/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/15-511-financial-accounting-summer-2004/78161e504124ba144755d49e12ff1f9d_final_soln.pdf",
+      "bytes": 63159,
+      "sha256": "86b69950dee607c9813e2100d5fee75b95f2bfd5233fff51b5b1254509966d80"
+    }
+  ]
+}

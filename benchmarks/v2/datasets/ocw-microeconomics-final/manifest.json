@@ -1,0 +1,55 @@
+{
+  "id": "ocw-microeconomics-final",
+  "course": "Principles of Microeconomics",
+  "discipline": "economics",
+  "instructorPseudonym": "ocw-microeconomics-2011",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/ocw-microeconomics-final/sources/final-summary.pdf", "role": "review-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/practice-final.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/practice-final-solutions.pdf", "role": "practice-exam-solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/midterm-1.pdf", "role": "prior-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/midterm-1-solutions.pdf", "role": "prior-exam-solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/midterm-2.pdf", "role": "prior-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-microeconomics-final/sources/midterm-2-solutions.pdf", "role": "prior-exam-solutions", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": {
+    "additionalInstructions": "The final is a cumulative, three-hour, closed-book assessment testing conceptual, mathematical, and graphical understanding."
+  },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "ocw-microeconomics-final/targets/exam.pdf",
+    "privateSolutionPath": "ocw-microeconomics-final/targets/solutions.pdf",
+    "complete": true
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "internalResearchOnly": true,
+    "commercialPublicationAllowed": false,
+    "licenseReviewRequired": true
+  },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "final-summary", "localFile": "final-summary.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_review_fin/" },
+      { "id": "practice-final", "localFile": "practice-final.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_f07/" },
+      { "id": "practice-final-solutions", "localFile": "practice-final-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_soln_f07/" },
+      { "id": "midterm-1", "localFile": "midterm-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam01/" },
+      { "id": "midterm-1-solutions", "localFile": "midterm-1-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam01_sol/" },
+      { "id": "midterm-2", "localFile": "midterm-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam02/" },
+      { "id": "midterm-2-solutions", "localFile": "midterm-2-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam02_soln/" }
+    ],
+    "targets": [
+      { "id": "exam", "localFile": "exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final/" },
+      { "id": "solutions", "localFile": "solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_soln/" }
+    ]
+  },
+  "limitations": [
+    "Public target may be present in model training data.",
+    "The practice final comes from a different instructor and is used only as student-visible preparation material.",
+    "MIT OCW licensing has not been cleared for commercial publication.",
+    "Development results may not contribute to a public ranking."
+  ]
+}

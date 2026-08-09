@@ -1,0 +1,50 @@
+{
+  "id": "ocw-calculus-exam-4",
+  "course": "Single Variable Calculus",
+  "discipline": "mathematics",
+  "instructorPseudonym": "ocw-calculus-2006",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/ocw-calculus-exam-4/sources/lecture-notes.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-calculus-exam-4/sources/review.pdf", "role": "review-sheet", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-calculus-exam-4/sources/practice-questions.pdf", "role": "practice-questions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-calculus-exam-4/sources/practice-questions-solutions.pdf", "role": "practice-solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-calculus-exam-4/sources/practice-exam.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-calculus-exam-4/sources/practice-exam-solutions.pdf", "role": "practice-exam-solutions", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": { "additionalInstructions": "The assessment covers sessions 26 through 32." },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "ocw-calculus-exam-4/targets/exam.pdf",
+    "privateSolutionPath": "ocw-calculus-exam-4/targets/solutions.pdf",
+    "complete": true
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "internalResearchOnly": true,
+    "commercialPublicationAllowed": false,
+    "licenseReviewRequired": true
+  },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "lecture-notes", "localFile": "lecture-notes.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/unit4_oct3_08/" },
+      { "id": "review", "localFile": "review.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4review/" },
+      { "id": "practice-questions", "localFile": "practice-questions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4a/" },
+      { "id": "practice-questions-solutions", "localFile": "practice-questions-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4asol/" },
+      { "id": "practice-exam", "localFile": "practice-exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4b/" },
+      { "id": "practice-exam-solutions", "localFile": "practice-exam-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4bsol/" }
+    ],
+    "targets": [
+      { "id": "exam", "localFile": "exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4/" },
+      { "id": "solutions", "localFile": "solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4sol/" }
+    ]
+  },
+  "limitations": [
+    "Public target may be present in model training data.",
+    "MIT OCW licensing has not been cleared for commercial publication.",
+    "Development results may not contribute to a public ranking."
+  ]
+}

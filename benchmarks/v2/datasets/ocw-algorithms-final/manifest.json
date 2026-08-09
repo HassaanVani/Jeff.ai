@@ -1,0 +1,52 @@
+{
+  "id": "ocw-algorithms-final",
+  "course": "Design and Analysis of Algorithms",
+  "discipline": "computer-science",
+  "instructorPseudonym": "ocw-algorithms-2012",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/ocw-algorithms-final/sources/lecture-notes.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-algorithms-final/sources/practice-final-2012.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-algorithms-final/sources/practice-final-2012-solutions.pdf", "role": "practice-exam-solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-algorithms-final/sources/practice-final-2011.pdf", "role": "prior-practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-algorithms-final/sources/practice-final-2011-solutions.pdf", "role": "prior-practice-solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-algorithms-final/sources/advanced-practice.pdf", "role": "practice-problems", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": {
+    "additionalInstructions": "The assessment is three hours, emphasizes material after Quiz 2, and permits three handwritten crib sheets."
+  },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "ocw-algorithms-final/targets/exam.pdf",
+    "privateSolutionPath": "ocw-algorithms-final/targets/solutions.pdf",
+    "complete": true
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "internalResearchOnly": true,
+    "commercialPublicationAllowed": false,
+    "licenseReviewRequired": true
+  },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "lecture-notes", "localFile": "lecture-notes.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_notes/" },
+      { "id": "practice-final-2012", "localFile": "practice-final-2012.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac/" },
+      { "id": "practice-final-2012-solutions", "localFile": "practice-final-2012-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac_sol/" },
+      { "id": "practice-final-2011", "localFile": "practice-final-2011.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac2011/" },
+      { "id": "practice-final-2011-solutions", "localFile": "practice-final-2011-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac2011_sol/" },
+      { "id": "advanced-practice", "localFile": "advanced-practice.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_prac_adv/" }
+    ],
+    "targets": [
+      { "id": "exam", "localFile": "exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final/" },
+      { "id": "solutions", "localFile": "solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_sol/" }
+    ]
+  },
+  "limitations": [
+    "Public target may be present in model training data.",
+    "MIT OCW licensing has not been cleared for commercial publication.",
+    "Development results may not contribute to a public ranking."
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "benchmarkVersion": 2,
+  "datasetId": "ocw-calculus-exam-4",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "lecture-notes",
+      "scope": "source",
+      "localFile": "lecture-notes.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/unit4_oct3_08/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/c7f91295bbcc5204ad67e84f7d42f408_unit4_oct3_08.pdf",
+      "bytes": 8975975,
+      "sha256": "6cf434ba4a0126d1fee52f159048bfd5846cd3c7038a6d0acff46d0ea4e8c059"
+    },
+    {
+      "id": "review",
+      "scope": "source",
+      "localFile": "review.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4review/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/0ff6b062438e7ef594e5f360f6489dfe_exam4review.pdf",
+      "bytes": 240264,
+      "sha256": "d857e96fcb78d6a6e9508f1ca3c4ef6cd19fc4151ee3d0bb48e527f4c8dd5d5b"
+    },
+    {
+      "id": "practice-questions",
+      "scope": "source",
+      "localFile": "practice-questions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4a/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/a9e385b221403d81cb6352ca9803dddd_prexam4a.pdf",
+      "bytes": 109156,
+      "sha256": "ae46d6d79dcb9eb7efec1c32c3bf6fe2e67d807d93a5887c65725961abd94990"
+    },
+    {
+      "id": "practice-questions-solutions",
+      "scope": "source",
+      "localFile": "practice-questions-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4asol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/631a0a303de0c9478613cd19158ec36a_prexam4asol.pdf",
+      "bytes": 136000,
+      "sha256": "092f0e9295bfb56a145a21cf563ca0d877e148eaec5d5099ab1bf22512239e1c"
+    },
+    {
+      "id": "practice-exam",
+      "scope": "source",
+      "localFile": "practice-exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4b/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/3ee4048ad46ccf5359d8d001347d45a0_prexam4b.pdf",
+      "bytes": 104753,
+      "sha256": "16799cb150b91ce776f8cca52ac4f762658db2531376a5e751a2e020f0ea161c"
+    },
+    {
+      "id": "practice-exam-solutions",
+      "scope": "source",
+      "localFile": "practice-exam-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/prexam4bsol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/19773c041b4107882dfb0523503fdc42_prexam4bsol.pdf",
+      "bytes": 105595,
+      "sha256": "93f7d30cee70081531ff24d20a6adece1c398b3e85c18db571778715402a738b"
+    },
+    {
+      "id": "exam",
+      "scope": "target",
+      "localFile": "exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/0a24b4dfde19f54a7918e4411d7591f1_exam4.pdf",
+      "bytes": 115562,
+      "sha256": "76c92b5f0520f6f73a658b25a8b3f8eaab280c0d1d32904e6db0a8e524727938"
+    },
+    {
+      "id": "solutions",
+      "scope": "target",
+      "localFile": "solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/exam4sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/e5f819f98b7ab0e42a38ff9ef5960c0d_exam4sol.pdf",
+      "bytes": 96114,
+      "sha256": "d5ee98b1bd9d6aaf2a7c6c088371a6c42424b4d02540a4304332f8fa40db7659"
+    }
+  ]
+}

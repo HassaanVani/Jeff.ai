@@ -1,0 +1,60 @@
+{
+  "id": "ocw-chemistry-exam-1",
+  "course": "Principles of Chemical Science",
+  "discipline": "chemistry",
+  "instructorPseudonym": "ocw-chemistry-2014",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-1.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-2.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-3.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-4.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-5.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-6.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/lecture-7.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/equation-sheet.pdf", "role": "known-exam-aid", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/practice-exam.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/ocw-chemistry-exam-1/sources/practice-exam-solutions.pdf", "role": "practice-exam-solutions", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": {
+    "additionalInstructions": "The assessment covers Unit I: The Atom. Most equations are supplied, while principles must be known. Questions that say calculate may require several steps."
+  },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "ocw-chemistry-exam-1/targets/exam.pdf",
+    "privateSolutionPath": "ocw-chemistry-exam-1/targets/solutions.pdf",
+    "complete": true
+  },
+  "permissions": {
+    "privateEvaluationAllowed": true,
+    "internalResearchOnly": true,
+    "commercialPublicationAllowed": false,
+    "licenseReviewRequired": true
+  },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "lecture-1", "localFile": "lecture-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec1/" },
+      { "id": "lecture-2", "localFile": "lecture-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec2/" },
+      { "id": "lecture-3", "localFile": "lecture-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec3/" },
+      { "id": "lecture-4", "localFile": "lecture-4.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec4/" },
+      { "id": "lecture-5", "localFile": "lecture-5.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec5/" },
+      { "id": "lecture-6", "localFile": "lecture-6.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec6/" },
+      { "id": "lecture-7", "localFile": "lecture-7.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec7/" },
+      { "id": "equation-sheet", "localFile": "equation-sheet.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1equsheet/" },
+      { "id": "practice-exam", "localFile": "practice-exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam1/" },
+      { "id": "practice-exam-solutions", "localFile": "practice-exam-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam1sol/" }
+    ],
+    "targets": [
+      { "id": "exam", "localFile": "exam.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1/" },
+      { "id": "solutions", "localFile": "solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1sol/" }
+    ]
+  },
+  "limitations": [
+    "Public target may be present in model training data.",
+    "MIT OCW licensing has not been cleared for commercial publication.",
+    "Development results may not contribute to a public ranking."
+  ]
+}

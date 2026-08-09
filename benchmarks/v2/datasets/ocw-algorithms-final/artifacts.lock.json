@@ -1,0 +1,80 @@
+{
+  "benchmarkVersion": 2,
+  "datasetId": "ocw-algorithms-final",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "lecture-notes",
+      "scope": "source",
+      "localFile": "lecture-notes.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_notes/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/b1e5ac3c8f7d60db9b8d5b66c40bc55e_MIT6_046JS12_Notes.pdf",
+      "bytes": 952445,
+      "sha256": "b36625f6580d0e46ae777295df524646fc7636b1f62df6f14884124851210449"
+    },
+    {
+      "id": "practice-final-2012",
+      "scope": "source",
+      "localFile": "practice-final-2012.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/c93541b5098f30f12fd3fbe99ba0523f_MIT6_046JS12_final_prac.pdf",
+      "bytes": 123835,
+      "sha256": "766953dac0f18d50920de3573ebdcca0f3b1a5bed43e0deffb6d388d3d8f1721"
+    },
+    {
+      "id": "practice-final-2012-solutions",
+      "scope": "source",
+      "localFile": "practice-final-2012-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/6298703f14802e3fd859cd7064e49fa5_MIT6_046JS12_final_prac_sol.pdf",
+      "bytes": 130703,
+      "sha256": "eb91c1a0a7bafd3eabe2920b7c52fee4d425e763aee1e1c50cb6baef5a6e8aef"
+    },
+    {
+      "id": "practice-final-2011",
+      "scope": "source",
+      "localFile": "practice-final-2011.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac2011/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/4868c557ddf86a97a8757e2a99799fe3_MIT6_046JS12_final_prac2011.pdf",
+      "bytes": 112650,
+      "sha256": "a627a2b98e797281349a622d00d0e30ebd6bed62cf94f7a75eb9049d68e420fd"
+    },
+    {
+      "id": "practice-final-2011-solutions",
+      "scope": "source",
+      "localFile": "practice-final-2011-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_prac2011_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/f4fc4e2bd0d1290ef779a558c2a63f10_MIT6_046JS12_final_prac2011_sol.pdf",
+      "bytes": 122540,
+      "sha256": "2ec81946264f4e19c41e767891583a384197c589d327209ca0c6da14a357e4c5"
+    },
+    {
+      "id": "advanced-practice",
+      "scope": "source",
+      "localFile": "advanced-practice.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_prac_adv/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/0064d3211fecb28b950b7bf80df38deb_MIT6_046JS12_prac_adv.pdf",
+      "bytes": 95300,
+      "sha256": "dea4e0fa257c2ebcbbcdef0ad243017f0b95fad63a22e559ea9bc5d11ccadf44"
+    },
+    {
+      "id": "exam",
+      "scope": "target",
+      "localFile": "exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/ca7d50114c3d65baf90c82d5a3709acb_MIT6_046JS12_final.pdf",
+      "bytes": 130136,
+      "sha256": "b151b8d01f35e2c075e21fb48afb7571392f7906d51d454b54482cc02e2922d7"
+    },
+    {
+      "id": "solutions",
+      "scope": "target",
+      "localFile": "solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/resources/mit6_046js12_final_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2012/0d3dec89a1dbea4296318592a9bf086a_MIT6_046JS12_final_sol.pdf",
+      "bytes": 186415,
+      "sha256": "7e9cca21c0dac1133e2f6257b8fd2157f6cf88d4bec1cfe1b641f3c7184c109c"
+    }
+  ]
+}

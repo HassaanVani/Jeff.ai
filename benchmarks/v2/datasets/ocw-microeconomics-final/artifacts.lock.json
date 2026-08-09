@@ -1,0 +1,89 @@
+{
+  "benchmarkVersion": 2,
+  "datasetId": "ocw-microeconomics-final",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "final-summary",
+      "scope": "source",
+      "localFile": "final-summary.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_review_fin/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/c4f2f635f68a6b6820602221a4eff0b7_MIT14_01SCF11_review_fin.pdf",
+      "bytes": 375766,
+      "sha256": "9ba76b81c266f4f1f8a936f2ac9ef94178e4ff738dadf7e97ed7c0bb91fa7376"
+    },
+    {
+      "id": "practice-final",
+      "scope": "source",
+      "localFile": "practice-final.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_f07/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/39c21ac1c3eb1c3de18b206bab7f287c_MIT14_01SCF11_final_f07.pdf",
+      "bytes": 278576,
+      "sha256": "975e6cfd2130baa8a8cdc59014796043b69b74b120adee2b4d2ccc82663a07d2"
+    },
+    {
+      "id": "practice-final-solutions",
+      "scope": "source",
+      "localFile": "practice-final-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_soln_f07/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/627039d2f5adf84f0693ecad4fbf6541_MIT14_01SCF11_final_soln_f07.pdf",
+      "bytes": 316844,
+      "sha256": "2dd9515ad36af6c7bcbcf996b3e70da371211caa0355ef888efec9b77d02b8c8"
+    },
+    {
+      "id": "midterm-1",
+      "scope": "source",
+      "localFile": "midterm-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam01/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/0454bc30df1666fe266f0a3353c0c633_MIT14_01SCF11_exam01.pdf",
+      "bytes": 308015,
+      "sha256": "3ae400ae9176f5188174136485f534667419c880a5fc1ac260ab3870868a5575"
+    },
+    {
+      "id": "midterm-1-solutions",
+      "scope": "source",
+      "localFile": "midterm-1-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam01_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/4bae52b4c897ac7b853b856b9a8d2a45_MIT14_01SCF11_exam01_sol.pdf",
+      "bytes": 402611,
+      "sha256": "44cee872514894f758ecca681a226a92fd1063c94f748d344a77f8ffebc22010"
+    },
+    {
+      "id": "midterm-2",
+      "scope": "source",
+      "localFile": "midterm-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam02/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/848c8e311d4ddfc10f10c7819965338e_MIT14_01SCF11_exam02.pdf",
+      "bytes": 313313,
+      "sha256": "7ce7c09edc434574f655150065c187c335c9eca9e77523b457809082ae161d16"
+    },
+    {
+      "id": "midterm-2-solutions",
+      "scope": "source",
+      "localFile": "midterm-2-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_exam02_soln/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/81a3f61fc64b47ebc0fbe50c0c0b5fcb_MIT14_01SCF11_exam02_soln.pdf",
+      "bytes": 376397,
+      "sha256": "af4d74a31e6cbe074913df19dd87b3b280c3c90b45d878e5b0c5c7d7004436be"
+    },
+    {
+      "id": "exam",
+      "scope": "target",
+      "localFile": "exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/44154f5290ccede02ea16124f8905bea_MIT14_01SCF11_final.pdf",
+      "bytes": 335669,
+      "sha256": "6c212c8066b32b1b51ea2d8795364b38b07e1e2dc27775bd06bbffd53327615b"
+    },
+    {
+      "id": "solutions",
+      "scope": "target",
+      "localFile": "solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/resources/mit14_01scf11_final_soln/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/14-01sc-principles-of-microeconomics-fall-2011/6c60e9cb452492f849f1d95210e28bf3_MIT14_01SCF11_final_soln.pdf",
+      "bytes": 435472,
+      "sha256": "e68df9d2801fc50a2b2af994dce2137f850637b364801ab6985b4b4fe0e7d770"
+    }
+  ]
+}

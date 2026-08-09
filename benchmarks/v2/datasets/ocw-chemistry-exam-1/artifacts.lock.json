@@ -1,0 +1,116 @@
+{
+  "benchmarkVersion": 2,
+  "datasetId": "ocw-chemistry-exam-1",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "lecture-1",
+      "scope": "source",
+      "localFile": "lecture-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/805ae0a4e8dc0b0fb4f2c4bd0ae68ebb_MIT5_111F14_Lec1.pdf",
+      "bytes": 135471,
+      "sha256": "d6a21244c5e0a3a2470c857cd0e0b0751c49bb20ba3c5140ea376cd2a831e323"
+    },
+    {
+      "id": "lecture-2",
+      "scope": "source",
+      "localFile": "lecture-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec2/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/e7edbbcf5e52214af28f11743c6f5cc4_MIT5_111F14_Lec2.pdf",
+      "bytes": 246786,
+      "sha256": "77e6f8a5ce2abcec29f187fa9298356a88a01d259b93510aac68eec3e314f7a7"
+    },
+    {
+      "id": "lecture-3",
+      "scope": "source",
+      "localFile": "lecture-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec3/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/d95f1abec7d8eecc16145b9f2fd2761e_MIT5_111F14_Lec3.pdf",
+      "bytes": 435371,
+      "sha256": "6f56282fe5cc3cc7033451af5929e4ba14a2afe693a06259f1bc99b7fa16b2d5"
+    },
+    {
+      "id": "lecture-4",
+      "scope": "source",
+      "localFile": "lecture-4.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec4/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/dcf6ace149ab7a683390398a889c740e_MIT5_111F14_Lec4.pdf",
+      "bytes": 473700,
+      "sha256": "bdafb49b962e76d2d33c99cd8a96e379fe30ea8a9d47b574d6830f878caa51e9"
+    },
+    {
+      "id": "lecture-5",
+      "scope": "source",
+      "localFile": "lecture-5.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec5/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/6a9e6b5ff06c73aab0f7a9389e10416b_MIT5_111F14_Lec5.pdf",
+      "bytes": 596509,
+      "sha256": "3da1a67c3273d1dd556cd546bcbe0f828486fe022e0c5961264cab86d48756a7"
+    },
+    {
+      "id": "lecture-6",
+      "scope": "source",
+      "localFile": "lecture-6.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec6/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/5c828fce769b146e5820a7d6ed0abfc2_MIT5_111F14_Lec6.pdf",
+      "bytes": 761991,
+      "sha256": "4f4566c8f18d9c916861de978cdb996b7b198a33d529367e7e4ac19ffd5e6b0d"
+    },
+    {
+      "id": "lecture-7",
+      "scope": "source",
+      "localFile": "lecture-7.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_lec7/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/35926f353f18c1e7278702f3eb1c9060_MIT5_111F14_Lec7.pdf",
+      "bytes": 598920,
+      "sha256": "960a191b4ccb488e6db59422da4be8723ea1b5a61633cc298c9b3e6b3e52b6cb"
+    },
+    {
+      "id": "equation-sheet",
+      "scope": "source",
+      "localFile": "equation-sheet.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1equsheet/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/5173a515227d5268a3ddbdc869f355b3_MIT5_111F14_Exam1EquSheet.pdf",
+      "bytes": 933085,
+      "sha256": "753e73572a5890ee8a78ced39be3b180f75e97eaf5ebeb58f9e0204b56972b68"
+    },
+    {
+      "id": "practice-exam",
+      "scope": "source",
+      "localFile": "practice-exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/1ac61a4b82c0e8f3ae95a6f1bfec50cd_MIT5_111F14_PractExam1.pdf",
+      "bytes": 992738,
+      "sha256": "201e264d6459a12662ef77de3e899933da4bd59f044b746a8b734c236846222c"
+    },
+    {
+      "id": "practice-exam-solutions",
+      "scope": "source",
+      "localFile": "practice-exam-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam1sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/b08a6b7502f83b0f97c56d3b2d418b28_MIT5_111F14_PractExam1Sol.pdf",
+      "bytes": 260949,
+      "sha256": "3fa8ffb8c7c5a76aa3300315f69a59873600f2c4a33f84f50badfb699ddcfce1"
+    },
+    {
+      "id": "exam",
+      "scope": "target",
+      "localFile": "exam.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/cb4c00467c3a9c8687d8ad80b6ce5eaa_MIT5_111F14_Exam1.pdf",
+      "bytes": 977677,
+      "sha256": "6b9abd4b71aebdf345d74a288c6089b653153cd19495daf126a87befa575f74d"
+    },
+    {
+      "id": "solutions",
+      "scope": "target",
+      "localFile": "solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/c41356ded1d25362b853ecff6a5baed0_MIT5_111F14_Exam1Sol.pdf",
+      "bytes": 180562,
+      "sha256": "ddddf20a5059664963b016c6fa18f4149097f345f6c956e59427f894f8d258a6"
+    }
+  ]
+}
