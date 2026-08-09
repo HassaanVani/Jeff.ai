@@ -688,7 +688,7 @@ export default function Home() {
             Sign in with Google
           </button>
           <Link href="/benchmark" className={styles.loginBenchmarkLink}>
-            Read the blinded benchmark →
+            See how JEFF is tested →
           </Link>
         </div>
       </div>
@@ -703,8 +703,8 @@ export default function Home() {
           <span>JEFF</span>
         </button>
         <div className={styles.headerRight}>
-          <Link href="/benchmark" className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
-            Benchmark
+          <Link href="/benchmark" className={`${styles.benchmarkBtn} ${styles.headerBtnSmall}`}>
+            How JEFF is tested
           </Link>
           {state !== "ready" && (
             <button onClick={handleReset} className={styles.newBtn}>New</button>
