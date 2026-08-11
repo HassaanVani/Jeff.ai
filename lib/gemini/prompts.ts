@@ -116,9 +116,10 @@ ${JSON.stringify(verification.filter((item) => item.status === "disputed"), null
 Every replacement must preserve its blueprint slot and provide a complete correct solution. A source-overlap issue requires a genuinely new scenario and reasoning path.`;
 }
 
-export function buildVerificationPrompt(exam: GeneratedExam): string {
+export function buildVerificationPrompt(exam: GeneratedExam, questionNumbers?: number[]): string {
+    const requested = questionNumbers ? new Set(questionNumbers) : null;
     const candidates = exam.questions
-        .filter((question) => question.type !== "multiple-choice")
+        .filter((question) => question.type !== "multiple-choice" && (!requested || requested.has(question.number)))
         .map((question) => ({
             number: question.number,
             question: question.question,

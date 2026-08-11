@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAnalysisPrompt, buildGenerationPrompt } from "./prompts";
+import { buildAnalysisPrompt, buildGenerationPrompt, buildVerificationPrompt } from "./prompts";
 import type { AnalysisResult } from "./client";
 import { normalizeBlueprint } from "../jeff/blueprint";
 
@@ -56,5 +56,27 @@ describe("exam guidance prompts", () => {
       .toContain("exactly 30 questions");
     expect(buildGenerationPrompt(analysis, normalizeBlueprint(analysis, -4), undefined, { exactQuestionCount: -4 }))
       .toContain("exactly 1 question");
+  });
+
+  it("limits verifier prompts to the requested batch", () => {
+    const exam = {
+      title: "Practice",
+      instructions: "Answer all questions.",
+      totalPoints: 20,
+      timeLimit: "20 minutes",
+      questions: [1, 2].map((number) => ({
+        number,
+        points: 10,
+        type: "calculation" as const,
+        question: `Question ${number}`,
+        correctAnswer: "",
+        solution: `Solution ${number}`,
+        rationalization: "Rationale",
+        relatedTopics: ["Topic"],
+      })),
+    };
+    const prompt = buildVerificationPrompt(exam, [2]);
+    expect(prompt).toContain("Question 2");
+    expect(prompt).not.toContain("Question 1");
   });
 });

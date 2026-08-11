@@ -164,6 +164,7 @@ const BASE_DELAY_MS = 1000;
 function isRetryableError(error: unknown): boolean {
     if (error instanceof Error) {
         const msg = error.message.toLowerCase();
+        if (msg.includes("limit: 0") || msg.includes("requests per day")) return false;
         return (
             msg.includes("503") ||
             msg.includes("429") ||
@@ -323,10 +324,10 @@ export async function generateExam(
     let modelCalls = 0;
     const modelIds = new Set<string>();
 
-    const execute = async (model: string, requestPrompt: string, opts: ModelOptions) => {
+    const execute = async (model: string, requestPrompt: string, opts: ModelOptions, attachments: Part[] = fileParts) => {
         modelCalls += 1;
         modelIds.add(model);
-        const result = await withRetry(() => generateStructured(model, requestPrompt, fileParts, opts));
+        const result = await withRetry(() => generateStructured(model, requestPrompt, attachments, opts));
         onModelExecution?.(result.execution);
         return result;
     };
@@ -362,7 +363,7 @@ export async function generateExam(
             responseSchema: REPAIR_SCHEMA,
             thinkingLevel: ThinkingLevel.LOW,
             maxOutputTokens: 12000,
-        });
+        }, []);
         return applyRepair(exam, JSON.parse(result.text) as RepairResponse);
     };
 
@@ -372,13 +373,23 @@ export async function generateExam(
             .filter((question) => question.type !== "multiple-choice")
             .map((question) => question.number);
         if (expectedNumbers.length === 0) return [];
-        const result = await execute(model, buildVerificationPrompt(exam), {
-            responseSchema: VERIFICATION_SCHEMA,
-            thinkingLevel: ThinkingLevel.LOW,
-            maxOutputTokens: 12000,
-        });
-        const parsed = JSON.parse(result.text) as { results: SolutionVerification[] };
-        const byNumber = new Map((parsed.results ?? []).map((entry) => [entry.questionNumber, entry]));
+        const byNumber = new Map<number, SolutionVerification>();
+        const verifyNumbers = async (numbers: number[]) => {
+            const result = await execute(model, buildVerificationPrompt(exam, numbers), {
+                responseSchema: VERIFICATION_SCHEMA,
+                thinkingLevel: ThinkingLevel.LOW,
+                maxOutputTokens: 6000,
+            }, []);
+            const parsed = JSON.parse(result.text) as { results: SolutionVerification[] };
+            for (const entry of parsed.results ?? []) {
+                if (numbers.includes(entry.questionNumber)) byNumber.set(entry.questionNumber, entry);
+            }
+        };
+        for (let index = 0; index < expectedNumbers.length; index += 4) {
+            await verifyNumbers(expectedNumbers.slice(index, index + 4));
+        }
+        const missing = expectedNumbers.filter((questionNumber) => !byNumber.has(questionNumber));
+        if (missing.length > 0) await verifyNumbers(missing);
         return expectedNumbers.map((questionNumber) => {
             const entry = byNumber.get(questionNumber);
             if (entry && ["verified", "disputed", "unverifiable"].includes(entry.status)) return entry;
