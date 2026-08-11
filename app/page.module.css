@@ -671,6 +671,16 @@
   color: var(--text-secondary);
 }
 
+.chipRole {
+  max-width: 112px;
+  padding: 3px 20px 3px 6px;
+  color: var(--text-muted);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-size: 0.6875rem;
+}
+
 .chipRemove {
   display: flex;
   align-items: center;
@@ -1092,6 +1102,103 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+}
+
+.blueprintCard {
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.blueprintHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.blueprintHeading h3 {
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.blueprintHeading p,
+.blueprintUncertainty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.confidenceBadge {
+  flex: none;
+  padding: 4px 7px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  text-transform: capitalize;
+}
+
+.blueprintTotals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(80px, 120px));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.blueprintTotals label {
+  display: grid;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.blueprintTotals input,
+.blueprintSlot input,
+.blueprintSlot select {
+  min-width: 0;
+  padding: 7px 9px;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.blueprintSlots {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.blueprintSlot {
+  display: grid;
+  grid-template-columns: 24px minmax(160px, 1fr) minmax(130px, 0.55fr) 46px 52px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.blueprintNumber {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.blueprintAllocation {
+  text-align: center;
+  font-family: var(--font-mono) !important;
+}
+
+.blueprintUncertainty {
+  margin-top: var(--space-3);
 }
 
 .qLabel {
@@ -1780,6 +1887,14 @@
     width: 100%;
   }
 
+  .blueprintSlot {
+    grid-template-columns: 24px minmax(120px, 1fr) minmax(110px, 0.8fr);
+  }
+
+  .blueprintSlot > .blueprintAllocation {
+    display: none;
+  }
+
   .examBar {
     flex-direction: column;
     align-items: flex-start;
@@ -1848,6 +1963,27 @@
 
   .guidanceFields {
     grid-template-columns: 1fr;
+  }
+
+  .fileChips {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chipRole {
+    margin-left: auto;
+  }
+
+  .blueprintTotals {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .blueprintSlot {
+    grid-template-columns: 20px 1fr;
+  }
+
+  .blueprintSlot select {
+    grid-column: 2;
   }
 
   .actionRow .primaryBtn,

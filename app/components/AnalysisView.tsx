@@ -5,17 +5,50 @@ import {
   MAX_QUESTION_COUNT,
   MIN_QUESTION_COUNT,
 } from "@/lib/exam-guidance";
+import { normalizeBlueprint } from "@/lib/jeff/blueprint";
+import type { BlueprintSlot } from "@/lib/jeff/types";
 
 interface AnalysisViewProps {
   analysis: AnalysisResult;
   numQuestions: number;
   onNumQuestionsChange: (n: number) => void;
+  onAnalysisChange: (analysis: AnalysisResult) => void;
   onGenerate: () => void;
 }
 
 export default function AnalysisView({
-  analysis, numQuestions, onNumQuestionsChange, onGenerate,
+  analysis, numQuestions, onNumQuestionsChange, onAnalysisChange, onGenerate,
 }: AnalysisViewProps) {
+  const blueprint = analysis.blueprint ?? normalizeBlueprint(analysis, numQuestions);
+  const updateBlueprint = (next: typeof blueprint) => {
+    onAnalysisChange({ ...analysis, detectedQuestionCount: next.topLevelQuestionCount, blueprint: next });
+  };
+  const updateStructure = (field: "totalPoints" | "timeLimitMinutes", value: number) => {
+    if (!Number.isFinite(value)) return;
+    updateBlueprint(normalizeBlueprint({ ...analysis, blueprint }, blueprint.topLevelQuestionCount, {
+      [field]: Math.max(1, Math.round(value)),
+    }));
+  };
+  const updateSlot = (index: number, patch: Partial<BlueprintSlot>) => {
+    updateBlueprint({
+      ...blueprint,
+      slots: blueprint.slots.map((slot, slotIndex) => slotIndex === index ? { ...slot, ...patch } : slot),
+    });
+  };
+  const updateSlotAllocation = (index: number, field: "points" | "estimatedMinutes", value: number) => {
+    if (!Number.isFinite(value)) return;
+    const slots = blueprint.slots.map((slot, slotIndex) => slotIndex === index
+      ? { ...slot, [field]: Math.max(1, Math.round(value)) }
+      : slot);
+    updateBlueprint({
+      ...blueprint,
+      slots,
+      totalPoints: field === "points" ? slots.reduce((sum, slot) => sum + slot.points, 0) : blueprint.totalPoints,
+      timeLimitMinutes: field === "estimatedMinutes"
+        ? slots.reduce((sum, slot) => sum + slot.estimatedMinutes, 0)
+        : blueprint.timeLimitMinutes,
+    });
+  };
   return (
     <section className={styles.analysisSection}>
       <h2 className={styles.sectionTitle}>Analysis</h2>
@@ -63,18 +96,78 @@ export default function AnalysisView({
         )}
       </div>
 
+      <div className={styles.blueprintCard}>
+        <div className={styles.blueprintHeading}>
+          <div>
+            <h3>Predicted exam</h3>
+            <p>Edit anything JEFF inferred before generation.</p>
+          </div>
+          <span className={styles.confidenceBadge}>{blueprint.confidence} confidence</span>
+        </div>
+        <div className={styles.blueprintTotals}>
+          <label>
+            <span>Questions</span>
+            <input
+              type="number"
+              min={MIN_QUESTION_COUNT}
+              max={MAX_QUESTION_COUNT}
+              value={blueprint.topLevelQuestionCount}
+              onChange={(event) => {
+                const count = clampQuestionCount(Number(event.target.value));
+                onNumQuestionsChange(count);
+                updateBlueprint(normalizeBlueprint({ ...analysis, blueprint }, count));
+              }}
+            />
+          </label>
+          <label>
+            <span>Points</span>
+            <input type="number" min={1} max={1000} value={blueprint.totalPoints} onChange={(event) => updateStructure("totalPoints", Number(event.target.value))} />
+          </label>
+          <label>
+            <span>Minutes</span>
+            <input type="number" min={1} max={1440} value={blueprint.timeLimitMinutes} onChange={(event) => updateStructure("timeLimitMinutes", Number(event.target.value))} />
+          </label>
+        </div>
+        <div className={styles.blueprintSlots}>
+          {blueprint.slots.map((slot, index) => (
+            <div className={styles.blueprintSlot} key={slot.number}>
+              <span className={styles.blueprintNumber}>{slot.number}</span>
+              <input
+                aria-label={`Topics for question ${slot.number}`}
+                value={slot.topics.join(", ")}
+                onChange={(event) => updateSlot(index, { topics: event.target.value.split(",").map((topic) => topic.trim()).filter(Boolean) })}
+              />
+              <select value={slot.questionType} onChange={(event) => updateSlot(index, { questionType: event.target.value as BlueprintSlot["questionType"] })}>
+                <option value="multiple-choice">Multiple choice</option>
+                <option value="short-answer">Short answer</option>
+                <option value="free-response">Free response</option>
+                <option value="calculation">Calculation</option>
+              </select>
+              <input
+                className={styles.blueprintAllocation}
+                aria-label={`Points for question ${slot.number}`}
+                type="number"
+                min={1}
+                value={slot.points}
+                onChange={(event) => updateSlotAllocation(index, "points", Number(event.target.value))}
+              />
+              <input
+                className={styles.blueprintAllocation}
+                aria-label={`Minutes for question ${slot.number}`}
+                type="number"
+                min={1}
+                value={slot.estimatedMinutes}
+                onChange={(event) => updateSlotAllocation(index, "estimatedMinutes", Number(event.target.value))}
+              />
+            </div>
+          ))}
+        </div>
+        {blueprint.uncertainties.length > 0 && (
+          <p className={styles.blueprintUncertainty}>{blueprint.uncertainties[0]}</p>
+        )}
+      </div>
+
       <div className={styles.generateRow}>
-        <label className={styles.qLabel}>
-          Questions:
-          <input
-            type="number"
-            min={MIN_QUESTION_COUNT}
-            max={MAX_QUESTION_COUNT}
-            value={numQuestions}
-            onChange={(e) => onNumQuestionsChange(clampQuestionCount(Number(e.target.value)))}
-            className={styles.qInput}
-          />
-        </label>
         <button onClick={onGenerate} className={styles.primaryBtn}>
           Generate Exam
         </button>

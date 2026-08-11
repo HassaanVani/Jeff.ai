@@ -1,6 +1,9 @@
 import { GeneratedExam } from "./gemini/client";
 import { doc, setDoc, getDocs, collection, deleteDoc, updateDoc } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./firebase";
+import type { ExamBlueprint, GenerationTrace, MasteryTopic, PracticeAttempt } from "./jeff/types";
+import { summarizeMastery } from "./jeff/adaptive";
+import type { UserAnswer } from "@/app/types";
 
 const STORAGE_KEY = "jeff-exam-history";
 const MAX_SAVED = 20;
@@ -14,6 +17,10 @@ export interface SavedExam {
   timeLimit: string;
   exam: GeneratedExam;
   lastScore?: { correct: number; partial: number; total: number };
+  blueprint?: ExamBlueprint;
+  trace?: GenerationTrace;
+  attempts?: PracticeAttempt[];
+  mastery?: MasteryTopic[];
 }
 
 function getAll(): SavedExam[] {
@@ -41,7 +48,11 @@ function persist(exams: SavedExam[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
 }
 
-export async function saveExam(exam: GeneratedExam, uid?: string | null): Promise<string> {
+export async function saveExam(
+  exam: GeneratedExam,
+  uid?: string | null,
+  generation?: { blueprint?: ExamBlueprint; trace?: GenerationTrace }
+): Promise<string> {
   const id = `exam-${crypto.randomUUID()}`;
   const entry: SavedExam = {
     id,
@@ -51,6 +62,10 @@ export async function saveExam(exam: GeneratedExam, uid?: string | null): Promis
     totalPoints: exam.totalPoints,
     timeLimit: exam.timeLimit,
     exam,
+    blueprint: generation?.blueprint,
+    trace: generation?.trace,
+    attempts: [],
+    mastery: [],
   };
 
   if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
@@ -64,6 +79,39 @@ export async function saveExam(exam: GeneratedExam, uid?: string | null): Promis
   const all = [entry, ...getAll()].slice(0, MAX_SAVED);
   persist(all);
   return id;
+}
+
+export async function upsertPracticeAttempt(
+  id: string,
+  attemptId: string,
+  exam: GeneratedExam,
+  answers: UserAnswer[],
+  uid?: string | null
+): Promise<void> {
+  const current = (await getSavedExams(uid)).find((entry) => entry.id === id);
+  if (!current) return;
+  const attempt: PracticeAttempt = {
+    id: attemptId,
+    examId: id,
+    completedAt: new Date().toISOString(),
+    questions: exam.questions.map((question) => {
+      const answer = answers.find((entry) => entry.questionNum === question.number);
+      return {
+        questionNumber: question.number,
+        topics: question.relatedTopics,
+        correct: answer?.isCorrect,
+        partial: answer?.isPartial,
+        answered: Boolean(answer?.answer.trim()),
+      };
+    }),
+  };
+  const attempts = [...(current.attempts ?? []).filter((entry) => entry.id !== attemptId), attempt].slice(-20);
+  const mastery = summarizeMastery(attempts);
+  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
+    await setDoc(doc(db, "users", uid, "exams", id), { attempts, mastery }, { merge: true });
+    return;
+  }
+  persist(getAll().map((entry) => entry.id === id ? { ...entry, attempts, mastery } : entry));
 }
 
 export async function getSavedExams(uid?: string | null): Promise<SavedExam[]> {

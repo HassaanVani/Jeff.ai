@@ -1,6 +1,8 @@
 import styles from "../page.module.css";
 import { UploadedFile } from "../types";
 import { formatMegabytes, MAX_TOTAL_FILE_BYTES, MAX_UPLOAD_FILES } from "@/lib/upload-limits";
+import { DOCUMENT_ROLES, type DocumentRole } from "@/lib/jeff/types";
+import { documentRoleLabel } from "@/lib/jeff/document-role";
 import {
   clampQuestionCount,
   MAX_QUESTION_COUNT,
@@ -19,6 +21,7 @@ interface FileUploadProps {
   onDragLeave: () => void;
   onFileInput: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: (id: string) => void;
+  onFileRoleChange: (id: string, role: DocumentRole) => void;
   onAnalyze: () => void;
   onQuickGenerate: () => void;
   onFastModeChange: (val: boolean) => void;
@@ -28,7 +31,7 @@ interface FileUploadProps {
 export default function FileUpload({
   files, isDragActive, fastMode, guidance,
   onDrop, onDragOver, onDragLeave, onFileInput,
-  onRemoveFile, onAnalyze, onQuickGenerate, onFastModeChange, onGuidanceChange,
+  onRemoveFile, onFileRoleChange, onAnalyze, onQuickGenerate, onFastModeChange, onGuidanceChange,
 }: FileUploadProps) {
   const updateGuidance = <K extends keyof ExamGuidance>(key: K, value: ExamGuidance[K]) => {
     onGuidanceChange({ ...guidance, [key]: value });
@@ -95,6 +98,16 @@ export default function FileUpload({
                 <span className={styles.chipName}>
                   {f.file.name.length > 16 ? f.file.name.slice(0, 13) + "..." : f.file.name}
                 </span>
+                <select
+                  className={styles.chipRole}
+                  aria-label={`Document role for ${f.file.name}`}
+                  value={f.role}
+                  onChange={(event) => onFileRoleChange(f.id, event.target.value as DocumentRole)}
+                >
+                  {DOCUMENT_ROLES.map((role) => (
+                    <option key={role} value={role}>{role === "auto" ? "Detect role" : documentRoleLabel(role)}</option>
+                  ))}
+                </select>
                 <button
                   onClick={() => onRemoveFile(f.id)}
                   className={styles.chipRemove}

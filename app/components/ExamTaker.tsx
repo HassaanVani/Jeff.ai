@@ -16,6 +16,7 @@ interface ExamTakerProps {
   onUpdateAnswer: (questionNum: number, answer: string) => void;
   onSubmit: () => void;
   onSelfGrade: (questionNum: number, grade: "correct" | "partial" | "incorrect") => void;
+  onPracticeWeakAreas?: () => void;
   onBack: () => void;
   examId?: string | null;
 }
@@ -30,7 +31,7 @@ function formatTime(seconds: number): string {
 
 export default function ExamTaker({
   exam, userAnswers, showResults, timeLeft,
-  onUpdateAnswer, onSubmit, onSelfGrade, onBack, examId,
+  onUpdateAnswer, onSubmit, onSelfGrade, onPracticeWeakAreas, onBack, examId,
 }: ExamTakerProps) {
   const questionRefs = useRef<Map<number, HTMLElement>>(new Map());
 
@@ -116,7 +117,12 @@ export default function ExamTaker({
           {!showResults ? (
             <button onClick={onSubmit} className={styles.primaryBtn}>Submit</button>
           ) : (
-            <button onClick={onBack} className={styles.secondaryBtn}>Back to Review</button>
+            <>
+              {onPracticeWeakAreas && gradedTotal === exam.questions.length && (
+                <button onClick={onPracticeWeakAreas} className={styles.primaryBtn}>Practice weak areas</button>
+              )}
+              <button onClick={onBack} className={styles.secondaryBtn}>Back to Review</button>
+            </>
           )}
         </div>
       </div>
@@ -144,7 +150,7 @@ export default function ExamTaker({
           <h3 className={styles.feedbackSectionTitle}>Accuracy Report</h3>
           {feedbackSubmitted ? (
             <p className={styles.feedbackSectionDesc}>
-              Thanks — your feedback helps improve future exam predictions.
+              Thanks. Your feedback helps improve future exam predictions.
             </p>
           ) : (
             <>
@@ -189,11 +195,11 @@ export default function ExamTaker({
                     onChange={(e) => setOverallScore(Number(e.target.value))}
                     className={styles.feedbackSelect}
                   >
-                    <option value={5}>5 — Excellent</option>
-                    <option value={4}>4 — Good</option>
-                    <option value={3}>3 — Moderate</option>
-                    <option value={2}>2 — Low</option>
-                    <option value={1}>1 — No match</option>
+                    <option value={5}>5: Excellent</option>
+                    <option value={4}>4: Good</option>
+                    <option value={3}>3: Moderate</option>
+                    <option value={2}>2: Low</option>
+                    <option value={1}>1: No match</option>
                   </select>
                 </div>
                 <button

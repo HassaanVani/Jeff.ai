@@ -13,6 +13,7 @@ import {
   updateExamScore, 
   migrateLocalExams,
   renameExam,
+  upsertPracticeAttempt,
   SavedExam 
 } from "@/lib/storage";
 import { exportPDF } from "@/lib/pdf";
@@ -71,6 +72,7 @@ export default function Home() {
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [savedExams, setSavedExams] = useState<SavedExam[]>([]);
   const [currentExamId, setCurrentExamId] = useState<string | null>(null);
+  const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null);
   const blobUrlsRef = useRef<Set<string>>(new Set());
   const abortControllerRef = useRef<AbortController | null>(null);
   const preLoadingStateRef = useRef<AppState>("ready");
@@ -321,7 +323,7 @@ export default function Home() {
         preview = URL.createObjectURL(file);
         blobUrlsRef.current.add(preview);
       }
-      return { id, file, preview };
+      return { id, file, preview, role: "auto" as const };
     });
     setFiles((previous) => [...previous, ...processed]);
     if (rejection) setError(rejection);
@@ -349,6 +351,10 @@ export default function Home() {
     });
   };
 
+  const updateFileRole = (id: string, role: UploadedFile["role"]) => {
+    setFiles((current) => current.map((file) => file.id === id ? { ...file, role } : file));
+  };
+
   const convertFilesToBase64 = (uploadedFiles: UploadedFile[]): Promise<FileData[]> => {
     return Promise.all(
       uploadedFiles.map(
@@ -358,7 +364,7 @@ export default function Home() {
             reader.onload = () => {
               const dataUrl = reader.result as string;
               const base64 = dataUrl.split(",")[1];
-              resolve({ base64, mimeType: uf.file.type, name: uf.file.name });
+              resolve({ base64, mimeType: uf.file.type, name: uf.file.name, role: uf.role });
             };
             reader.onerror = () => reject(new Error(`Failed to read ${uf.file.name}`));
             reader.readAsDataURL(uf.file);
@@ -462,7 +468,7 @@ export default function Home() {
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = await saveExam(data.exam, user?.uid);
+        const id = await saveExam(data.exam, user?.uid, { blueprint: data.blueprint, trace: data.trace });
         setCurrentExamId(id);
         const history = await getSavedExams(user?.uid);
         setSavedExams(history);
@@ -473,8 +479,9 @@ export default function Home() {
     }
   };
 
-  const handleGenerate = async () => {
-    if (!analysis || fileData.length === 0) return;
+  const handleGenerate = async (analysisOverride?: AnalysisResult) => {
+    const generationAnalysis = analysisOverride ?? analysis;
+    if (!generationAnalysis || fileData.length === 0) return;
     preLoadingStateRef.current = "analysis";
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -488,7 +495,7 @@ export default function Home() {
         headers,
         body: JSON.stringify({
           files: fileData,
-          analysis,
+          analysis: generationAnalysis,
           fastMode,
           guidance,
           options: { numQuestions: guidance.exactQuestionCount ?? numQuestions },
@@ -503,7 +510,7 @@ export default function Home() {
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = await saveExam(data.exam, user?.uid);
+        const id = await saveExam(data.exam, user?.uid, { blueprint: data.blueprint, trace: data.trace });
         setCurrentExamId(id);
         const history = await getSavedExams(user?.uid);
         setSavedExams(history);
@@ -512,6 +519,33 @@ export default function Home() {
     } catch (err) {
       handleApiError(err, "analysis");
     }
+  };
+
+  const handlePracticeWeakAreas = () => {
+    if (!analysis?.blueprint || !exam || fileData.length === 0) return;
+    const weakTopics = exam.questions.flatMap((question) => {
+      const answer = userAnswers.find((entry) => entry.questionNum === question.number);
+      return answer?.isCorrect === true && !answer.isPartial ? [] : question.relatedTopics;
+    });
+    const uniqueTopics = [...new Set(weakTopics)];
+    if (uniqueTopics.length === 0) return;
+    const nextAnalysis: AnalysisResult = {
+      ...analysis,
+      blueprint: {
+        ...analysis.blueprint,
+        confidence: "high",
+        uncertainties: ["This follow-up blueprint prioritizes topics missed in your latest attempt."],
+        slots: analysis.blueprint.slots.map((slot, index) => ({
+          ...slot,
+          topics: [uniqueTopics[index % uniqueTopics.length]],
+          difficulty: "transfer",
+          multiStep: true,
+          stylePattern: `${slot.stylePattern}. Target the student's weak area with a new scenario.`,
+        })),
+      },
+    };
+    setAnalysis(nextAnalysis);
+    void handleGenerate(nextAnalysis);
   };
 
   const handleReset = () => {
@@ -536,6 +570,7 @@ export default function Home() {
     setUserAnswers([]);
     setShowResults(false);
     setCurrentExamId(null);
+    setCurrentAttemptId(null);
     setApiComplete(false);
     getSavedExams(user?.uid).then((history) => setSavedExams(history));
   };
@@ -569,7 +604,9 @@ export default function Home() {
     if (!exam) return;
     setUserAnswers(exam.questions.map((q) => ({ questionNum: q.number, answer: "" })));
     setShowResults(false);
+    setCurrentAttemptId(null);
     setTimeLeft(parseTimeLimit(exam.timeLimit));
+    setCurrentAttemptId(crypto.randomUUID());
     setState("taking");
   };
 
@@ -596,11 +633,12 @@ export default function Home() {
         updateExamScore(currentExamId, correct, 0, gradeTotal, user?.uid).then(() => {
           getSavedExams(user?.uid).then((history) => setSavedExams(history));
         });
+        if (currentAttemptId) void upsertPracticeAttempt(currentExamId, currentAttemptId, exam, graded, user?.uid);
       }
       return graded;
     });
     setShowResults(true);
-  }, [exam, currentExamId, user]);
+  }, [exam, currentExamId, currentAttemptId, user]);
 
   const selfGrade = (questionNum: number, grade: "correct" | "partial" | "incorrect") => {
     setUserAnswers((prev) => {
@@ -616,6 +654,7 @@ export default function Home() {
         updateExamScore(currentExamId, correct, partial, total, user?.uid).then(() => {
           getSavedExams(user?.uid).then((history) => setSavedExams(history));
         });
+        if (currentAttemptId && exam) void upsertPracticeAttempt(currentExamId, currentAttemptId, exam, updated, user?.uid);
       }
       return updated;
     });
@@ -905,6 +944,7 @@ export default function Home() {
                 onDragLeave={() => setIsDragActive(false)}
                 onFileInput={handleFileInput}
                 onRemoveFile={removeFile}
+                onFileRoleChange={updateFileRole}
                 onAnalyze={handleAnalyze}
                 onQuickGenerate={handleQuickGenerate}
                 onFastModeChange={setFastMode}
@@ -937,6 +977,7 @@ export default function Home() {
                   setGuidance((current) => ({ ...current, exactQuestionCount: count }));
                 }
               }}
+              onAnalysisChange={setAnalysis}
               onGenerate={handleGenerate}
             />
           )}
@@ -960,6 +1001,7 @@ export default function Home() {
               onUpdateAnswer={updateAnswer}
               onSubmit={submitExam}
               onSelfGrade={selfGrade}
+              onPracticeWeakAreas={analysis?.blueprint && fileData.length > 0 ? handlePracticeWeakAreas : undefined}
               onBack={() => setState("exam")}
               examId={currentExamId}
             />
