@@ -196,7 +196,7 @@ export function validateRun(run, { requireVerifiedModel = false } = {}) {
   }
   if (!run?.model?.provider || !run?.model?.id) issues.push("Model identity is not recorded");
   if (!run?.model?.settings || typeof run.model.settings !== "object") issues.push("Inference settings are not recorded");
-  if (requireVerifiedModel && run?.model?.identityVerified !== true) {
+  if (requireVerifiedModel && !run?.failure && run?.model?.identityVerified !== true) {
     issues.push("Exact model identity is not verified");
   }
   if (!run?.input?.sha256) issues.push("Input hash is not recorded");

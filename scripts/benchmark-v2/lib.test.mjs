@@ -55,6 +55,23 @@ describe("Benchmark 002 harness", () => {
     expect(result.issues).toContain("Exact model identity is not verified");
   });
 
+  it("retains failed attempts without requiring completed model attestation", () => {
+    const result = validateRun({
+      benchmarkVersion: 2,
+      runId: "run-failed",
+      datasetId: "dataset-1",
+      track: "product-default",
+      candidate: "jeff",
+      repeat: 1,
+      startedAt: "2026-08-09T00:00:00.000Z",
+      completedAt: "2026-08-09T00:01:00.000Z",
+      model: { provider: "google", id: "configured-model", settings: {} },
+      input: { sha256: "abc" },
+      failure: { message: "Compiler rejected the draft" },
+    }, { requireVerifiedModel: true });
+    expect(result).toEqual({ valid: true, issues: [] });
+  });
+
   it("calculates aggregate uncertainty", () => {
     expect(mean([80, 90, 100])).toBe(90);
     expect(sampleStandardDeviation([80, 90, 100])).toBe(10);

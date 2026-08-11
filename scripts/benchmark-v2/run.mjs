@@ -180,17 +180,20 @@ async function runJeff(files) {
         : undefined,
     },
   });
-  if (!analysis.modelExecution?.id || !generated.modelExecution?.id) {
+  const generationExecutions = generated.modelExecutions?.length
+    ? generated.modelExecutions
+    : generated.modelExecution ? [generated.modelExecution] : [];
+  if (!analysis.modelExecution?.id || generationExecutions.some((execution) => !execution.id) || generationExecutions.length === 0) {
     throw new Error("JEFF did not return verifiable model execution metadata");
   }
-  const actualModels = [analysis.modelExecution.id, ...(generated.trace?.modelIds || [generated.modelExecution.id])];
+  const actualModels = [analysis.modelExecution.id, ...generationExecutions.map((execution) => execution.id)];
   return {
     model: {
       provider: "google",
       id: [...new Set(actualModels)].join(" + "),
       settings: {
         workflow: "JEFF analyze + generate",
-        calls: 1 + (generated.trace?.modelCalls || 1),
+        calls: 1 + generationExecutions.length,
         thinkingLevel: "minimal generation, low verification and repair",
         actualModels,
       },
@@ -198,7 +201,11 @@ async function runJeff(files) {
     },
     usage: {
       analysis: analysis.modelExecution.usage ?? null,
-      generation: generated.modelExecution.usage ?? null,
+      generation: generationExecutions.map((execution, index) => ({
+        call: index + 1,
+        model: execution.id,
+        usage: execution.usage ?? null,
+      })),
     },
     exam: generated.exam,
     candidateMetadata: {

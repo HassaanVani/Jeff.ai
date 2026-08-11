@@ -91,16 +91,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let modelExecution: ModelExecutionMetadata | undefined;
+    const modelExecutions: ModelExecutionMetadata[] = [];
     const { exam, validation, blueprint, trace } = await generateExam(
       parts,
       analysis,
       options,
       guidance,
-      (metadata) => { modelExecution = metadata; },
+      (metadata) => { modelExecutions.push(metadata); },
       extractedText
     );
-    return NextResponse.json({ success: true, exam, validation, analysis, blueprint, trace, modelExecution });
+    return NextResponse.json({
+      success: true,
+      exam,
+      validation,
+      analysis,
+      blueprint,
+      trace,
+      modelExecution: modelExecutions.at(-1),
+      modelExecutions,
+    });
   } catch (error) {
     // A failed AI attempt should not consume a generation credit. The atomic
     // reservation above still prevents concurrent requests from bypassing quota.
