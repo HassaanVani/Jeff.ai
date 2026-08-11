@@ -1,0 +1,38 @@
+{
+  "id": "engineering-dynamics-final",
+  "course": "Engineering Dynamics",
+  "discipline": "mechanical-engineering",
+  "instructorPseudonym": "ocw-dynamics-2011",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/engineering-dynamics-final/sources/quiz-1.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/quiz-1-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/quiz-2.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/quiz-2-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/recitation-10.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/recitation-11.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/engineering-dynamics-final/sources/recitation-12.pdf", "role": "lecture-notes", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": { "totalPoints": 100, "timeLimitMinutes": 90, "additionalInstructions": "The final is closed book. Three double-sided note sheets and calculators are allowed." },
+  "heldOut": { "profilePath": null, "privateExamPath": "engineering-dynamics-final/targets/final.pdf", "privateSolutionPath": "engineering-dynamics-final/targets/final-solutions.pdf", "complete": true },
+  "permissions": { "privateEvaluationAllowed": true, "internalResearchOnly": true, "commercialPublicationAllowed": false, "licenseReviewRequired": true },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "quiz-1", "localFile": "quiz-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz1/" },
+      { "id": "quiz-1-solutions", "localFile": "quiz-1-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz1sol/" },
+      { "id": "quiz-2", "localFile": "quiz-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz2/" },
+      { "id": "quiz-2-solutions", "localFile": "quiz-2-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz2_sol-1/" },
+      { "id": "recitation-10", "localFile": "recitation-10.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec10note1/" },
+      { "id": "recitation-11", "localFile": "recitation-11.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec11note1/" },
+      { "id": "recitation-12", "localFile": "recitation-12.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec12note1/" }
+    ],
+    "targets": [
+      { "id": "final", "localFile": "final.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_final/" },
+      { "id": "final-solutions", "localFile": "final-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_finsol/" }
+    ]
+  },
+  "limitations": ["Public targets may be present in model training data.", "MIT OCW licensing has not been cleared for commercial publication."]
+}

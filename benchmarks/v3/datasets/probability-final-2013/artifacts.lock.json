@@ -1,0 +1,62 @@
+{
+  "benchmarkVersion": 3,
+  "datasetId": "probability-final-2013",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "spring-2009-final",
+      "scope": "source",
+      "localFile": "spring-2009-final.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_s09/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/3c8ab5eef0c4c049599cd89e0129389b_MIT6_041SCF13_final_s09.pdf",
+      "bytes": 687321,
+      "sha256": "91545b554c10a73f8bfa13494ff0dc878533db462e37e37cc4a86051523acbf6"
+    },
+    {
+      "id": "spring-2009-solutions",
+      "scope": "source",
+      "localFile": "spring-2009-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_finl_s09_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/1b04056aa8ce6d7617ca0dafe875511e_MIT6_041SCF13_finl_s09_sol.pdf",
+      "bytes": 729979,
+      "sha256": "1c95ccd2f9b27c377398b4b246fe636ec37f93d26c3fe17b20ca1631dfa73775"
+    },
+    {
+      "id": "fall-2009-final",
+      "scope": "source",
+      "localFile": "fall-2009-final.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_f09/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/366ba5189ff589206a34694d36559dea_MIT6_041SCF13_final_f09.pdf",
+      "bytes": 720413,
+      "sha256": "18aeb6fee252abaf5bc36b912b31faa1732ae58881406512553989c1291d8b3a"
+    },
+    {
+      "id": "fall-2009-solutions",
+      "scope": "source",
+      "localFile": "fall-2009-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_fin_f09_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/18c78ae1f1a76986cc1e17242eab6abd_MIT6_041SCF13_fin_f09_sol.pdf",
+      "bytes": 632728,
+      "sha256": "13e82b9f01f19be6320b59dda388f10e3a99126f2f57771aaec831f662a3c2bf"
+    },
+    {
+      "id": "final",
+      "scope": "target",
+      "localFile": "final.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/f8f6e35a64a91e44928bc8da702a0b65_MIT6_041SCF13_final.pdf",
+      "bytes": 745004,
+      "sha256": "8747e270a0895db8c938e5b47837a7d920c0571d52463b006479b1c374fb6b82"
+    },
+    {
+      "id": "final-solutions",
+      "scope": "target",
+      "localFile": "final-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/891dab0751c429dba608b08d051d476a_MIT6_041SCF13_final_sol.pdf",
+      "bytes": 679989,
+      "sha256": "68cc549091f1f49b9f8a69e5a9e197bf3a4df4b1bd509ca306cce6d3b9041754"
+    }
+  ]
+}

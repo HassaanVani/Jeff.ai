@@ -1,0 +1,116 @@
+{
+  "benchmarkVersion": 3,
+  "datasetId": "linear-algebra-exam-3",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "exam-1",
+      "scope": "source",
+      "localFile": "exam-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/170cb8d5b8ee2a2c170d611f87d0525d_MIT18_06SCF11_ex1.pdf",
+      "bytes": 112855,
+      "sha256": "9cea52d6085ef66e1c142b829c3a42d92e1acdb37fecf69073c83ed4c0faec1e"
+    },
+    {
+      "id": "exam-1-solutions",
+      "scope": "source",
+      "localFile": "exam-1-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex1s/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/ae27336edabea99bcde8649185987f5b_MIT18_06SCF11_ex1s.pdf",
+      "bytes": 169695,
+      "sha256": "8b3a1d25b21a432731f5a21cf5ed1008d18cf3bd809afa915fdb698db8e56527"
+    },
+    {
+      "id": "exam-2",
+      "scope": "source",
+      "localFile": "exam-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex2/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/2a49ca623b8057f0b8dbcccc252db815_MIT18_06SCF11_ex2.pdf",
+      "bytes": 127455,
+      "sha256": "681309c6260a821a08f7636ec7f3e97a76b8faacf0fe29485bb761c4e5cabf25"
+    },
+    {
+      "id": "exam-2-solutions",
+      "scope": "source",
+      "localFile": "exam-2-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex2s/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/c224c7a55a1acaf364d0ff4f01b057b2_MIT18_06SCF11_ex2s.pdf",
+      "bytes": 168650,
+      "sha256": "9d4f7c54b0de32c8143ba392a2cc1f2c31b2cbad76cb2e04d016585a0e350251"
+    },
+    {
+      "id": "unit-3-note-1",
+      "scope": "source",
+      "localFile": "unit-3-note-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-1sum/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/804ab1e53134741d2044d241b50a285e_MIT18_06SCF11_Ses3.1sum.pdf",
+      "bytes": 121689,
+      "sha256": "99cbd6d4207d560b3d6affdc48a8528d2a059a10363e07417ab2d0fc1dbd8c27"
+    },
+    {
+      "id": "unit-3-note-2",
+      "scope": "source",
+      "localFile": "unit-3-note-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-2sum/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/53f17d47bf99d26fdc472b3177c256a8_MIT18_06SCF11_Ses3.2sum.pdf",
+      "bytes": 147450,
+      "sha256": "950e648a762b0acfc5a23a478dd0de1334b2ed5e3eaabc0763b4859f464b29f0"
+    },
+    {
+      "id": "unit-3-note-3",
+      "scope": "source",
+      "localFile": "unit-3-note-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-3sum/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/d163e012754258d3b374548504d8a18a_MIT18_06SCF11_Ses3.3sum.pdf",
+      "bytes": 189464,
+      "sha256": "b558152cfa497e6185f15c53e19ba354091461b6524e1fd9f8707024ec1f2ea7"
+    },
+    {
+      "id": "unit-3-note-4",
+      "scope": "source",
+      "localFile": "unit-3-note-4.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-4sum/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/6e1f793f6c25fd39e002c100e278bf1b_MIT18_06SCF11_Ses3.4sum.pdf",
+      "bytes": 147476,
+      "sha256": "ee62506e24d99ce6a9c4868811e4ceb63de48f517d11c477812186ea16bf1da2"
+    },
+    {
+      "id": "unit-3-note-5",
+      "scope": "source",
+      "localFile": "unit-3-note-5.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-5sum/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/d273f75ee2552a5c3c35ccab37e5edce_MIT18_06SCF11_Ses3.5sum.pdf",
+      "bytes": 140601,
+      "sha256": "d3d42fe7848da2179290b7157d92414e1e74c130b1b8b1a184e315a71066623a"
+    },
+    {
+      "id": "exam-3-review",
+      "scope": "source",
+      "localFile": "exam-3-review.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/exam-3-review-1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/298b92329936c45bd90c7f90b605879b_HgC1l_6ySkc.pdf",
+      "bytes": 61957,
+      "sha256": "fa6c697e18809beb1bccab7b85a26a690405fec15b904f32c96e7905a1a32c5b"
+    },
+    {
+      "id": "exam-3",
+      "scope": "target",
+      "localFile": "exam-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/067b49baff2de3b7133794b52b824d36_MIT18_06SCF11_ex3.pdf",
+      "bytes": 141174,
+      "sha256": "866089fd49b20cabb28e622dc48e1f6b68f8d72d8c86dbbf61e954421888e48f"
+    },
+    {
+      "id": "exam-3-solutions",
+      "scope": "target",
+      "localFile": "exam-3-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3s/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/92b86aaa4f5f4cce178c69faeb52039e_MIT18_06SCF11_ex3s.pdf",
+      "bytes": 79203,
+      "sha256": "9b956c10752bbb75d3f4abc47080023b341e8173b3f5173af5af6abaaf1e291b"
+    }
+  ]
+}

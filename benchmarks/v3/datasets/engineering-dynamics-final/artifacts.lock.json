@@ -1,0 +1,89 @@
+{
+  "benchmarkVersion": 3,
+  "datasetId": "engineering-dynamics-final",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "quiz-1",
+      "scope": "source",
+      "localFile": "quiz-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/7a2f30ad432fa72ca2c96ee63c4e0257_MIT2_003SCF11_Quiz1.pdf",
+      "bytes": 437663,
+      "sha256": "0059eb9c13662dc12db401094ee06085155f345c1a369df5c7e7ffb9b09e10ea"
+    },
+    {
+      "id": "quiz-1-solutions",
+      "scope": "source",
+      "localFile": "quiz-1-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz1sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/7b0fad6d9faf481decab98f429149620_MIT2_003SCF11_quiz1Sol.pdf",
+      "bytes": 536926,
+      "sha256": "84ecc479b38a866f641fde0acf6f95a6cd1711d37c9e6811e690086cb7df6f68"
+    },
+    {
+      "id": "quiz-2",
+      "scope": "source",
+      "localFile": "quiz-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz2/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/4a10552b5450f9cd994f1c165d58969a_MIT2_003SCF11_quiz2.pdf",
+      "bytes": 623465,
+      "sha256": "2dc489dfaef445dda6e3572a16222e1ef450dc8d2020c6998ca540df5f4e80db"
+    },
+    {
+      "id": "quiz-2-solutions",
+      "scope": "source",
+      "localFile": "quiz-2-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_quiz2_sol-1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/84c208c9c48ad9bdd2f7bb832ceae96c_MIT2_003SCF11_quiz2_sol.pdf",
+      "bytes": 585333,
+      "sha256": "f89c8ac485759647ad29d41524dff05df66be88c4eb547f8e0d1978e5ab2a980"
+    },
+    {
+      "id": "recitation-10",
+      "scope": "source",
+      "localFile": "recitation-10.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec10note1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/e2815ee7e1e2ab35a895bbfcc5745de9_MIT2_003SCF11_rec10note1.pdf",
+      "bytes": 1003932,
+      "sha256": "9ff806145bd5ba16a93f67c1ef5647c7849ca0b7c18f3ef75b9e8c8d67164922"
+    },
+    {
+      "id": "recitation-11",
+      "scope": "source",
+      "localFile": "recitation-11.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec11note1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/9489ed1826287bc2d2200b0c5bbcbeb4_MIT2_003SCF11_rec11note1.pdf",
+      "bytes": 752140,
+      "sha256": "df63c6039f63697ee9ee3df9eb2ef1989dd52ac5dfdfeecb88297e71f7ab7c9d"
+    },
+    {
+      "id": "recitation-12",
+      "scope": "source",
+      "localFile": "recitation-12.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_rec12note1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/650ea2d4579aa784f6e46044188560b0_MIT2_003SCF11_rec12note1.pdf",
+      "bytes": 265209,
+      "sha256": "f3617652648bc6a50290cbd7a637bb66894ec8066793853eaf9882180e157d5f"
+    },
+    {
+      "id": "final",
+      "scope": "target",
+      "localFile": "final.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_final/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/dc89c1bce90c50b979ebc4db005fdf12_MIT2_003SCF11_final.pdf",
+      "bytes": 744961,
+      "sha256": "162f37d231830b98461be5a25238cbc358809edd068d27afd5d951bf73570de7"
+    },
+    {
+      "id": "final-solutions",
+      "scope": "target",
+      "localFile": "final-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/resources/mit2_003scf11_finsol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/150be0ee05330a8edbc57046f57f21ce_MIT2_003SCF11_finSol.pdf",
+      "bytes": 215975,
+      "sha256": "fc6ff9520e0956cf28338d3b894020b4ad1022bafc6fd7aba3a7e84f29a5fcf8"
+    }
+  ]
+}

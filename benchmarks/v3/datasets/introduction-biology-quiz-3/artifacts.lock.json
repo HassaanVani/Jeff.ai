@@ -1,0 +1,62 @@
+{
+  "benchmarkVersion": 3,
+  "datasetId": "introduction-biology-quiz-3",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "quiz-1-practice",
+      "scope": "source",
+      "localFile": "quiz-1-practice.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/4d4399578803614743677242376ab2d8_quiz1prac.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/4d4399578803614743677242376ab2d8_quiz1prac.pdf",
+      "bytes": 188680,
+      "sha256": "333147a0fdcb3fb8537efa91c0a88c6847acd2ab15724ed2024e41eb20f9044b"
+    },
+    {
+      "id": "quiz-1-solutions",
+      "scope": "source",
+      "localFile": "quiz-1-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/c3dbc5c91f2e5ba864253b42d5268b25_quiz1s.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/c3dbc5c91f2e5ba864253b42d5268b25_quiz1s.pdf",
+      "bytes": 281034,
+      "sha256": "ec9cb6b346c5537b8bd4f6628674a871ed74796ab3dde49bffdc511a2e03d4f4"
+    },
+    {
+      "id": "quiz-2-practice",
+      "scope": "source",
+      "localFile": "quiz-2-practice.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/979a09f308b8cb6f9fd0d7f3178fb6e7_quiz2prac.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/979a09f308b8cb6f9fd0d7f3178fb6e7_quiz2prac.pdf",
+      "bytes": 258182,
+      "sha256": "9b070c7c9bc0b4ec1ff206a207e2636057e5b491a4b92c801e532f611566b5fe"
+    },
+    {
+      "id": "quiz-2-solutions",
+      "scope": "source",
+      "localFile": "quiz-2-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/5d8cbd80f1616bff38e10769fb97951e_quiz2s.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/5d8cbd80f1616bff38e10769fb97951e_quiz2s.pdf",
+      "bytes": 753844,
+      "sha256": "26a6ccb976f4fc68e60eb6c29459d62836e713a888225f95bf5ac4f50bea4605"
+    },
+    {
+      "id": "quiz-3-practice",
+      "scope": "source",
+      "localFile": "quiz-3-practice.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/8c0d4ed45cbf0b158325e62cb75635fd_quiz3prac.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/8c0d4ed45cbf0b158325e62cb75635fd_quiz3prac.pdf",
+      "bytes": 274726,
+      "sha256": "65a043f8229025d9878c83b5b0acc15f0d4a74cd82204e9dbd46bbfcdc144abf"
+    },
+    {
+      "id": "quiz-3",
+      "scope": "target",
+      "localFile": "quiz-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/7b23d7cd3037eea9e8af6cc07fc80676_quiz3a.pdf",
+      "resolvedUrl": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/7b23d7cd3037eea9e8af6cc07fc80676_quiz3a.pdf",
+      "bytes": 185343,
+      "sha256": "bdf3830f4d866e06584297d178e854690192e06108bb90115ff487f5094c6052"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "chemical-science-exam-4",
+  "course": "Principles of Chemical Science",
+  "discipline": "chemistry",
+  "instructorPseudonym": "ocw-chemistry-2014",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-1.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-1-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-2.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-2-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-3.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-3-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/practice-exam-3.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/practice-exam-3-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/chemical-science-exam-4/sources/exam-4-equation-sheet.pdf", "role": "review-sheet", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": { "additionalInstructions": "Exam 4 covers transition metals, oxidation-reduction reactions, and the first two chemical kinetics lectures. Earlier topics may be combined with these topics." },
+  "heldOut": { "profilePath": null, "privateExamPath": "chemical-science-exam-4/targets/exam-4.pdf", "privateSolutionPath": "chemical-science-exam-4/targets/exam-4-solutions.pdf", "complete": true },
+  "permissions": { "privateEvaluationAllowed": true, "internalResearchOnly": true, "commercialPublicationAllowed": false, "licenseReviewRequired": true },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "exam-1", "localFile": "exam-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1/" },
+      { "id": "exam-1-solutions", "localFile": "exam-1-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1sol/" },
+      { "id": "exam-2", "localFile": "exam-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam2/" },
+      { "id": "exam-2-solutions", "localFile": "exam-2-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam2sol/" },
+      { "id": "exam-3", "localFile": "exam-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam3/" },
+      { "id": "exam-3-solutions", "localFile": "exam-3-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam3sol/" },
+      { "id": "practice-exam-3", "localFile": "practice-exam-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam3/" },
+      { "id": "practice-exam-3-solutions", "localFile": "practice-exam-3-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam3sol/" },
+      { "id": "exam-4-equation-sheet", "localFile": "exam-4-equation-sheet.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4equsheet/" }
+    ],
+    "targets": [
+      { "id": "exam-4", "localFile": "exam-4.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4/" },
+      { "id": "exam-4-solutions", "localFile": "exam-4-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4sol/" }
+    ]
+  },
+  "limitations": ["Public targets may be present in model training data.", "MIT OCW licensing has not been cleared for commercial publication."]
+}

@@ -1,0 +1,107 @@
+{
+  "benchmarkVersion": 3,
+  "datasetId": "chemical-science-exam-4",
+  "license": "CC BY-NC-SA 4.0",
+  "targetsDownloaded": true,
+  "artifacts": [
+    {
+      "id": "exam-1",
+      "scope": "source",
+      "localFile": "exam-1.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/cb4c00467c3a9c8687d8ad80b6ce5eaa_MIT5_111F14_Exam1.pdf",
+      "bytes": 977677,
+      "sha256": "6b9abd4b71aebdf345d74a288c6089b653153cd19495daf126a87befa575f74d"
+    },
+    {
+      "id": "exam-1-solutions",
+      "scope": "source",
+      "localFile": "exam-1-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam1sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/c41356ded1d25362b853ecff6a5baed0_MIT5_111F14_Exam1Sol.pdf",
+      "bytes": 180562,
+      "sha256": "ddddf20a5059664963b016c6fa18f4149097f345f6c956e59427f894f8d258a6"
+    },
+    {
+      "id": "exam-2",
+      "scope": "source",
+      "localFile": "exam-2.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam2/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/86ca492efc4bfd847a8b76f7b84e0f4f_MIT5_111F14_Exam2.pdf",
+      "bytes": 563068,
+      "sha256": "efee0e626f86d2f14ca42ff96fc61c03437a4f56b08eb9b05646b4aa38d7377a"
+    },
+    {
+      "id": "exam-2-solutions",
+      "scope": "source",
+      "localFile": "exam-2-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam2sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/e58def6b3e152854d1106927d6bd65fb_MIT5_111F14_Exam2Sol.pdf",
+      "bytes": 344642,
+      "sha256": "83354119c6ed2d8c049873b085d8e805d0edfffa7c95bc7e485ac38c48f3ff57"
+    },
+    {
+      "id": "exam-3",
+      "scope": "source",
+      "localFile": "exam-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam3/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/0d8b01b9fb7a3f651d7a905079666c68_MIT5_111F14_Exam3.pdf",
+      "bytes": 556237,
+      "sha256": "1e453fc05d0d67a90f0b7265bd93c40b3d257cbefcdb92cf64685fcc28481567"
+    },
+    {
+      "id": "exam-3-solutions",
+      "scope": "source",
+      "localFile": "exam-3-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam3sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/d6c8a7323b4a88727f26411486ee3da7_MIT5_111F14_Exam3Sol.pdf",
+      "bytes": 467919,
+      "sha256": "d097ee59468c8de482467a8a0e429bc61de3c92dbfdd75e7f08997eff6fd4651"
+    },
+    {
+      "id": "practice-exam-3",
+      "scope": "source",
+      "localFile": "practice-exam-3.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam3/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/068761143e68bcc22dd79d22a8ab3bb6_MIT5_111F14_PractExam3.pdf",
+      "bytes": 152636,
+      "sha256": "4db863772d7803a37f57c88f6dafb4f7a1f1e84a263bf6ea8f0206a44ebf4282"
+    },
+    {
+      "id": "practice-exam-3-solutions",
+      "scope": "source",
+      "localFile": "practice-exam-3-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_practexam3sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/aa32fb79e9a625ddf766da285a3d5da5_MIT5_111F14_PractExam3Sol.pdf",
+      "bytes": 192159,
+      "sha256": "3f23e603ca73e93a517bad9fd71bad20c4d742b8f40518453f30ff95148e6bbe"
+    },
+    {
+      "id": "exam-4-equation-sheet",
+      "scope": "source",
+      "localFile": "exam-4-equation-sheet.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4equsheet/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/d2361f56afa3de7ab8f29723e14952fb_MIT5_111F14_Exam4EquSheet.pdf",
+      "bytes": 174910,
+      "sha256": "514a4f7d826c4d2ccb1a55d33dca0227d5b258a01f3a355ea081e24f5046c6c6"
+    },
+    {
+      "id": "exam-4",
+      "scope": "target",
+      "localFile": "exam-4.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/2e58dd276be56ee03521ee7922e61413_MIT5_111F14_Exam4.pdf",
+      "bytes": 1595896,
+      "sha256": "a8029aa319dcbe181742e45adcf586a402b4ce9edef47a9fcd54ee8d9349396e"
+    },
+    {
+      "id": "exam-4-solutions",
+      "scope": "target",
+      "localFile": "exam-4-solutions.pdf",
+      "resourcePage": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/resources/mit5_111f14_exam4sol/",
+      "resolvedUrl": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/edc55dfc741da20ba337a00ab434dad3_MIT5_111F14_Exam4Sol.pdf",
+      "bytes": 234276,
+      "sha256": "e7f990a8ee3749aadc198e7bd8506470824a89832bdcca3f56a95b13a6ce5ab1"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "benchmarkVersion": 3,
+  "status": "sealed-ready",
+  "taskVersion": "3.0.0",
+  "rubricVersion": "3.0.0",
+  "inputLimits": {
+    "maximumFiles": 10,
+    "maximumBytesPerFile": 18874368,
+    "maximumTotalBytes": 18874368
+  },
+  "publicationGates": {
+    "minimumEligibleDatasets": 5,
+    "minimumDisciplines": 3,
+    "minimumRunsPerCandidatePerDataset": 3,
+    "minimumIndependentGraders": 3,
+    "minimumGraderFamilies": 2,
+    "requireCompleteHeldOutExam": true,
+    "requireProductDefaultTrack": true,
+    "requireEqualBudgetTrack": true,
+    "requireRecordedModelIdentity": true,
+    "requireRecordedInferenceSettings": true,
+    "requireFailureAccounting": true,
+    "requireCompilerTraceForJeff": true
+  },
+  "tracks": {
+    "product-default": {
+      "description": "Same raw files and short task; each product uses its normal workflow.",
+      "requiredCandidates": ["jeff", "generic-gemini"],
+      "supplementalCandidates": [],
+      "deferredCandidates": ["generic-chatgpt"]
+    },
+    "equal-budget": {
+      "description": "Same raw input representation, model-call ceiling, and output-token budget.",
+      "requiredCandidates": ["jeff", "generic-gemini"],
+      "supplementalCandidates": [],
+      "deferredCandidates": ["generic-chatgpt"]
+    }
+  },
+  "reporting": {
+    "includeMean": true,
+    "includeStandardDeviation": true,
+    "includeConfidenceInterval95": true,
+    "includeEveryRun": true,
+    "includeEveryGrader": true,
+    "includeFailures": true,
+    "banSingleRunLeaderboard": true
+  }
+}

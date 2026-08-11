@@ -1,0 +1,51 @@
+{
+  "id": "linear-algebra-exam-3",
+  "course": "Linear Algebra",
+  "discipline": "mathematics",
+  "instructorPseudonym": "ocw-linear-algebra-2011",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/linear-algebra-exam-3/sources/exam-1.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/exam-1-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/exam-2.pdf", "role": "past-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/exam-2-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/unit-3-note-1.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/unit-3-note-2.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/unit-3-note-3.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/unit-3-note-4.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/unit-3-note-5.pdf", "role": "lecture-notes", "mimeType": "application/pdf" },
+    { "path": "../../cache/linear-algebra-exam-3/sources/exam-3-review.pdf", "role": "review-sheet", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": {
+    "additionalInstructions": "The next assessment is Exam 3 for the Positive Definite Matrices and Applications unit."
+  },
+  "heldOut": {
+    "profilePath": null,
+    "privateExamPath": "linear-algebra-exam-3/targets/exam-3.pdf",
+    "privateSolutionPath": "linear-algebra-exam-3/targets/exam-3-solutions.pdf",
+    "complete": true
+  },
+  "permissions": { "privateEvaluationAllowed": true, "internalResearchOnly": true, "commercialPublicationAllowed": false, "licenseReviewRequired": true },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "exam-1", "localFile": "exam-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex1/" },
+      { "id": "exam-1-solutions", "localFile": "exam-1-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex1s/" },
+      { "id": "exam-2", "localFile": "exam-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex2/" },
+      { "id": "exam-2-solutions", "localFile": "exam-2-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex2s/" },
+      { "id": "unit-3-note-1", "localFile": "unit-3-note-1.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-1sum/" },
+      { "id": "unit-3-note-2", "localFile": "unit-3-note-2.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-2sum/" },
+      { "id": "unit-3-note-3", "localFile": "unit-3-note-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-3sum/" },
+      { "id": "unit-3-note-4", "localFile": "unit-3-note-4.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-4sum/" },
+      { "id": "unit-3-note-5", "localFile": "unit-3-note-5.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses3-5sum/" },
+      { "id": "exam-3-review", "localFile": "exam-3-review.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/exam-3-review-1/" }
+    ],
+    "targets": [
+      { "id": "exam-3", "localFile": "exam-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3/" },
+      { "id": "exam-3-solutions", "localFile": "exam-3-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3s/" }
+    ]
+  },
+  "limitations": ["Public targets may be present in model training data.", "MIT OCW licensing has not been cleared for commercial publication."]
+}

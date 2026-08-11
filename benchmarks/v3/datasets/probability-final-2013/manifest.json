@@ -1,0 +1,32 @@
+{
+  "id": "probability-final-2013",
+  "course": "Probabilistic Systems Analysis and Applied Probability",
+  "discipline": "probability",
+  "instructorPseudonym": "ocw-probability-2013",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/probability-final-2013/sources/spring-2009-final.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/probability-final-2013/sources/spring-2009-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/probability-final-2013/sources/fall-2009-final.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/probability-final-2013/sources/fall-2009-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": { "additionalInstructions": "The final is comprehensive, with emphasis on material after Quiz 2." },
+  "heldOut": { "profilePath": null, "privateExamPath": "probability-final-2013/targets/final.pdf", "privateSolutionPath": "probability-final-2013/targets/final-solutions.pdf", "complete": true },
+  "permissions": { "privateEvaluationAllowed": true, "internalResearchOnly": true, "commercialPublicationAllowed": false, "licenseReviewRequired": true },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "spring-2009-final", "localFile": "spring-2009-final.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_s09/" },
+      { "id": "spring-2009-solutions", "localFile": "spring-2009-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_finl_s09_sol/" },
+      { "id": "fall-2009-final", "localFile": "fall-2009-final.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_f09/" },
+      { "id": "fall-2009-solutions", "localFile": "fall-2009-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_fin_f09_sol/" }
+    ],
+    "targets": [
+      { "id": "final", "localFile": "final.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final/" },
+      { "id": "final-solutions", "localFile": "final-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/resources/mit6_041scf13_final_sol/" }
+    ]
+  },
+  "limitations": ["Public targets may be present in model training data.", "MIT OCW licensing has not been cleared for commercial publication."]
+}

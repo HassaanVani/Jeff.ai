@@ -1,0 +1,33 @@
+{
+  "id": "introduction-biology-quiz-3",
+  "course": "Introduction to Biology",
+  "discipline": "biology",
+  "instructorPseudonym": "ocw-biology-2004",
+  "eligibleForPublication": false,
+  "sourceFiles": [
+    { "path": "../../cache/introduction-biology-quiz-3/sources/quiz-1-practice.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/introduction-biology-quiz-3/sources/quiz-1-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/introduction-biology-quiz-3/sources/quiz-2-practice.pdf", "role": "practice-exam", "mimeType": "application/pdf" },
+    { "path": "../../cache/introduction-biology-quiz-3/sources/quiz-2-solutions.pdf", "role": "solutions", "mimeType": "application/pdf" },
+    { "path": "../../cache/introduction-biology-quiz-3/sources/quiz-3-practice.pdf", "role": "practice-exam", "mimeType": "application/pdf" }
+  ],
+  "knownExamConstraints": { "additionalInstructions": "The next assessment is Quiz 3 in the same course sequence." },
+  "heldOut": { "profilePath": null, "privateExamPath": "introduction-biology-quiz-3/targets/quiz-3.pdf", "complete": true },
+  "permissions": { "privateEvaluationAllowed": true, "internalResearchOnly": true, "commercialPublicationAllowed": false, "licenseReviewRequired": true },
+  "acquisition": {
+    "provider": "mit-ocw",
+    "coursePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/",
+    "license": "CC BY-NC-SA 4.0",
+    "sources": [
+      { "id": "quiz-1-practice", "localFile": "quiz-1-practice.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/4d4399578803614743677242376ab2d8_quiz1prac.pdf" },
+      { "id": "quiz-1-solutions", "localFile": "quiz-1-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/c3dbc5c91f2e5ba864253b42d5268b25_quiz1s.pdf" },
+      { "id": "quiz-2-practice", "localFile": "quiz-2-practice.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/979a09f308b8cb6f9fd0d7f3178fb6e7_quiz2prac.pdf" },
+      { "id": "quiz-2-solutions", "localFile": "quiz-2-solutions.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/5d8cbd80f1616bff38e10769fb97951e_quiz2s.pdf" },
+      { "id": "quiz-3-practice", "localFile": "quiz-3-practice.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/8c0d4ed45cbf0b158325e62cb75635fd_quiz3prac.pdf" }
+    ],
+    "targets": [
+      { "id": "quiz-3", "localFile": "quiz-3.pdf", "resourcePage": "https://ocw.mit.edu/courses/7-012-introduction-to-biology-fall-2004/7b23d7cd3037eea9e8af6cc07fc80676_quiz3a.pdf" }
+    ]
+  },
+  "limitations": ["No official solution file is paired with the held-out quiz.", "Public targets may be present in model training data.", "MIT OCW licensing has not been cleared for commercial publication."]
+}
