@@ -69,10 +69,10 @@ export async function POST(request: NextRequest) {
       reservedUid = authUser.uid;
     }
 
-    const { parts } = await processFiles(files, body.fastMode === true);
+    const { parts, extractedText } = await processFiles(files, body.fastMode === true);
     if (body.skipAnalysis === true || !analysis) {
       try {
-        analysis = await analyzeDocuments(parts, undefined, guidance);
+        analysis = await analyzeDocuments(parts, extractedText || undefined, guidance);
       } catch {
         analysis = {
           topics: [{ topic: "General", percentage: 100, subtopics: [] }],
@@ -92,14 +92,15 @@ export async function POST(request: NextRequest) {
     }
 
     let modelExecution: ModelExecutionMetadata | undefined;
-    const { exam, validation } = await generateExam(
+    const { exam, validation, blueprint, trace } = await generateExam(
       parts,
       analysis,
       options,
       guidance,
-      (metadata) => { modelExecution = metadata; }
+      (metadata) => { modelExecution = metadata; },
+      extractedText
     );
-    return NextResponse.json({ success: true, exam, validation, analysis, modelExecution });
+    return NextResponse.json({ success: true, exam, validation, analysis, blueprint, trace, modelExecution });
   } catch (error) {
     // A failed AI attempt should not consume a generation credit. The atomic
     // reservation above still prevents concurrent requests from bypassing quota.

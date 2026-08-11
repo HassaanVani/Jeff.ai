@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAnalysisPrompt, buildGenerationPrompt } from "./prompts";
 import type { AnalysisResult } from "./client";
+import { normalizeBlueprint } from "../jeff/blueprint";
 
 const analysis: AnalysisResult = {
   topics: [{ topic: "Revenue recognition", percentage: 100, subtopics: [] }],
@@ -19,9 +20,11 @@ const analysis: AnalysisResult = {
 
 describe("exam guidance prompts", () => {
   it("gives an explicit question count priority over detected and default counts", () => {
+    const blueprint = normalizeBlueprint(analysis, 12);
     const prompt = buildGenerationPrompt(
       analysis,
-      { numQuestions: 10 },
+      blueprint,
+      undefined,
       { exactQuestionCount: 12 }
     );
 
@@ -38,19 +41,20 @@ describe("exam guidance prompts", () => {
     };
 
     const analysisPrompt = buildAnalysisPrompt(undefined, guidance);
-    const generationPrompt = buildGenerationPrompt(analysis, undefined, guidance);
+    const generationPrompt = buildGenerationPrompt(analysis, normalizeBlueprint(analysis), undefined, guidance);
 
     for (const prompt of [analysisPrompt, generationPrompt]) {
-      expect(prompt).toContain("combine multiple related topics");
-      expect(prompt).toContain("Every question must require multiple");
+      expect(prompt).toMatch(/Combine related topics|mixed-topics/i);
+      expect(prompt).toMatch(/Every question (requires|must require) multiple/i);
       expect(prompt).toContain("Include one adjusting-entry scenario");
     }
   });
 
   it("sanity-checks inferred and explicit question counts", () => {
-    expect(buildGenerationPrompt({ ...analysis, detectedQuestionCount: 500 }))
-      .toContain("at least 30 questions");
-    expect(buildGenerationPrompt(analysis, undefined, { exactQuestionCount: -4 }))
+    const high = { ...analysis, detectedQuestionCount: 500 };
+    expect(buildGenerationPrompt(high, normalizeBlueprint(high)))
+      .toContain("exactly 30 questions");
+    expect(buildGenerationPrompt(analysis, normalizeBlueprint(analysis, -4), undefined, { exactQuestionCount: -4 }))
       .toContain("exactly 1 question");
   });
 });

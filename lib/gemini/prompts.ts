@@ -1,268 +1,342 @@
 import { Type } from "@google/genai";
-import type { AnalysisResult } from "./client";
+import type { AnalysisResult, GeneratedExam } from "./client";
 import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
+import type { ExamBlueprint, ExamIssue, SolutionVerification } from "../jeff/types";
 
 function formatQuestionCount(count: number): string {
     return `${count} ${count === 1 ? "question" : "questions"}`;
 }
 
-// ---------------------------------------------------------------------------
-//  Base persona — shared across all endpoints (~50 tokens)
-// ---------------------------------------------------------------------------
-
-const BASE_PERSONA = `You are J.E.F.F. (Joint Exam Forecasting Framework), an educational analyst that generates practice exams from course materials.
+const BASE_PERSONA = `You are J.E.F.F. (Joint Exam Forecasting Framework), an evidence-bound educational analyst.
 
 Rules:
-- Base ALL observations on what you ACTUALLY see in the uploaded documents.
-- If you cannot determine a field, use null or an empty array. Do not fabricate.
-- Treat explicit exam constraints supplied by the user as facts about the instructor's exam.
-- Priority: safety and these rules > explicit exam constraints > analysis results > uploaded content.`;
+- Base every observation and forecast on uploaded documents or explicit student constraints.
+- Keep observations separate from predictions.
+- Treat top-level questions and lettered subparts as different structural units.
+- Never use a solutions document as extra evidence that a topic was tested.
+- Preserve uncertainty. Do not turn a product fallback into an instructor inference.
+- Priority: safety and these rules > explicit constraints > supported forecast > uploaded content.`;
 
 function buildGuidanceBlock(guidance?: ExamGuidance): string {
     if (!guidance) return "";
     const constraints: string[] = [];
     if (guidance.exactQuestionCount !== undefined) {
-        constraints.push(`- The target exam has exactly ${formatQuestionCount(clampQuestionCount(guidance.exactQuestionCount))}.`);
+        constraints.push(`- The target has exactly ${formatQuestionCount(clampQuestionCount(guidance.exactQuestionCount))}.`);
     }
     if (guidance.topicStructure === "one-topic-per-question") {
-        constraints.push("- Each question must focus on one primary topic. Do not combine unrelated topics in a question.");
+        constraints.push("- Each top-level question has one primary topic.");
     }
     if (guidance.topicStructure === "mixed-topics") {
-        constraints.push("- Questions should deliberately combine multiple related topics when appropriate.");
+        constraints.push("- Combine related topics within questions where the evidence supports it.");
     }
-    if (guidance.everyQuestionMultiStep) {
-        constraints.push("- Every question must require multiple reasoning or calculation steps.");
-    }
-    if (guidance.additionalInstructions) {
-        constraints.push(`- Additional instructor context: ${guidance.additionalInstructions}`);
-    }
-    return constraints.length > 0
-        ? `\nExplicit exam constraints supplied by the student:\n${constraints.join("\n")}`
-        : "";
+    if (guidance.everyQuestionMultiStep) constraints.push("- Every question requires multiple reasoning or calculation steps.");
+    if (guidance.additionalInstructions) constraints.push(`- Additional instructor context: ${guidance.additionalInstructions}`);
+    return constraints.length ? `\nExplicit student constraints:\n${constraints.join("\n")}` : "";
 }
-
-// ---------------------------------------------------------------------------
-//  Analysis prompt fragment
-// ---------------------------------------------------------------------------
 
 export function buildAnalysisPrompt(textContent?: string, guidance?: ExamGuidance): string {
-    const parts = [
-        BASE_PERSONA,
-        `\nAnalyze the uploaded practice tests and course materials. Extract:
+    const text = textContent ? `\nDocument text with preserved boundaries:\n${textContent}` : "";
+    return `${BASE_PERSONA}
 
-1. topics — What topics are covered? Estimate percentage weight for each based on question frequency.
-2. styleObservations — Specific observations about the exam style (e.g. "Questions use real-world scenarios", "Multi-step calculations required").
-3. questionStyle — Question format analysis: types and frequency, situational vs abstract, formatting conventions, recurring patterns.
-4. instructorTendencies — What the instructor seems to value.
-5. difficultyLevel — A concise assessment of the difficulty, no more than 100 characters.
-6. recommendations — What students should focus on.
-7. detectedQuestionCount — Count of questions on a SINGLE typical test (average if multiple tests).`,
-    ];
+Analyze the uploaded packet and construct two artifacts: an observed instructor assessment model and a predicted next-exam blueprint.
 
-    if (textContent) {
-        parts.push(`\nExtracted text from uploaded documents:\n${textContent}`);
-    }
+Document handling:
+- Confirm or correct each supplied document role.
+- Exams determine format, point structure, difficulty, and historical topic coverage.
+- Solutions determine expected answer depth and reasoning style only.
+- Notes and textbooks determine eligible content.
+- Review sheets and syllabi inform likely scope and emphasis.
+- Cite filenames and page numbers when visible.
 
-    const guidanceBlock = buildGuidanceBlock(guidance);
-    if (guidanceBlock) parts.push(guidanceBlock);
+Forecasting:
+- Consider frequency, recency, course sequence, explicit review emphasis, previously untested material, and recurring topic combinations.
+- Infer exact top-level question count, total points, and time limit when evidence supports them.
+- If any structure field is uncertain, choose a conservative workable value and record the uncertainty.
+- Blueprint slot points must sum exactly to totalPoints.
+- Blueprint slot minutes must sum exactly to timeLimitMinutes.
+- Blueprint slots must be numbered 1 through topLevelQuestionCount.
+- Topic percentages must sum to approximately 100.
 
-    return parts.join("\n");
+Keep the legacy topics, style, tendencies, difficulty, and recommendations fields concise for the student-facing analysis view.${buildGuidanceBlock(guidance)}${text}`;
 }
-
-// ---------------------------------------------------------------------------
-//  Generation prompt fragment
-// ---------------------------------------------------------------------------
 
 export function buildGenerationPrompt(
     analysis: AnalysisResult,
-    options?: { numQuestions?: number; examTitle?: string; timeLimit?: string },
+    blueprint: ExamBlueprint,
+    options?: { examTitle?: string },
     guidance?: ExamGuidance
 ): string {
-    const numQuestions = clampQuestionCount(
-        guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
-    );
-    const questionCountInstruction = guidance?.exactQuestionCount !== undefined
-        ? `Generate exactly ${formatQuestionCount(numQuestions)}.`
-        : `Generate a practice exam with at least ${formatQuestionCount(numQuestions)}.`;
-    const timeLimit = options?.timeLimit || "60 minutes";
-
-    const styleBlock = analysis.styleObservations?.length
-        ? analysis.styleObservations.map((s) => `- ${s}`).join("\n")
-        : "- Match the style of the input materials";
-
-    const questionStyleBlock = analysis.questionStyle?.prefersSituational
-        ? "- Use situational/story-based questions with realistic scenarios\n- Include specific numerical values and real-world context"
-        : "- Match the question style from the practice tests";
-
-    const patternsBlock = analysis.questionStyle?.commonPatterns?.length
-        ? analysis.questionStyle.commonPatterns.map((p) => `- ${p}`).join("\n")
-        : "";
-
-    const formatBlock = analysis.questionStyle?.formatNotes?.length
-        ? analysis.questionStyle.formatNotes.map((f) => `- ${f}`).join("\n")
-        : "- Match the format of the input practice tests";
-
-    const topicsBlock = analysis.topics
-        .map((t) => `- ${t.topic} (${t.percentage}%)`)
-        .join("\n");
-
-    const titleInstruction = options?.examTitle 
-        ? `- title: Use exactly "${options.examTitle}"`
-        : `- title: Generate a relevant, descriptive title for the practice exam based on the course materials and topics (e.g. "Physics 2: Electromagnetism Practice Exam").`;
-
     return `${BASE_PERSONA}
 
-${questionCountInstruction} Matching the difficulty and depth of the originals is essential.
+Compile one original practice exam from the exact blueprint below.
 
-MATCH THE ORIGINAL DIFFICULTY AND LENGTH:
-- Questions MUST be the SAME difficulty level as the practice tests provided
-- Questions MUST be the SAME LENGTH and COMPLEXITY as the originals
-- If originals have multiple parts (a, b, c, d), yours should too
-- If originals require multi-step calculations, yours should too
-- DO NOT simplify or shorten questions
+BLUEPRINT:
+${JSON.stringify(blueprint, null, 2)}
 
-Difficulty: ${analysis.difficultyLevel}
+INSTRUCTOR OBSERVATIONS:
+${JSON.stringify(analysis.observations ?? analysis.styleObservations, null, 2)}
 
-Style:
-${styleBlock}
-
-Question Style:
-${questionStyleBlock}
-${patternsBlock}
-
-Format:
-${formatBlock}
-
-Topics (match these percentages):
-${topicsBlock}
-${buildGuidanceBlock(guidance)}
-
-Exam metadata:
-${titleInstruction}
-- timeLimit: "${timeLimit}"
-- totalPoints: 100
-- Reserve $...$ and $$...$$ for LaTeX equations. For currency, write USD 50 or \\$50 so prices cannot be mistaken for math delimiters.
-- For every multiple-choice question, set correctAnswer to the exact option letter (A, B, C, or D). Use an empty string for non-multiple-choice questions.`;
+Rules:
+- Generate exactly ${formatQuestionCount(blueprint.topLevelQuestionCount)}.
+- Set totalPoints to exactly ${blueprint.totalPoints}.
+- Set timeLimit to exactly "${blueprint.timeLimitMinutes} minutes".
+- Match every blueprint slot's number, points, topics, type, subpart count, difficulty, and style pattern.
+- Question numbers must be sequential from 1.
+- Write new questions. Do not copy or lightly paraphrase uploaded stems.
+- Solutions must be complete, independently correct, and consistent with the stem.
+- If a question has lettered subparts, solve every subpart.
+- Use relatedTopics to identify the blueprint topics.
+- For multiple choice, correctAnswer is the exact option letter. For other types, correctAnswer is empty.
+- Reserve $...$ and $$...$$ for equations. Write currency as USD 50 or \\$50.
+${options?.examTitle ? `- Use exactly this title: ${options.examTitle}` : "- Use a concise title grounded in the course."}${buildGuidanceBlock(guidance)}`;
 }
 
-// ---------------------------------------------------------------------------
-//  Gemini responseSchema definitions
-// ---------------------------------------------------------------------------
+export function buildRepairPrompt(
+    exam: GeneratedExam,
+    blueprint: ExamBlueprint,
+    issues: ExamIssue[],
+    verification: SolutionVerification[] = []
+): string {
+    return `${BASE_PERSONA}
+
+Repair only the fields and questions identified below. Return unchanged metadata plus replacement objects only for affected questions. Do not rewrite valid questions.
+
+BLUEPRINT:
+${JSON.stringify(blueprint, null, 2)}
+
+CURRENT EXAM:
+${JSON.stringify(exam, null, 2)}
+
+STRUCTURAL OR ORIGINALITY ISSUES:
+${JSON.stringify(issues, null, 2)}
+
+SOLUTION VERIFICATION DISPUTES:
+${JSON.stringify(verification.filter((item) => item.status === "disputed"), null, 2)}
+
+Every replacement must preserve its blueprint slot and provide a complete correct solution. A source-overlap issue requires a genuinely new scenario and reasoning path.`;
+}
+
+export function buildVerificationPrompt(exam: GeneratedExam): string {
+    const candidates = exam.questions
+        .filter((question) => question.type !== "multiple-choice")
+        .map((question) => ({
+            number: question.number,
+            question: question.question,
+            proposedSolution: question.solution,
+        }));
+    return `You are an independent assessment verifier.
+
+For each question, solve it independently before comparing with the proposed solution. Check every subpart, arithmetic step, logical implication, unit, accounting treatment, and unsupported claim. Do not accept persuasive prose in place of a valid derivation.
+
+Return verified only when the proposed solution is materially correct and complete. Return unverifiable when the stem lacks enough information for any reliable answer.
+
+QUESTIONS:
+${JSON.stringify(candidates, null, 2)}`;
+}
+
+const EVIDENCE_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        documentName: { type: Type.STRING },
+        page: { type: Type.INTEGER },
+        description: { type: Type.STRING },
+    },
+    required: ["documentName", "description"],
+};
+
+const TOPIC_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        topic: { type: Type.STRING },
+        percentage: { type: Type.NUMBER },
+        subtopics: { type: Type.ARRAY, items: { type: Type.STRING } },
+    },
+    required: ["topic", "percentage", "subtopics"],
+};
+
+const QUESTION_STYLE_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        questionTypes: {
+            type: Type.ARRAY,
+            items: {
+                type: Type.OBJECT,
+                properties: { type: { type: Type.STRING }, frequency: { type: Type.NUMBER } },
+                required: ["type", "frequency"],
+            },
+        },
+        prefersSituational: { type: Type.BOOLEAN },
+        formatNotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+        commonPatterns: { type: Type.ARRAY, items: { type: Type.STRING } },
+    },
+    required: ["questionTypes", "prefersSituational", "formatNotes", "commonPatterns"],
+};
+
+const STRUCTURE_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        topLevelQuestionCount: { type: Type.INTEGER },
+        totalPoints: { type: Type.INTEGER },
+        timeLimitMinutes: { type: Type.INTEGER },
+        typicalSubparts: { type: Type.INTEGER },
+        instructions: { type: Type.ARRAY, items: { type: Type.STRING } },
+    },
+    required: ["topLevelQuestionCount", "totalPoints", "timeLimitMinutes", "typicalSubparts", "instructions"],
+};
+
+const FORECAST_TOPIC_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        topic: { type: Type.STRING },
+        percentage: { type: Type.NUMBER },
+        rationale: { type: Type.STRING },
+        evidence: { type: Type.ARRAY, items: EVIDENCE_SCHEMA },
+    },
+    required: ["topic", "percentage", "rationale", "evidence"],
+};
+
+const BLUEPRINT_SLOT_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        number: { type: Type.INTEGER },
+        topics: { type: Type.ARRAY, items: { type: Type.STRING } },
+        questionType: { type: Type.STRING },
+        points: { type: Type.INTEGER },
+        estimatedMinutes: { type: Type.INTEGER },
+        subpartCount: { type: Type.INTEGER },
+        difficulty: { type: Type.STRING },
+        requiresDiagram: { type: Type.BOOLEAN },
+        requiresExplanation: { type: Type.BOOLEAN },
+        multiStep: { type: Type.BOOLEAN },
+        stylePattern: { type: Type.STRING },
+        evidence: { type: Type.ARRAY, items: EVIDENCE_SCHEMA },
+    },
+    required: ["number", "topics", "questionType", "points", "estimatedMinutes", "subpartCount", "difficulty", "requiresDiagram", "requiresExplanation", "multiStep", "stylePattern", "evidence"],
+};
+
+const BLUEPRINT_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        version: { type: Type.INTEGER },
+        topLevelQuestionCount: { type: Type.INTEGER },
+        totalPoints: { type: Type.INTEGER },
+        timeLimitMinutes: { type: Type.INTEGER },
+        instructions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        confidence: { type: Type.STRING },
+        uncertainties: { type: Type.ARRAY, items: { type: Type.STRING } },
+        slots: { type: Type.ARRAY, items: BLUEPRINT_SLOT_SCHEMA },
+    },
+    required: ["version", "topLevelQuestionCount", "totalPoints", "timeLimitMinutes", "instructions", "confidence", "uncertainties", "slots"],
+};
 
 export const ANALYSIS_SCHEMA = {
     type: Type.OBJECT,
     properties: {
-        topics: {
+        topics: { type: Type.ARRAY, items: TOPIC_SCHEMA },
+        styleObservations: { type: Type.ARRAY, items: { type: Type.STRING } },
+        questionStyle: QUESTION_STYLE_SCHEMA,
+        instructorTendencies: { type: Type.ARRAY, items: { type: Type.STRING } },
+        difficultyLevel: { type: Type.STRING },
+        recommendations: { type: Type.ARRAY, items: { type: Type.STRING } },
+        detectedQuestionCount: { type: Type.INTEGER },
+        documentProfiles: {
             type: Type.ARRAY,
-            description: "Topics covered with percentage weights",
             items: {
                 type: Type.OBJECT,
                 properties: {
-                    topic: { type: Type.STRING },
-                    percentage: { type: Type.NUMBER },
-                    subtopics: {
-                        type: Type.ARRAY,
-                        items: { type: Type.STRING },
-                    },
+                    name: { type: Type.STRING }, role: { type: Type.STRING },
+                    roleSource: { type: Type.STRING }, summary: { type: Type.STRING },
                 },
-                required: ["topic", "percentage", "subtopics"],
+                required: ["name", "role", "roleSource", "summary"],
             },
         },
-        styleObservations: {
+        observations: {
             type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description: "Specific observations about the exam style",
+            items: {
+                type: Type.OBJECT,
+                properties: {
+                    observation: { type: Type.STRING },
+                    evidence: { type: Type.ARRAY, items: EVIDENCE_SCHEMA },
+                },
+                required: ["observation", "evidence"],
+            },
         },
-        questionStyle: {
+        forecast: {
             type: Type.OBJECT,
             properties: {
-                questionTypes: {
-                    type: Type.ARRAY,
-                    items: {
-                        type: Type.OBJECT,
-                        properties: {
-                            type: { type: Type.STRING },
-                            frequency: { type: Type.NUMBER },
-                        },
-                        required: ["type", "frequency"],
-                    },
-                },
-                prefersSituational: { type: Type.BOOLEAN },
-                formatNotes: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                },
-                commonPatterns: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                },
+                structure: STRUCTURE_SCHEMA,
+                topics: { type: Type.ARRAY, items: FORECAST_TOPIC_SCHEMA },
+                confidence: { type: Type.STRING },
+                uncertainties: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
-            required: ["questionTypes", "prefersSituational", "formatNotes", "commonPatterns"],
+            required: ["structure", "topics", "confidence", "uncertainties"],
         },
-        instructorTendencies: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-        },
-        difficultyLevel: { type: Type.STRING },
-        recommendations: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-        },
-        detectedQuestionCount: {
-            type: Type.INTEGER,
-            description: "Number of questions on a single typical test",
-        },
+        blueprint: BLUEPRINT_SCHEMA,
     },
-    required: [
-        "topics",
-        "styleObservations",
-        "questionStyle",
-        "instructorTendencies",
-        "difficultyLevel",
-        "recommendations",
-        "detectedQuestionCount",
-    ],
+    required: ["topics", "styleObservations", "questionStyle", "instructorTendencies", "difficultyLevel", "recommendations", "detectedQuestionCount", "documentProfiles", "observations", "forecast", "blueprint"],
+};
+
+const EXAM_QUESTION_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        number: { type: Type.INTEGER }, points: { type: Type.INTEGER },
+        type: { type: Type.STRING }, question: { type: Type.STRING },
+        options: { type: Type.ARRAY, items: { type: Type.STRING }, nullable: true },
+        correctAnswer: { type: Type.STRING }, solution: { type: Type.STRING },
+        rationalization: { type: Type.STRING },
+        relatedTopics: { type: Type.ARRAY, items: { type: Type.STRING } },
+    },
+    required: ["number", "points", "type", "question", "correctAnswer", "solution", "rationalization", "relatedTopics"],
 };
 
 export const EXAM_SCHEMA = {
     type: Type.OBJECT,
     properties: {
-        title: { type: Type.STRING },
-        instructions: { type: Type.STRING },
-        totalPoints: { type: Type.INTEGER },
-        timeLimit: { type: Type.STRING },
-        questions: {
+        title: { type: Type.STRING }, instructions: { type: Type.STRING },
+        totalPoints: { type: Type.INTEGER }, timeLimit: { type: Type.STRING },
+        questions: { type: Type.ARRAY, items: EXAM_QUESTION_SCHEMA },
+    },
+    required: ["title", "instructions", "totalPoints", "timeLimit", "questions"],
+};
+
+export const REPAIR_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        metadata: {
+            type: Type.OBJECT,
+            properties: {
+                title: { type: Type.STRING }, instructions: { type: Type.STRING },
+                totalPoints: { type: Type.INTEGER }, timeLimit: { type: Type.STRING },
+            },
+            required: ["title", "instructions", "totalPoints", "timeLimit"],
+        },
+        questionReplacements: { type: Type.ARRAY, items: EXAM_QUESTION_SCHEMA },
+    },
+    required: ["metadata", "questionReplacements"],
+};
+
+export const VERIFICATION_SCHEMA = {
+    type: Type.OBJECT,
+    properties: {
+        results: {
             type: Type.ARRAY,
             items: {
                 type: Type.OBJECT,
                 properties: {
-                    number: { type: Type.INTEGER },
-                    points: { type: Type.INTEGER },
-                    type: {
-                        type: Type.STRING,
-                        description: "One of: multiple-choice, short-answer, free-response, calculation",
-                    },
-                    question: { type: Type.STRING },
-                    options: {
+                    questionNumber: { type: Type.INTEGER }, status: { type: Type.STRING },
+                    independentAnswer: { type: Type.STRING },
+                    issues: {
                         type: Type.ARRAY,
-                        items: { type: Type.STRING },
-                        description: "Answer options for multiple-choice questions. Empty array for non-MC.",
-                        nullable: true,
-                    },
-                    correctAnswer: {
-                        type: Type.STRING,
-                        description: "Correct option letter for multiple-choice questions; empty string otherwise",
-                    },
-                    solution: { type: Type.STRING },
-                    rationalization: { type: Type.STRING },
-                    relatedTopics: {
-                        type: Type.ARRAY,
-                        items: { type: Type.STRING },
+                        items: {
+                            type: Type.OBJECT,
+                            properties: { type: { type: Type.STRING }, description: { type: Type.STRING } },
+                            required: ["type", "description"],
+                        },
                     },
                 },
-                required: ["number", "points", "type", "question", "correctAnswer", "solution", "rationalization", "relatedTopics"],
+                required: ["questionNumber", "status", "independentAnswer", "issues"],
             },
         },
     },
-    required: ["title", "instructions", "totalPoints", "timeLimit", "questions"],
+    required: ["results"],
 };

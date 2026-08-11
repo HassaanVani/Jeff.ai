@@ -1,4 +1,5 @@
 import type { AnalysisResult } from "./gemini/client";
+import { DOCUMENT_ROLES, type DocumentRole, type ExamBlueprint } from "./jeff/types";
 import {
   MAX_QUESTION_COUNT,
   MIN_QUESTION_COUNT,
@@ -17,12 +18,15 @@ export interface ValidatedFileData {
   base64: string;
   mimeType: string;
   name: string;
+  role: DocumentRole;
 }
 
 export interface ValidatedGenerateOptions {
   numQuestions?: number;
   examTitle?: string;
   timeLimit?: string;
+  totalPoints?: number;
+  verifySolutions?: boolean;
 }
 
 export class RequestValidationError extends Error {
@@ -108,8 +112,106 @@ export function validateFiles(value: unknown): ValidatedFileData[] {
     if (!hasExpectedSignature(item.base64, mimeType)) {
       throw new RequestValidationError(`${name} does not match its declared file type`);
     }
-    return { base64: item.base64, mimeType, name };
+    const role = item.role === undefined ? "auto" : item.role;
+    if (typeof role !== "string" || !DOCUMENT_ROLES.includes(role as DocumentRole)) {
+      throw new RequestValidationError(`files[${index}].role is invalid`);
+    }
+    return { base64: item.base64, mimeType, name, role: role as DocumentRole };
   });
+}
+
+function parseEvidence(value: unknown, field: string) {
+  if (!Array.isArray(value) || value.length > 30) {
+    throw new RequestValidationError(`${field} is invalid`);
+  }
+  return value.map((entry, index) => {
+    if (!isRecord(entry)) throw new RequestValidationError(`${field}[${index}] is invalid`);
+    let page: number | undefined;
+    if (entry.page !== undefined && entry.page !== null) {
+      if (!Number.isInteger(entry.page) || (entry.page as number) < 1 || (entry.page as number) > 10_000) {
+        throw new RequestValidationError(`${field}[${index}].page is invalid`);
+      }
+      page = entry.page as number;
+    }
+    return {
+      documentName: requireString(entry.documentName, `${field}[${index}].documentName`, 255),
+      page,
+      description: requireString(entry.description, `${field}[${index}].description`, 500),
+    };
+  });
+}
+
+function parseBlueprint(value: unknown): ExamBlueprint | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) throw new RequestValidationError("analysis.blueprint is invalid");
+  const count = value.topLevelQuestionCount;
+  const totalPoints = value.totalPoints;
+  const timeLimitMinutes = value.timeLimitMinutes;
+  if (!Number.isInteger(count) || (count as number) < MIN_QUESTION_COUNT || (count as number) > MAX_QUESTION_COUNT) {
+    throw new RequestValidationError("analysis.blueprint.topLevelQuestionCount is invalid");
+  }
+  if (!Number.isInteger(totalPoints) || (totalPoints as number) < 1 || (totalPoints as number) > 1_000) {
+    throw new RequestValidationError("analysis.blueprint.totalPoints is invalid");
+  }
+  if (!Number.isInteger(timeLimitMinutes) || (timeLimitMinutes as number) < 1 || (timeLimitMinutes as number) > 1_440) {
+    throw new RequestValidationError("analysis.blueprint.timeLimitMinutes is invalid");
+  }
+  if (!Array.isArray(value.slots) || value.slots.length !== count) {
+    throw new RequestValidationError("analysis.blueprint.slots must match the question count");
+  }
+  const slots = value.slots.map((slot, index) => {
+    if (!isRecord(slot)) throw new RequestValidationError(`analysis.blueprint.slots[${index}] is invalid`);
+    const questionType = slot.questionType;
+    if (!["multiple-choice", "short-answer", "free-response", "calculation"].includes(String(questionType))) {
+      throw new RequestValidationError(`analysis.blueprint.slots[${index}].questionType is invalid`);
+    }
+    const difficulty = slot.difficulty;
+    if (!["routine", "transfer", "synthesis"].includes(String(difficulty))) {
+      throw new RequestValidationError(`analysis.blueprint.slots[${index}].difficulty is invalid`);
+    }
+    for (const [key, max] of [["points", 1_000], ["estimatedMinutes", 1_440], ["subpartCount", 20]] as const) {
+      if (!Number.isInteger(slot[key]) || (slot[key] as number) < (key === "subpartCount" ? 0 : 1) || (slot[key] as number) > max) {
+        throw new RequestValidationError(`analysis.blueprint.slots[${index}].${key} is invalid`);
+      }
+    }
+    for (const key of ["requiresDiagram", "requiresExplanation", "multiStep"] as const) {
+      if (typeof slot[key] !== "boolean") throw new RequestValidationError(`analysis.blueprint.slots[${index}].${key} is invalid`);
+    }
+    return {
+      number: index + 1,
+      topics: stringArray(slot.topics, `analysis.blueprint.slots[${index}].topics`, 10),
+      questionType: questionType as ExamBlueprint["slots"][number]["questionType"],
+      points: slot.points as number,
+      estimatedMinutes: slot.estimatedMinutes as number,
+      subpartCount: slot.subpartCount as number,
+      difficulty: difficulty as ExamBlueprint["slots"][number]["difficulty"],
+      requiresDiagram: slot.requiresDiagram as boolean,
+      requiresExplanation: slot.requiresExplanation as boolean,
+      multiStep: slot.multiStep as boolean,
+      stylePattern: requireString(slot.stylePattern, `analysis.blueprint.slots[${index}].stylePattern`, 500),
+      evidence: parseEvidence(slot.evidence, `analysis.blueprint.slots[${index}].evidence`),
+    };
+  });
+  const confidence = value.confidence;
+  if (!["low", "medium", "high"].includes(String(confidence))) {
+    throw new RequestValidationError("analysis.blueprint.confidence is invalid");
+  }
+  if (slots.reduce((sum, slot) => sum + slot.points, 0) !== totalPoints) {
+    throw new RequestValidationError("analysis.blueprint points do not sum to totalPoints");
+  }
+  if (slots.reduce((sum, slot) => sum + slot.estimatedMinutes, 0) !== timeLimitMinutes) {
+    throw new RequestValidationError("analysis.blueprint minutes do not sum to timeLimitMinutes");
+  }
+  return {
+    version: 1,
+    topLevelQuestionCount: count as number,
+    totalPoints: totalPoints as number,
+    timeLimitMinutes: timeLimitMinutes as number,
+    instructions: stringArray(value.instructions, "analysis.blueprint.instructions", 20),
+    confidence: confidence as ExamBlueprint["confidence"],
+    uncertainties: stringArray(value.uncertainties, "analysis.blueprint.uncertainties", 20),
+    slots,
+  };
 }
 
 export function validateAnalysis(value: unknown): AnalysisResult {
@@ -166,7 +268,7 @@ export function validateAnalysis(value: unknown): AnalysisResult {
     detectedQuestionCount = value.detectedQuestionCount as number;
   }
 
-  return {
+  const result: AnalysisResult = {
     topics,
     styleObservations: stringArray(value.styleObservations, "analysis.styleObservations"),
     questionStyle: {
@@ -180,6 +282,32 @@ export function validateAnalysis(value: unknown): AnalysisResult {
     recommendations: stringArray(value.recommendations, "analysis.recommendations"),
     detectedQuestionCount,
   };
+  result.blueprint = parseBlueprint(value.blueprint);
+  if (Array.isArray(value.documentProfiles)) {
+    result.documentProfiles = value.documentProfiles.map((profile, index) => {
+      if (!isRecord(profile)) throw new RequestValidationError(`analysis.documentProfiles[${index}] is invalid`);
+      const role = profile.role;
+      const roleSource = profile.roleSource;
+      if (!DOCUMENT_ROLES.includes(role as DocumentRole) || role === "auto") throw new RequestValidationError(`analysis.documentProfiles[${index}].role is invalid`);
+      if (roleSource !== "student" && roleSource !== "inferred") throw new RequestValidationError(`analysis.documentProfiles[${index}].roleSource is invalid`);
+      return {
+        name: requireString(profile.name, `analysis.documentProfiles[${index}].name`, 255),
+        role: role as NonNullable<AnalysisResult["documentProfiles"]>[number]["role"],
+        roleSource,
+        summary: requireString(profile.summary, `analysis.documentProfiles[${index}].summary`, 500),
+      };
+    });
+  }
+  if (Array.isArray(value.observations)) {
+    result.observations = value.observations.map((observation, index) => {
+      if (!isRecord(observation)) throw new RequestValidationError(`analysis.observations[${index}] is invalid`);
+      return {
+        observation: requireString(observation.observation, `analysis.observations[${index}].observation`, 500),
+        evidence: parseEvidence(observation.evidence, `analysis.observations[${index}].evidence`),
+      };
+    });
+  }
+  return result;
 }
 
 export function validateGenerateOptions(value: unknown): ValidatedGenerateOptions | undefined {
@@ -200,6 +328,16 @@ export function validateGenerateOptions(value: unknown): ValidatedGenerateOption
     numQuestions,
     examTitle: optionalString(value.examTitle, "options.examTitle", 120),
     timeLimit: optionalString(value.timeLimit, "options.timeLimit", 50),
+    totalPoints: value.totalPoints === undefined ? undefined : (() => {
+      if (!Number.isInteger(value.totalPoints) || (value.totalPoints as number) < 1 || (value.totalPoints as number) > 1_000) {
+        throw new RequestValidationError("options.totalPoints must be between 1 and 1000");
+      }
+      return value.totalPoints as number;
+    })(),
+    verifySolutions: value.verifySolutions === undefined ? undefined : (() => {
+      if (typeof value.verifySolutions !== "boolean") throw new RequestValidationError("options.verifySolutions must be a boolean");
+      return value.verifySolutions;
+    })(),
   };
 }
 

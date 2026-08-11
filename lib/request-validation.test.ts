@@ -15,12 +15,20 @@ describe("request validation", () => {
     const files = validateFiles([{ name: "exam.pdf", mimeType: "application/pdf", base64: pdfData }]);
     expect(files).toHaveLength(1);
     expect(files[0].name).toBe("exam.pdf");
+    expect(files[0].role).toBe("auto");
   });
 
   it("rejects spoofed file types", () => {
     expect(() => validateFiles([
       { name: "not-an-image.png", mimeType: "image/png", base64: pdfData },
     ])).toThrow(RequestValidationError);
+  });
+
+  it("accepts known document roles and rejects unknown roles", () => {
+    expect(validateFiles([{ name: "exam.pdf", mimeType: "application/pdf", base64: pdfData, role: "past-exam" }])[0].role)
+      .toBe("past-exam");
+    expect(() => validateFiles([{ name: "exam.pdf", mimeType: "application/pdf", base64: pdfData, role: "magic" }]))
+      .toThrow(/role/);
   });
 
   it("rejects too many files", () => {
@@ -37,10 +45,16 @@ describe("request validation", () => {
       numQuestions: 12,
       examTitle: undefined,
       timeLimit: undefined,
+      totalPoints: undefined,
+      verifySolutions: undefined,
     });
     expect(validateGenerateOptions({ numQuestions: 1 })?.numQuestions).toBe(1);
     expect(() => validateGenerateOptions({ numQuestions: -1 })).toThrow(/between 1 and 30/);
     expect(() => validateGenerateOptions({ numQuestions: 31 })).toThrow(/between 1 and 30/);
+    expect(validateGenerateOptions({ totalPoints: 85, verifySolutions: true })).toMatchObject({
+      totalPoints: 85,
+      verifySolutions: true,
+    });
   });
 
   it("accepts structured exam guidance", () => {

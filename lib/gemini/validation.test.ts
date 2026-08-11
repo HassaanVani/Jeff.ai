@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GeneratedExam } from "./client";
 import { validateExam } from "./validation";
+import { normalizeBlueprint } from "../jeff/blueprint";
+import type { AnalysisResult } from "./client";
 
 function examWithAnswer(correctAnswer: string): GeneratedExam {
   return {
@@ -31,5 +33,27 @@ describe("exam validation", () => {
     const result = validateExam(examWithAnswer("Z"), 1);
     expect(result.valid).toBe(false);
     expect(result.issues).toContain("Question 1: invalid multiple-choice correctAnswer");
+  });
+
+  it("enforces exact blueprint totals, time, type, and topic", () => {
+    const analysis: AnalysisResult = {
+      topics: [{ topic: "Inventory", percentage: 100, subtopics: [] }],
+      styleObservations: [],
+      questionStyle: { questionTypes: [{ type: "calculation", frequency: 100 }], prefersSituational: false, formatNotes: [], commonPatterns: [] },
+      instructorTendencies: [],
+      difficultyLevel: "transfer",
+      recommendations: [],
+    };
+    const blueprint = normalizeBlueprint(analysis, 1, { totalPoints: 20, timeLimitMinutes: 30 });
+    const exam = examWithAnswer("B");
+    const result = validateExam(exam, blueprint);
+    expect(result.valid).toBe(false);
+    expect(result.structuredIssues.map((entry) => entry.code)).toEqual(expect.arrayContaining([
+      "SLOT_POINTS",
+      "SLOT_TYPE",
+      "SLOT_TOPIC",
+      "TOTAL_POINTS",
+      "TIME_LIMIT",
+    ]));
   });
 });
