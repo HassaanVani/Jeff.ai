@@ -57,3 +57,18 @@ Excluded failures: 1
 Identity key opened: false
 
 No candidate score or winner is reported until an independent grader submits the frozen rubric without access to the identity key.
+
+## Independent blind grade
+
+Grader: `independent-gpt-pilot-001`
+
+Grader family: `openai-gpt`
+
+Schema validation: passed
+
+| Anonymous candidate | Score |
+| --- | ---: |
+| Alder | 67 / 100 |
+| Birch | 64 / 100 |
+
+The grader affirmed independent scoring and no access to the identity key. Candidate identities remain sealed. One grader is sufficient for this development pilot, but not for a formal aggregate or winner claim.
