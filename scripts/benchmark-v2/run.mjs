@@ -6,6 +6,7 @@ import { jsPDF } from "jspdf";
 import { PDFParse } from "pdf-parse";
 import {
   benchmarkRoot,
+  benchmarkVersion,
   hashFiles,
   loadDataset,
   parseArgs,
@@ -43,6 +44,7 @@ const dataset = await loadDataset(datasetId);
 const sourcePaths = dataset.manifest.sourceFiles.map((source) => resolveSourcePath(dataset, source));
 const inputHash = await hashFiles(sourcePaths);
 const task = await readFile(path.join(benchmarkRoot, "task.md"), "utf8");
+const protocol = JSON.parse(await readFile(path.join(benchmarkRoot, "protocol.json"), "utf8"));
 const runId = `${datasetId}-${track}-${candidate}-r${repeat}-${randomUUID()}`;
 const startedAt = new Date().toISOString();
 const outputDirectory = path.join(benchmarkRoot, "runs", datasetId, track);
@@ -77,6 +79,7 @@ async function sourceParts() {
       name: source.mimeType === "text/markdown" ? `${path.basename(filePath, path.extname(filePath))}.pdf` : path.basename(filePath),
       mimeType,
       base64: converted.toString("base64"),
+      role: source.role || "auto",
     });
   }
   return files;
@@ -169,20 +172,26 @@ async function runJeff(files) {
     fastMode: false,
     analysis: analysis.analysis,
     guidance,
-    options: guidance.exactQuestionCount ? { numQuestions: guidance.exactQuestionCount } : undefined,
+    options: {
+      numQuestions: guidance.exactQuestionCount,
+      totalPoints: dataset.manifest.knownExamConstraints?.totalPoints,
+      timeLimit: dataset.manifest.knownExamConstraints?.timeLimitMinutes
+        ? `${dataset.manifest.knownExamConstraints.timeLimitMinutes} minutes`
+        : undefined,
+    },
   });
   if (!analysis.modelExecution?.id || !generated.modelExecution?.id) {
     throw new Error("JEFF did not return verifiable model execution metadata");
   }
-  const actualModels = [analysis.modelExecution.id, generated.modelExecution.id];
+  const actualModels = [analysis.modelExecution.id, ...(generated.trace?.modelIds || [generated.modelExecution.id])];
   return {
     model: {
       provider: "google",
       id: [...new Set(actualModels)].join(" + "),
       settings: {
         workflow: "JEFF analyze + generate",
-        calls: 2,
-        thinkingLevel: "minimal",
+        calls: 1 + (generated.trace?.modelCalls || 1),
+        thinkingLevel: "minimal generation, low verification and repair",
         actualModels,
       },
       identityVerified: true,
@@ -192,7 +201,11 @@ async function runJeff(files) {
       generation: generated.modelExecution.usage ?? null,
     },
     exam: generated.exam,
-    candidateMetadata: { validation: generated.validation },
+    candidateMetadata: {
+      validation: generated.validation,
+      blueprint: generated.blueprint,
+      compilerTrace: generated.trace,
+    },
   };
 }
 
@@ -395,9 +408,9 @@ try {
 }
 
 const artifact = {
-  benchmarkVersion: 2,
-  taskVersion: "2.0.0",
-  rubricVersion: "2.0.0",
+  benchmarkVersion,
+  taskVersion: protocol.taskVersion,
+  rubricVersion: protocol.rubricVersion,
   runId,
   datasetId,
   track,

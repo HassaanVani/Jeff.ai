@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   benchmarkRoot,
+  benchmarkVersion,
   loadDataset,
   loadDatasets,
   parseArgs,
@@ -97,7 +98,7 @@ for (const dataset of ocwDatasets) {
     artifacts.push(await downloadArtifact(dataset, artifact, "target"));
   }
   const lock = {
-    benchmarkVersion: 2,
+    benchmarkVersion,
     datasetId: dataset.manifest.id,
     license: dataset.manifest.acquisition.license,
     targetsDownloaded: targetArtifacts.length > 0,

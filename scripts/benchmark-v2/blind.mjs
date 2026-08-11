@@ -87,15 +87,15 @@ for (let index = 0; index < successfulRuns.length; index += 1) {
 }
 
 const batch = {
-  benchmarkVersion: 2,
+  benchmarkVersion: protocol.benchmarkVersion,
   batchId,
   datasetId,
   track,
   createdAt: new Date().toISOString(),
   mode: development ? "development" : "formal",
   eligibleForPublication: !development,
-  rubricVersion: "2.0.0",
-  taskVersion: "2.0.0",
+  rubricVersion: protocol.rubricVersion,
+  taskVersion: protocol.taskVersion,
   candidates,
   recordedAttempts: runs.length,
   excludedFailures: runs.filter((run) => run.failure).length,
@@ -138,7 +138,7 @@ for (let index = 0; index < dataset.manifest.sourceFiles.length; index += 1) {
 await copyFile(path.join(benchmarkRoot, "rubric.json"), path.join(batchDirectory, "rubric.json"));
 await copyFile(path.join(benchmarkRoot, "grader-instructions.md"), path.join(batchDirectory, "grader-instructions.md"));
 const gradeTemplate = {
-  benchmarkVersion: 2,
+  benchmarkVersion: protocol.benchmarkVersion,
   batchId,
   grader: { id: "replace-me", family: "replace-me", independent: true },
   identityKeySeen: false,

@@ -105,7 +105,7 @@ const report = {
 if (args.json) {
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } else {
-  process.stdout.write(`Benchmark 002 preflight\n`);
+  process.stdout.write(`Benchmark ${String(protocol.benchmarkVersion).padStart(3, "0")} preflight\n`);
   process.stdout.write(`Publication status: ${report.readyToPublish ? "READY" : "NOT READY"}\n`);
   process.stdout.write(`API calls made: 0\n\n`);
   for (const dataset of datasetReports) {

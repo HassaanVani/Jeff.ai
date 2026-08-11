@@ -107,7 +107,7 @@ const candidates = candidateNames.map((candidate) => {
 });
 
 const result = {
-  benchmarkVersion: 2,
+  benchmarkVersion: protocol.benchmarkVersion,
   batchId,
   datasetId: batch.datasetId,
   track: batch.track,

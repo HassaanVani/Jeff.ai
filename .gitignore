@@ -49,3 +49,10 @@ firebase-debug.log
 /benchmarks/v2/private/
 /benchmarks/v2/results/
 /benchmarks/v2/cache/
+
+# Benchmark 003 generated and private artifacts
+/benchmarks/v3/runs/
+/benchmarks/v3/batches/
+/benchmarks/v3/private/
+/benchmarks/v3/results/
+/benchmarks/v3/cache/

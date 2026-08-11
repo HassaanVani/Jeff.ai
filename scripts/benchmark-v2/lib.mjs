@@ -3,7 +3,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 export const repoRoot = path.resolve(import.meta.dirname, "../..");
-export const benchmarkRoot = path.join(repoRoot, "benchmarks/v2");
+export const benchmarkSuite = process.env.JEFF_BENCHMARK_SUITE || "v2";
+if (!/^v\d+$/.test(benchmarkSuite)) throw new Error("JEFF_BENCHMARK_SUITE must look like v2 or v3");
+export const benchmarkVersion = Number(benchmarkSuite.slice(1));
+export const benchmarkRoot = path.join(repoRoot, "benchmarks", benchmarkSuite);
 
 export async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, "utf8"));
@@ -128,7 +131,7 @@ export async function validateDataset(dataset, { privateRoot } = {}) {
   if (manifest.acquisition?.provider === "mit-ocw") {
     try {
       const lock = await readJson(path.join(dataset.directory, "artifacts.lock.json"));
-      if (lock.datasetId !== manifest.id || lock.benchmarkVersion !== 2) {
+      if (lock.datasetId !== manifest.id || lock.benchmarkVersion !== benchmarkVersion) {
         issues.push("Artifact lock identity does not match the dataset");
       }
       const hashesByScope = { source: new Set(), target: new Set() };
