@@ -25,6 +25,7 @@
     "benchmark:v3:run": "JEFF_BENCHMARK_SUITE=v3 node --env-file=.env scripts/benchmark-v2/run.mjs",
     "benchmark:v3:blind": "JEFF_BENCHMARK_SUITE=v3 node scripts/benchmark-v2/blind.mjs",
     "benchmark:v3:grade:validate": "JEFF_BENCHMARK_SUITE=v3 node scripts/benchmark-v2/validate-grade.mjs",
+    "benchmark:v3:grade:gemini": "JEFF_BENCHMARK_SUITE=v3 node --env-file=.env scripts/benchmark-v2/grade-gemini.mjs",
     "benchmark:v3:aggregate": "JEFF_BENCHMARK_SUITE=v3 node scripts/benchmark-v2/aggregate.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
