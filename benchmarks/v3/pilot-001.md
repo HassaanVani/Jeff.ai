@@ -72,3 +72,20 @@ Schema validation: passed
 | Birch | 64 / 100 |
 
 The grader affirmed independent scoring and no access to the identity key. Candidate identities remain sealed. One grader is sufficient for this development pilot, but not for a formal aggregate or winner claim.
+
+## Second independent blind grade
+
+Grader: `independent-gemini-pilot-001`
+
+Grader family: `google-gemini`
+
+Model: `gemini-3.6-flash`
+
+Schema validation: passed
+
+| Anonymous candidate | Gemini score | Two-grader mean |
+| --- | ---: | ---: |
+| Alder | 83 / 100 | 75.0 / 100 |
+| Birch | 89 / 100 | 76.5 / 100 |
+
+Gemini used 52,062 prompt tokens and 709 output tokens. The candidate ordering reversed relative to the first grader. The largest scoring disagreements were difficulty alignment and originality, especially for Birch. Candidate identities remain sealed, and a third independent grader is required before aggregation or identity reveal.
