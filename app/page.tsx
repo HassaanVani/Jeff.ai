@@ -23,6 +23,7 @@ import ProgressBar from "./components/ProgressBar";
 import AnalysisView from "./components/AnalysisView";
 import ExamPreview from "./components/ExamPreview";
 import ExamTaker from "./components/ExamTaker";
+import PricingPanel from "./components/PricingPanel";
 import { db, auth, isFirebaseConfigured } from "@/lib/firebase";
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
@@ -34,6 +35,7 @@ import {
   MAX_UPLOAD_FILES,
 } from "@/lib/upload-limits";
 import { clampQuestionCount, type ExamGuidance } from "@/lib/exam-guidance";
+import { billingSnapshot, type CreditPackId } from "@/lib/billing";
 
 const isBillingEnabled = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 const isLocalDevelopment = process.env.NODE_ENV !== "production";
@@ -43,6 +45,14 @@ interface AppUser {
   displayName: string | null;
   email: string | null;
   photoURL: string | null;
+}
+
+interface UserProfile {
+  role: string;
+  generationsCount: number;
+  freeGenerationsUsed?: number;
+  generationCredits: number;
+  successfulGenerations?: number;
 }
 
 function parseTimeLimit(timeLimit: string): number {
@@ -80,7 +90,10 @@ export default function Home() {
 
   const [user, setUser] = useState<AppUser | null>(null);
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
-  const [userProfile, setUserProfile] = useState<{ role: string; generationsCount: number } | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [showPricing, setShowPricing] = useState(false);
+  const [purchasing, setPurchasing] = useState<CreditPackId | null>(null);
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
 
@@ -104,7 +117,12 @@ export default function Home() {
         email: "local@jeff.ai",
         photoURL: null,
       });
-      setUserProfile({ role: "pro", generationsCount: 0 });
+      setUserProfile({
+        role: isBillingEnabled ? "member" : "pro",
+        generationsCount: 0,
+        freeGenerationsUsed: 0,
+        generationCredits: 0,
+      });
       setAuthLoading(false);
       return;
     }
@@ -132,10 +150,13 @@ export default function Home() {
               const data = docSnap.data();
               setUserProfile({
                 role: data.role || "free",
-                generationsCount: data.generationsCount || 0
+                generationsCount: data.generationsCount || 0,
+                freeGenerationsUsed: data.freeGenerationsUsed,
+                generationCredits: data.generationCredits || 0,
+                successfulGenerations: data.successfulGenerations,
               });
             } else {
-              setUserProfile({ role: "free", generationsCount: 0 });
+              setUserProfile({ role: "free", generationsCount: 0, generationCredits: 0 });
             }
           });
         }
@@ -161,6 +182,16 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("checkout_status") !== "success") return;
+    setCheckoutMessage("Payment received. Your credits will appear here as soon as Stripe confirms the purchase.");
+    params.delete("checkout_status");
+    params.delete("pack");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, []);
+
   // Load saved exams when user or authLoading state changes
   useEffect(() => {
     async function loadHistory() {
@@ -180,7 +211,12 @@ export default function Home() {
         email: "local@jeff.ai",
         photoURL: null,
       });
-      setUserProfile({ role: "pro", generationsCount: 0 });
+      setUserProfile({
+        role: isBillingEnabled ? "member" : "pro",
+        generationsCount: 0,
+        freeGenerationsUsed: 0,
+        generationCredits: 0,
+      });
       return;
     }
     if (!auth) return;
@@ -213,21 +249,26 @@ export default function Home() {
     }
   };
 
-  const handleSubscribe = async () => {
+  const handlePurchase = async (pack: CreditPackId) => {
     setError(null);
+    setPurchasing(pack);
     try {
       const headers = await getAuthHeaders();
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers,
+        body: JSON.stringify({ pack }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to initiate checkout");
       if (data.url) {
         window.location.href = data.url;
+      } else {
+        throw new Error("Checkout did not return a payment URL");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      setPurchasing(null);
     }
   };
 
@@ -662,6 +703,9 @@ export default function Home() {
 
   // --- Render ---
 
+  const billing = billingSnapshot(userProfile || {});
+  const canGenerate = !isBillingEnabled || billing.legacyPro || (billing.remainingGenerations ?? 0) > 0;
+
   if (!isFirebaseConfigured && !isLocalDevelopment) {
     return (
       <div className={`${styles.app} ${styles.initScreen}`}>
@@ -726,6 +770,9 @@ export default function Home() {
             </svg>
             Sign in with Google
           </button>
+          {isBillingEnabled ? (
+            <p className={styles.loginPricing}>Two complete exams free. Credit packs start at $5.99 with no subscription.</p>
+          ) : null}
           <Link href="/benchmark" className={styles.loginBenchmarkLink}>
             See how JEFF is tested →
           </Link>
@@ -771,8 +818,8 @@ export default function Home() {
                     Billing
                   </button>
                 ) : (
-                  <button onClick={handleSubscribe} className={`${styles.upgradeBtn} ${styles.headerBtnSmall}`}>
-                    Upgrade
+                  <button onClick={() => setShowPricing(true)} className={`${styles.upgradeBtn} ${styles.headerBtnSmall}`}>
+                    {billing.remainingGenerations} left
                   </button>
                 )
               )}
@@ -788,6 +835,13 @@ export default function Home() {
         <div className={styles.errorBar}>
           <span>{error}</span>
           <button onClick={() => setError(null)}>Dismiss</button>
+        </div>
+      )}
+
+      {checkoutMessage && (
+        <div className={styles.checkoutBar}>
+          <span>{checkoutMessage}</span>
+          <button onClick={() => setCheckoutMessage(null)}>Dismiss</button>
         </div>
       )}
 
@@ -886,75 +940,53 @@ export default function Home() {
         )}
 
         <main className={styles.main}>
-          {state === "ready" && isBillingEnabled && userProfile?.role === "free" && userProfile?.generationsCount === 1 && (
+          {state === "ready" && isBillingEnabled && !billing.legacyPro && billing.freeGenerationsUsed === 1 && billing.generationCredits === 0 && (
             <div className={styles.upgradeBar}>
-              <span>1 of 2 free generations used.</span>
-              <button onClick={handleSubscribe} className={styles.upgradeBarLink}>
-                Upgrade for unlimited access
+              <span>One free generation remains.</span>
+              <button onClick={() => setShowPricing(true)} className={styles.upgradeBarLink}>
+                See credit packs
               </button>
             </div>
           )}
 
           {state === "ready" && (
-            isBillingEnabled && userProfile?.role === "free" && userProfile?.generationsCount >= 2 ? (
-              <div className={styles.paywallSection}>
-                <div className={styles.paywallIcon}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className={styles.paywallTitle}>Upgrade to continue</h2>
-                  <p className={styles.paywallDesc}>
-                    You&apos;ve used both free practice exam generations. Upgrade for unlimited exams, full-style analysis, and detailed solutions.
-                  </p>
-                </div>
-
-                <div className={styles.paywallCard}>
-                  <div className={styles.paywallFeature}>
-                    <span className={styles.paywallCheck}>✓</span>
-                    <span className={styles.paywallFeatureText}>Unlimited exam generations</span>
-                  </div>
-                  <div className={styles.paywallFeature}>
-                    <span className={styles.paywallCheck}>✓</span>
-                    <span className={styles.paywallFeatureText}>Full style and topic analysis</span>
-                  </div>
-                  <div className={styles.paywallFeature}>
-                    <span className={styles.paywallCheck}>✓</span>
-                    <span className={styles.paywallFeatureText}>Priority generation speed</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSubscribe}
-                  className={`${styles.primaryBtn} ${styles.paywallCta}`}
-                >
-                  Upgrade to Pro
-                </button>
-              </div>
-            ) : (
-              <FileUpload
-                files={files}
-                isDragActive={isDragActive}
-                fastMode={fastMode}
-                guidance={guidance}
-                onDrop={handleDrop}
-                onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
-                onDragLeave={() => setIsDragActive(false)}
-                onFileInput={handleFileInput}
-                onRemoveFile={removeFile}
-                onFileRoleChange={updateFileRole}
-                onAnalyze={handleAnalyze}
-                onQuickGenerate={handleQuickGenerate}
-                onFastModeChange={setFastMode}
-                onGuidanceChange={(nextGuidance) => {
-                  setGuidance(nextGuidance);
-                  if (nextGuidance.exactQuestionCount !== undefined) {
-                    setNumQuestions(clampQuestionCount(nextGuidance.exactQuestionCount));
-                  }
-                }}
+            !canGenerate ? (
+              <PricingPanel
+                compact
+                remainingGenerations={billing.remainingGenerations}
+                purchasing={purchasing}
+                onPurchase={handlePurchase}
               />
+            ) : (
+              <>
+                <FileUpload
+                  files={files}
+                  isDragActive={isDragActive}
+                  fastMode={fastMode}
+                  guidance={guidance}
+                  onDrop={handleDrop}
+                  onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
+                  onDragLeave={() => setIsDragActive(false)}
+                  onFileInput={handleFileInput}
+                  onRemoveFile={removeFile}
+                  onFileRoleChange={updateFileRole}
+                  onAnalyze={handleAnalyze}
+                  onQuickGenerate={handleQuickGenerate}
+                  onFastModeChange={setFastMode}
+                  onGuidanceChange={(nextGuidance) => {
+                    setGuidance(nextGuidance);
+                    if (nextGuidance.exactQuestionCount !== undefined) {
+                      setNumQuestions(clampQuestionCount(nextGuidance.exactQuestionCount));
+                    }
+                  }}
+                />
+                {isBillingEnabled && !billing.legacyPro ? (
+                  <button type="button" className={styles.pricingTeaser} onClick={() => setShowPricing(true)}>
+                    <span>Need more practice?</span>
+                    <strong>Credit packs from $5.99. No subscription.</strong>
+                  </button>
+                ) : null}
+              </>
             )
           )}
 
@@ -1008,6 +1040,17 @@ export default function Home() {
           )}
         </main>
       </div>
+
+      {showPricing && isBillingEnabled ? (
+        <div className={styles.pricingOverlay} role="dialog" aria-modal="true" aria-label="JEFF pricing">
+          <PricingPanel
+            remainingGenerations={billing.remainingGenerations}
+            purchasing={purchasing}
+            onPurchase={handlePurchase}
+            onClose={() => setShowPricing(false)}
+          />
+        </div>
+      ) : null}
 
     </div>
   );
