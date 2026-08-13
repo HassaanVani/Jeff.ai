@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   confidenceInterval95,
+  familyBalancedMean,
   isGradeSubmissionFilename,
   mean,
   sampleStandardDeviation,
@@ -85,6 +86,14 @@ describe("Benchmark 002 harness", () => {
     const interval = confidenceInterval95([80, 90, 100]);
     expect(interval?.low).toBeCloseTo(78.6839347, 6);
     expect(interval?.high).toBeCloseTo(101.3160653, 6);
+  });
+
+  it("balances aggregate scores by grader family", () => {
+    expect(familyBalancedMean([
+      { family: "gpt", value: 60 },
+      { family: "gpt", value: 80 },
+      { family: "gemini", value: 90 },
+    ])).toBe(80);
   });
 
   it("validates a complete blinded grade submission", () => {

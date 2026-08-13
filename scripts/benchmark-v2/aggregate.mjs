@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   benchmarkRoot,
   confidenceInterval95,
+  familyBalancedMean,
   isGradeSubmissionFilename,
   mean,
   parseArgs,
@@ -73,13 +74,8 @@ for (const grader of graders) {
   }
 }
 
-const runScores = Object.entries(totalsByLabel).map(([label, totals]) => ({
-  label,
-  runId: identity.identities[label].runId,
-  candidate: identity.identities[label].candidate,
-  repeat: identity.identities[label].repeat,
-  meanTotal: roundMetric(mean(totals)),
-  graderScores: graders.map((grader) => {
+const runScores = Object.entries(totalsByLabel).map(([label, totals]) => {
+  const graderScores = graders.map((grader) => {
     const grade = grader.grades.find((entry) => entry.label === label);
     return {
       graderId: grader.grader.id,
@@ -88,9 +84,29 @@ const runScores = Object.entries(totalsByLabel).map(([label, totals]) => ({
       criteria: grade.criteria,
       rationales: grade.rationales,
     };
-  }),
-  criteria: Object.fromEntries(Object.entries(criteriaByLabel[label]).map(([criterion, values]) => [criterion, roundMetric(mean(values))])),
-}));
+  });
+  const familyTotals = Object.fromEntries([...families].sort().map((family) => [
+    family,
+    roundMetric(mean(graderScores.filter((score) => score.graderFamily === family).map((score) => score.total))),
+  ]));
+  return {
+    label,
+    runId: identity.identities[label].runId,
+    candidate: identity.identities[label].candidate,
+    repeat: identity.identities[label].repeat,
+    meanTotal: roundMetric(familyBalancedMean(graderScores.map((score) => ({ family: score.graderFamily, value: score.total })))),
+    unweightedGraderMeanTotal: roundMetric(mean(totals)),
+    familyTotals,
+    graderScores,
+    criteria: Object.fromEntries(Object.keys(criteriaByLabel[label]).map((criterion) => [
+      criterion,
+      roundMetric(familyBalancedMean(graderScores.map((score) => ({
+        family: score.graderFamily,
+        value: score.criteria[criterion],
+      })))),
+    ])),
+  };
+});
 
 const candidateNames = [...new Set(runScores.map((run) => run.candidate))].sort();
 const candidates = candidateNames.map((candidate) => {
@@ -113,6 +129,10 @@ const result = {
   datasetId: batch.datasetId,
   track: batch.track,
   aggregatedAt: new Date().toISOString(),
+  aggregation: {
+    weighting: "equal-grader-family",
+    note: "Each grader family contributes equal weight; passes within a family are averaged first.",
+  },
   graderCount: graders.length,
   graderFamilies: [...families].sort(),
   recordedAttempts: batch.recordedAttempts,

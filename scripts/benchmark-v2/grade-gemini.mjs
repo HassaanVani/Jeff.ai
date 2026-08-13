@@ -8,6 +8,12 @@ const batchId = args.batch;
 if (!batchId) throw new Error("--batch is required");
 if (!/^[a-z0-9-]+$/i.test(batchId)) throw new Error("--batch contains unsafe characters");
 if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
+const graderId = args["grader-id"] || "independent-gemini-pilot-001";
+if (!/^[a-z0-9-]+$/i.test(graderId)) throw new Error("--grader-id contains unsafe characters");
+const outputFilename = args.output || "grade-independent-gemini.json";
+if (!/^grade-[a-z0-9-]+\.json$/i.test(outputFilename)) throw new Error("--output must be a safe grade-*.json filename");
+const candidateOrder = args.order || "forward";
+if (!["forward", "reverse"].includes(candidateOrder)) throw new Error("--order must be forward or reverse");
 
 const batchDirectory = path.join(benchmarkRoot, "batches", batchId);
 const batch = await readJson(path.join(batchDirectory, "batch.json"));
@@ -17,6 +23,7 @@ const candidateDirectory = path.join(batchDirectory, "candidates");
 const referenceDirectory = path.join(batchDirectory, "reference");
 const sourceDirectory = path.join(referenceDirectory, "sources");
 const candidateFiles = (await readdir(candidateDirectory)).filter((file) => file.endsWith(".json")).sort();
+if (candidateOrder === "reverse") candidateFiles.reverse();
 const sourceFiles = (await readdir(sourceDirectory)).filter((file) => file.endsWith(".pdf")).sort();
 const referenceFiles = (await readdir(referenceDirectory)).filter((file) => file.endsWith(".pdf")).sort();
 const candidateTexts = await Promise.all(candidateFiles.map(async (file) => ({
@@ -61,7 +68,7 @@ const responseSchema = {
 
 const prompt = `${instructions}
 
-You are the second independent grader for a blinded development pilot.
+You are an independent grader for a blinded benchmark batch.
 
 Hard boundaries:
 - Candidate identities are unavailable. Do not infer them.
@@ -106,16 +113,16 @@ const parsed = JSON.parse(response.text);
 const submission = {
   benchmarkVersion: batch.benchmarkVersion,
   batchId,
-  grader: { id: "independent-gemini-pilot-001", family: "google-gemini", independent: true },
+  grader: { id: graderId, family: "google-gemini", independent: true },
   identityKeySeen: false,
   grades: parsed.grades,
 };
 const validation = validateGradeSubmission(submission, batch, rubric);
 if (!validation.valid) throw new Error(`Gemini grade failed validation: ${validation.issues.join("; ")}`);
 
-const outputPath = path.join(batchDirectory, "grade-independent-gemini.json");
-const metadataPath = path.join(batchDirectory, "grade-independent-gemini.metadata.json");
-await writeFile(outputPath, `${JSON.stringify(submission, null, 2)}\n`, "utf8");
+const outputPath = path.join(batchDirectory, outputFilename);
+const metadataPath = path.join(batchDirectory, outputFilename.replace(/\.json$/i, ".metadata.json"));
+await writeFile(outputPath, `${JSON.stringify(submission, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
 await writeFile(metadataPath, `${JSON.stringify({
   batchId,
   graderId: submission.grader.id,
@@ -124,7 +131,8 @@ await writeFile(metadataPath, `${JSON.stringify({
   startedAt,
   completedAt: new Date().toISOString(),
   usage: response.usageMetadata ?? null,
-}, null, 2)}\n`, "utf8");
+  candidateOrder,
+}, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
 
 const totals = submission.grades.map((grade) => ({
   label: grade.label,

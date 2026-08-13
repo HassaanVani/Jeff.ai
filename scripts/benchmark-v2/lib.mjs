@@ -256,6 +256,16 @@ export function mean(values) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+export function familyBalancedMean(entries) {
+  if (entries.length === 0) return null;
+  const valuesByFamily = new Map();
+  for (const entry of entries) {
+    if (!valuesByFamily.has(entry.family)) valuesByFamily.set(entry.family, []);
+    valuesByFamily.get(entry.family).push(entry.value);
+  }
+  return mean([...valuesByFamily.values()].map((values) => mean(values)));
+}
+
 export function sampleStandardDeviation(values) {
   if (values.length < 2) return null;
   const average = mean(values);
