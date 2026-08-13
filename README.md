@@ -35,6 +35,14 @@ The Exam Pack is $5.99 for 10 generations and the Semester Pack is $19.99 for
 Do not remove the old recurring Stripe price or subscription webhook handling
 while legacy Pro subscribers remain active.
 
+## Legal launch checklist
+
+The site publishes its Terms of Service at `/terms` and Privacy Policy at
+`/privacy`. Before public launch, provision the `legal@jeff.ai` inbox or set
+`NEXT_PUBLIC_LEGAL_CONTACT_EMAIL` to a monitored address. Confirm the operator's
+legal name, address, and governing jurisdiction with qualified counsel, then
+update the documents if counsel requires those details.
+
 ## Repository guide
 
 The implementation is organized so that entry points remain thin and domain-specific logic stays in the modules named above. Configuration, assets, and deployment files are kept separate from application code. Review the source tree before changing behavior, and keep secrets in local environment files rather than committing them.

@@ -770,6 +770,9 @@ export default function Home() {
             </svg>
             Sign in with Google
           </button>
+          <p className={styles.loginLegal}>
+            By continuing, you agree to the <Link href="/terms">Terms of Service</Link> and acknowledge the <Link href="/privacy">Privacy Policy</Link>.
+          </p>
           {isBillingEnabled ? (
             <p className={styles.loginPricing}>Two complete exams free. Credit packs start at $5.99 with no subscription.</p>
           ) : null}

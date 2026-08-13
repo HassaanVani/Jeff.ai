@@ -202,10 +202,10 @@ export default function BenchmarkPage() {
         </Link>
       </section>
 
-      <footer className={styles.footer}>
+      <div className={styles.footer}>
         <span>JEFF / Joint Exam Forecasting Framework</span>
         <span>Benchmark 002 / evidence in progress</span>
-      </footer>
+      </div>
     </main>
   );
 }
