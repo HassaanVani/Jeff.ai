@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { analyzeDocuments, processFiles, type ModelExecutionMetadata } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { isStripeConfigured } from "@/lib/stripe";
+import { isBillingEnabled } from "@/lib/stripe";
 import {
   readJsonObject,
   RequestValidationError,
@@ -44,8 +44,8 @@ export async function POST(request: NextRequest) {
           : [];
         const oneHourAgo = Date.now() - 60 * 60 * 1000;
         const recentTimestamps = timestamps.filter((timestamp) => timestamp > oneHourAgo);
-        const hourlyLimit = role === "pro" ? 50 : 10;
-        if (isStripeConfigured && recentTimestamps.length >= hourlyLimit) {
+        const hourlyLimit = role === "pro" || role === "member" ? 50 : 10;
+        if (isBillingEnabled && recentTimestamps.length >= hourlyLimit) {
           throw new RequestValidationError(
             `Rate limit exceeded. Try again after an hour (limit: ${hourlyLimit}).`,
             429

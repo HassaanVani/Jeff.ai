@@ -16,6 +16,25 @@ Next.js • TypeScript • Gemini • Firebase • Stripe
 
 `npm install && npm run dev`
 
+## Billing launch checklist
+
+JEFF offers two free successful exam generations, then one-time credit packs.
+The Exam Pack is $5.99 for 10 generations and the Semester Pack is $19.99 for
+40. Credits never expire, and a failed generation is refunded automatically.
+
+1. In Stripe, create one-time prices for $5.99 and $19.99.
+2. Configure `STRIPE_SECRET_KEY`, `STRIPE_EXAM_PACK_PRICE_ID`,
+   `STRIPE_SEMESTER_PACK_PRICE_ID`, and `STRIPE_WEBHOOK_SECRET`.
+3. Subscribe the webhook to `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded`. Keep the subscription lifecycle
+   events enabled while any legacy Pro subscription remains active.
+4. Set `APP_URL` to the production origin.
+5. Set `NEXT_PUBLIC_BILLING_ENABLED=true` for both build and runtime only after
+   the Stripe configuration is complete.
+
+Do not remove the old recurring Stripe price or subscription webhook handling
+while legacy Pro subscribers remain active.
+
 ## Repository guide
 
 The implementation is organized so that entry points remain thin and domain-specific logic stays in the modules named above. Configuration, assets, and deployment files are kept separate from application code. Review the source tree before changing behavior, and keep secrets in local environment files rather than committing them.

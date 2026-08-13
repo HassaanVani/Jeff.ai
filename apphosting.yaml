@@ -64,6 +64,7 @@ env:
       - RUNTIME
 
 # Billing is optional and fails closed. Before enabling it, provision
-# STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and STRIPE_WEBHOOK_SECRET as App Hosting
-# secrets; set APP_URL; and expose NEXT_PUBLIC_BILLING_ENABLED=true at build
-# and runtime. See README.md for the complete launch checklist.
+# STRIPE_SECRET_KEY, STRIPE_EXAM_PACK_PRICE_ID,
+# STRIPE_SEMESTER_PACK_PRICE_ID, and STRIPE_WEBHOOK_SECRET as App Hosting
+# secrets. Set APP_URL and expose NEXT_PUBLIC_BILLING_ENABLED=true at build and
+# runtime. See README.md for the complete launch checklist.

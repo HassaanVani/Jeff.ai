@@ -8,7 +8,12 @@ import {
 } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { isStripeConfigured } from "@/lib/stripe";
+import { isBillingEnabled } from "@/lib/stripe";
+import {
+  reserveGeneration,
+  rollbackGeneration,
+  type GenerationReservationKind,
+} from "@/lib/billing";
 import {
   readJsonObject,
   RequestValidationError,
@@ -22,6 +27,7 @@ export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
   let reservedUid: string | null = null;
+  let reservationKind: GenerationReservationKind | null = null;
   try {
     const authUser = await verifyAuthToken(request);
     if (!authUser) {
@@ -52,18 +58,21 @@ export async function POST(request: NextRequest) {
         const snapshot = await transaction.get(userRef);
         const data = snapshot.data();
         const role = typeof data?.role === "string" ? data.role : "free";
-        const generationsCount = typeof data?.generationsCount === "number" ? data.generationsCount : 0;
-        if (isStripeConfigured && role === "free" && generationsCount >= 2) {
+        const reservation = reserveGeneration({ ...data, role });
+        if (isBillingEnabled && !reservation) {
           throw new RequestValidationError(
-            "Free limit reached. Upgrade to Pro for unlimited forecasting.",
+            "No exam generations remain. Choose a credit pack to continue.",
             403
           );
         }
+        const fallbackReservation = reservation || reserveGeneration({ ...data, role: "pro" });
+        if (!fallbackReservation) throw new Error("Unable to reserve a generation");
+        reservationKind = fallbackReservation.kind;
         transaction.set(userRef, {
           uid: authUser.uid,
           email: authUser.email || data?.email || "",
           role,
-          generationsCount: generationsCount + 1,
+          ...fallbackReservation.updates,
         }, { merge: true });
       });
       reservedUid = authUser.uid;
@@ -119,10 +128,8 @@ export async function POST(request: NextRequest) {
         const ref = db.collection("users").doc(reservedUid);
         await db.runTransaction(async (transaction) => {
           const snapshot = await transaction.get(ref);
-          const count = snapshot.data()?.generationsCount;
-          transaction.update(ref, {
-            generationsCount: typeof count === "number" ? Math.max(0, count - 1) : 0,
-          });
+          if (!reservationKind) return;
+          transaction.update(ref, rollbackGeneration(snapshot.data() || {}, reservationKind));
         });
       } catch (rollbackError) {
         console.error("Generation quota rollback failed:", rollbackError);
