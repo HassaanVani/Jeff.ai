@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   confidenceInterval95,
+  isGradeSubmissionFilename,
   mean,
   sampleStandardDeviation,
   validateExam,
@@ -16,6 +17,12 @@ const exam = {
 };
 
 describe("Benchmark 002 harness", () => {
+  it("discovers grade submissions without treating metadata as a grader", () => {
+    expect(isGradeSubmissionFilename("grade-human-pilot-001.json")).toBe(true);
+    expect(isGradeSubmissionFilename("grade-independent-gemini.metadata.json")).toBe(false);
+    expect(isGradeSubmissionFilename("grade-template.json")).toBe(false);
+  });
+
   it("validates complete, reproducible run metadata", () => {
     const result = validateRun({
       benchmarkVersion: 2,

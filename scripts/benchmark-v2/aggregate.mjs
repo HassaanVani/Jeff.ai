@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   benchmarkRoot,
   confidenceInterval95,
+  isGradeSubmissionFilename,
   mean,
   parseArgs,
   readJson,
@@ -21,7 +22,7 @@ const batchDirectory = path.join(benchmarkRoot, "batches", batchId);
 const batch = await readJson(path.join(batchDirectory, "batch.json"));
 const identity = await readJson(path.join(benchmarkRoot, "private", `${batchId}-identity.json`));
 const gradeFiles = (await readdir(batchDirectory))
-  .filter((file) => file.startsWith("grade-") && file.endsWith(".json") && file !== "grade-template.json")
+  .filter(isGradeSubmissionFilename)
   .sort();
 const graders = await Promise.all(gradeFiles.map((file) => readJson(path.join(batchDirectory, file))));
 

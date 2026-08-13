@@ -12,6 +12,13 @@ export async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, "utf8"));
 }
 
+export function isGradeSubmissionFilename(file) {
+  return file.startsWith("grade-")
+    && file.endsWith(".json")
+    && file !== "grade-template.json"
+    && !file.endsWith(".metadata.json");
+}
+
 export function parseArgs(argv) {
   const args = {};
   for (let index = 0; index < argv.length; index += 1) {
