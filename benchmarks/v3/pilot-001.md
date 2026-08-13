@@ -54,7 +54,7 @@ Recorded attempts: 3
 
 Excluded failures: 1
 
-Identity key opened: false
+Identity key opened: true, after three valid blind grades were submitted
 
 No candidate score or winner is reported until an independent grader submits the frozen rubric without access to the identity key.
 
@@ -88,4 +88,50 @@ Schema validation: passed
 | Alder | 83 / 100 | 75.0 / 100 |
 | Birch | 89 / 100 | 76.5 / 100 |
 
-Gemini used 52,062 prompt tokens and 709 output tokens. The candidate ordering reversed relative to the first grader. The largest scoring disagreements were difficulty alignment and originality, especially for Birch. Candidate identities remain sealed, and a third independent grader is required before aggregation or identity reveal.
+Gemini used 52,062 prompt tokens and 709 output tokens. The candidate ordering reversed relative to the first grader. The largest scoring disagreements were difficulty alignment and originality, especially for Birch.
+
+## Human blind grade
+
+Grader: `human-pilot-001`
+
+Grader family: `human`
+
+Schema validation: passed
+
+| Anonymous candidate | Human score |
+| --- | ---: |
+| Alder | 75 / 100 |
+| Birch | 86 / 100 |
+
+The human grader submitted before seeing candidate identities or either independent model grader's scores. The grader was not proficient enough in linear algebra to independently verify solution correctness, so both candidates received full correctness points from the human grade. This limitation did not determine the winner: replacing those two human correctness scores with the mean correctness score from the model graders increases JEFF's lead.
+
+## Final aggregate and identity reveal
+
+Aggregated: 2026-08-12
+
+Graders: 3
+
+Grader families: `human`, `openai-gpt`, `google-gemini`
+
+| Revealed candidate | Anonymous label | Human | GPT | Gemini | Final mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| JEFF | Birch | 86 | 64 | 89 | **79.67** |
+| Generic Gemini | Alder | 75 | 67 | 83 | **75.00** |
+
+JEFF led this development pilot by 4.67 points.
+
+| Criterion | JEFF | Generic Gemini | Difference |
+| --- | ---: | ---: | ---: |
+| Held-out topic fidelity | 14.33 | 12.67 | +1.66 |
+| Held-out format fidelity | 11.33 | 8.33 | +3.00 |
+| Difficulty alignment | 10.33 | 11.00 | -0.67 |
+| Instructor style alignment | 7.33 | 7.00 | +0.33 |
+| Solution correctness | 19.67 | 18.00 | +1.67 |
+| Originality | 7.00 | 8.33 | -1.33 |
+| Source grounding | 9.67 | 9.67 | 0.00 |
+
+The strongest JEFF advantage was format fidelity. Its clearest weakness was originality: the GPT grader found several questions to be close transformations of generator-visible examples, while the human and Gemini graders did not. Grader disagreement was substantial, including a 25-point spread on JEFF's total score, so criterion-level conclusions remain provisional.
+
+## Pilot verdict
+
+Benchmark 003 pilot 001 is complete. It is a positive development signal for JEFF, not a publishable ranking. The batch has only one successful run per candidate, covers one dataset, lacks the equal-budget track, contains one excluded JEFF failure, and uses a public held-out exam that may be present in model training data. The cross-dataset publication gates remain closed.
