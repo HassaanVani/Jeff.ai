@@ -135,6 +135,11 @@ export default function Home() {
     let unsubProfile: (() => void) | null = null;
     
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+
       if (u) {
         // Run migration from localStorage on first sign in
         try {
@@ -145,27 +150,34 @@ export default function Home() {
 
         // Listen to Firestore profile updates
         if (db) {
-          unsubProfile = onSnapshot(doc(db, "users", u.uid), (docSnap) => {
-            if (docSnap.exists()) {
-              const data = docSnap.data();
-              setUserProfile({
-                role: data.role || "free",
-                generationsCount: data.generationsCount || 0,
-                freeGenerationsUsed: data.freeGenerationsUsed,
-                generationCredits: data.generationCredits || 0,
-                successfulGenerations: data.successfulGenerations,
-              });
-            } else {
+          unsubProfile = onSnapshot(
+            doc(db, "users", u.uid),
+            (docSnap) => {
+              if (docSnap.exists()) {
+                const data = docSnap.data();
+                setUserProfile({
+                  role: data.role || "free",
+                  generationsCount: data.generationsCount || 0,
+                  freeGenerationsUsed: data.freeGenerationsUsed,
+                  generationCredits: data.generationCredits || 0,
+                  successfulGenerations: data.successfulGenerations,
+                });
+              } else {
+                setUserProfile({ role: "free", generationsCount: 0, generationCredits: 0 });
+              }
+            },
+            (profileError) => {
+              // Snapshot listener errors are otherwise reported as uncaught by
+              // Firestore. Keep the app usable and avoid passing the full SDK
+              // error object to browser tooling that may try to serialize it.
+              console.error(`Failed to load user profile: ${profileError.message}`);
               setUserProfile({ role: "free", generationsCount: 0, generationCredits: 0 });
-            }
-          });
+              setError("Your account profile could not be loaded. Please refresh or contact support.");
+            },
+          );
         }
       } else {
         setUserProfile(null);
-        if (unsubProfile) {
-          unsubProfile();
-          unsubProfile = null;
-        }
       }
       setUser(u ? {
         uid: u.uid,
@@ -224,7 +236,7 @@ export default function Home() {
     try {
       await signInWithPopup(auth, provider);
     } catch (err) {
-      console.error("Login failed:", err);
+      console.error(`Login failed: ${err instanceof Error ? err.message : String(err)}`);
       setError("Failed to sign in. Please try again.");
     }
   };
