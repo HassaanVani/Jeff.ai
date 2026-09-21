@@ -74,6 +74,7 @@ export default function Home() {
   const [insufficientQuestions, setInsufficientQuestions] = useState(false);
   const [isDragActive, setIsDragActive] = useState(false);
   const [fastMode, setFastMode] = useState(false);
+  const [harderThanExpected, setHarderThanExpected] = useState(false);
   const [numQuestions, setNumQuestions] = useState(10);
   const [guidance, setGuidance] = useState<ExamGuidance>({});
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
@@ -508,7 +509,7 @@ export default function Home() {
           skipAnalysis: true,
           fastMode,
           guidance,
-          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions },
+          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions, harderThanExpected },
         }),
         signal: prep.signal,
       });
@@ -551,7 +552,7 @@ export default function Home() {
           analysis: generationAnalysis,
           fastMode,
           guidance,
-          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions },
+          options: { numQuestions: guidance.exactQuestionCount ?? numQuestions, harderThanExpected },
         }),
         signal: controller.signal,
       });
@@ -988,6 +989,7 @@ export default function Home() {
                   files={files}
                   isDragActive={isDragActive}
                   fastMode={fastMode}
+                  harderThanExpected={harderThanExpected}
                   guidance={guidance}
                   onDrop={handleDrop}
                   onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
@@ -998,6 +1000,7 @@ export default function Home() {
                   onAnalyze={handleAnalyze}
                   onQuickGenerate={handleQuickGenerate}
                   onFastModeChange={setFastMode}
+                  onHarderThanExpectedChange={setHarderThanExpected}
                   onGuidanceChange={(nextGuidance) => {
                     setGuidance(nextGuidance);
                     if (nextGuidance.exactQuestionCount !== undefined) {
@@ -1028,6 +1031,8 @@ export default function Home() {
             <AnalysisView
               analysis={analysis}
               numQuestions={numQuestions}
+              harderThanExpected={harderThanExpected}
+              onHarderThanExpectedChange={setHarderThanExpected}
               onNumQuestionsChange={(count) => {
                 setNumQuestions(count);
                 if (guidance.exactQuestionCount !== undefined) {

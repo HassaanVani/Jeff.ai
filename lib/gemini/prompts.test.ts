@@ -58,6 +58,17 @@ describe("exam guidance prompts", () => {
       .toContain("exactly 1 question");
   });
 
+  it("requests above-prediction difficulty without adding off-course material", () => {
+    const blueprint = normalizeBlueprint(analysis, 8);
+    const ordinary = buildGenerationPrompt(analysis, blueprint);
+    const harder = buildGenerationPrompt(analysis, blueprint, { harderThanExpected: true });
+
+    expect(ordinary).not.toContain("Harder than expected mode");
+    expect(harder).toContain("Harder than expected mode");
+    expect(harder).toContain("uploaded course scope");
+    expect(harder).toContain("synthesis, unfamiliar applications, and several justified reasoning steps");
+  });
+
   it("limits verifier prompts to the requested batch", () => {
     const exam = {
       title: "Practice",

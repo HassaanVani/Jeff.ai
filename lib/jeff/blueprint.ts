@@ -90,6 +90,18 @@ export function normalizeBlueprint(
   };
 }
 
+export function makeBlueprintHarder(blueprint: ExamBlueprint): ExamBlueprint {
+  return {
+    ...blueprint,
+    slots: blueprint.slots.map((slot) => ({
+      ...slot,
+      difficulty: "synthesis" as const,
+      multiStep: true,
+      requiresExplanation: true,
+    })),
+  };
+}
+
 export function blueprintInvariantIssues(blueprint: ExamBlueprint): string[] {
   const issues: string[] = [];
   if (blueprint.slots.length !== blueprint.topLevelQuestionCount) issues.push("Blueprint slot count does not match top-level question count");

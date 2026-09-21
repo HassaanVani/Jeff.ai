@@ -12,7 +12,7 @@ import {
 } from "./prompts";
 import { validateAnalysis, validateExam } from "./validation";
 import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
-import { normalizeBlueprint } from "../jeff/blueprint";
+import { makeBlueprintHarder, normalizeBlueprint } from "../jeff/blueprint";
 import { resolveDocumentRole } from "../jeff/document-role";
 import { inspectOriginality } from "../jeff/originality";
 import type {
@@ -306,6 +306,7 @@ export async function generateExam(
         timeLimit?: string;
         totalPoints?: number;
         verifySolutions?: boolean;
+        harderThanExpected?: boolean;
     },
     guidance?: ExamGuidance,
     onModelExecution?: (metadata: ModelExecutionMetadata) => void,
@@ -315,10 +316,13 @@ export async function generateExam(
         guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
     );
     const parsedTime = options?.timeLimit?.match(/\d+/)?.[0];
-    const blueprint = normalizeBlueprint(analysis, requestedCount, {
+    const predictedBlueprint = normalizeBlueprint(analysis, requestedCount, {
         totalPoints: options?.totalPoints,
         timeLimitMinutes: parsedTime ? Number(parsedTime) : undefined,
     });
+    const blueprint = options?.harderThanExpected
+        ? makeBlueprintHarder(predictedBlueprint)
+        : predictedBlueprint;
     const prompt = buildGenerationPrompt(analysis, blueprint, options, guidance);
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA, maxOutputTokens: 12000 };
     let modelCalls = 0;

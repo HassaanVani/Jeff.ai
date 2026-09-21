@@ -15,6 +15,7 @@ interface FileUploadProps {
   files: UploadedFile[];
   isDragActive: boolean;
   fastMode: boolean;
+  harderThanExpected: boolean;
   guidance: ExamGuidance;
   onDrop: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
@@ -25,13 +26,14 @@ interface FileUploadProps {
   onAnalyze: () => void;
   onQuickGenerate: () => void;
   onFastModeChange: (val: boolean) => void;
+  onHarderThanExpectedChange: (val: boolean) => void;
   onGuidanceChange: (guidance: ExamGuidance) => void;
 }
 
 export default function FileUpload({
-  files, isDragActive, fastMode, guidance,
+  files, isDragActive, fastMode, harderThanExpected, guidance,
   onDrop, onDragOver, onDragLeave, onFileInput,
-  onRemoveFile, onFileRoleChange, onAnalyze, onQuickGenerate, onFastModeChange, onGuidanceChange,
+  onRemoveFile, onFileRoleChange, onAnalyze, onQuickGenerate, onFastModeChange, onHarderThanExpectedChange, onGuidanceChange,
 }: FileUploadProps) {
   const updateGuidance = <K extends keyof ExamGuidance>(key: K, value: ExamGuidance[K]) => {
     onGuidanceChange({ ...guidance, [key]: value });
@@ -193,6 +195,18 @@ export default function FileUpload({
               </label>
             </div>
           </details>
+
+          <label className={styles.harderOption}>
+            <input
+              type="checkbox"
+              checked={harderThanExpected}
+              onChange={(event) => onHarderThanExpectedChange(event.target.checked)}
+            />
+            <span>
+              <strong>Harder than expected</strong>
+              <small>Push beyond the predicted difficulty, using only your course material.</small>
+            </span>
+          </label>
 
           <div className={styles.fastModeToggle}>
             <label>

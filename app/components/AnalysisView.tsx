@@ -11,13 +11,16 @@ import type { BlueprintSlot } from "@/lib/jeff/types";
 interface AnalysisViewProps {
   analysis: AnalysisResult;
   numQuestions: number;
+  harderThanExpected: boolean;
+  onHarderThanExpectedChange: (value: boolean) => void;
   onNumQuestionsChange: (n: number) => void;
   onAnalysisChange: (analysis: AnalysisResult) => void;
   onGenerate: () => void;
 }
 
 export default function AnalysisView({
-  analysis, numQuestions, onNumQuestionsChange, onAnalysisChange, onGenerate,
+  analysis, numQuestions, harderThanExpected, onHarderThanExpectedChange,
+  onNumQuestionsChange, onAnalysisChange, onGenerate,
 }: AnalysisViewProps) {
   const blueprint = analysis.blueprint ?? normalizeBlueprint(analysis, numQuestions);
   const updateBlueprint = (next: typeof blueprint) => {
@@ -168,6 +171,17 @@ export default function AnalysisView({
       </div>
 
       <div className={styles.generateRow}>
+        <label className={styles.harderOption}>
+          <input
+            type="checkbox"
+            checked={harderThanExpected}
+            onChange={(event) => onHarderThanExpectedChange(event.target.checked)}
+          />
+          <span>
+            <strong>Harder than expected</strong>
+            <small>Go beyond this prediction without adding off-course topics.</small>
+          </span>
+        </label>
         <button onClick={onGenerate} className={styles.primaryBtn}>
           Generate Exam
         </button>

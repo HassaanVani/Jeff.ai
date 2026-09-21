@@ -63,7 +63,7 @@ Keep the legacy topics, style, tendencies, difficulty, and recommendations field
 export function buildGenerationPrompt(
     analysis: AnalysisResult,
     blueprint: ExamBlueprint,
-    options?: { examTitle?: string },
+    options?: { examTitle?: string; harderThanExpected?: boolean },
     guidance?: ExamGuidance
 ): string {
     return `${BASE_PERSONA}
@@ -88,6 +88,9 @@ Rules:
 - Use relatedTopics to identify the blueprint topics.
 - For multiple choice, correctAnswer is the exact option letter. For other types, correctAnswer is empty.
 - Reserve $...$ and $$...$$ for equations. Write currency as USD 50 or \\$50.
+${options?.harderThanExpected ? `- Harder than expected mode: make this exam meaningfully more challenging than the inferred instructor difficulty, while staying within the uploaded course scope and the exact blueprint structure.
+- Each question should require synthesis, unfamiliar applications, and several justified reasoning steps; avoid difficulty that comes only from longer arithmetic, trick wording, missing information, or material absent from the uploads.
+- For multiple choice, use plausible distractors that test reasoning and provide a full explanation in the solution.` : ""}
 ${options?.examTitle ? `- Use exactly this title: ${options.examTitle}` : "- Use a concise title grounded in the course."}${buildGuidanceBlock(guidance)}`;
 }
 

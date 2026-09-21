@@ -1101,6 +1101,32 @@
   accent-color: var(--accent-primary);
 }
 
+.harderOption {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.harderOption input {
+  margin-top: 0.2rem;
+  accent-color: var(--accent-primary);
+}
+
+.harderOption span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.harderOption small {
+  color: var(--text-secondary);
+}
+
 /* Action Row */
 .actionRow {
   display: flex;

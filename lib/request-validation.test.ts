@@ -47,6 +47,7 @@ describe("request validation", () => {
       timeLimit: undefined,
       totalPoints: undefined,
       verifySolutions: undefined,
+      harderThanExpected: undefined,
     });
     expect(validateGenerateOptions({ numQuestions: 1 })?.numQuestions).toBe(1);
     expect(() => validateGenerateOptions({ numQuestions: -1 })).toThrow(/between 1 and 30/);
@@ -55,6 +56,8 @@ describe("request validation", () => {
       totalPoints: 85,
       verifySolutions: true,
     });
+    expect(validateGenerateOptions({ harderThanExpected: true })?.harderThanExpected).toBe(true);
+    expect(() => validateGenerateOptions({ harderThanExpected: "yes" })).toThrow(/must be a boolean/);
   });
 
   it("accepts structured exam guidance", () => {

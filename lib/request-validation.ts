@@ -27,6 +27,7 @@ export interface ValidatedGenerateOptions {
   timeLimit?: string;
   totalPoints?: number;
   verifySolutions?: boolean;
+  harderThanExpected?: boolean;
 }
 
 export class RequestValidationError extends Error {
@@ -337,6 +338,10 @@ export function validateGenerateOptions(value: unknown): ValidatedGenerateOption
     verifySolutions: value.verifySolutions === undefined ? undefined : (() => {
       if (typeof value.verifySolutions !== "boolean") throw new RequestValidationError("options.verifySolutions must be a boolean");
       return value.verifySolutions;
+    })(),
+    harderThanExpected: value.harderThanExpected === undefined ? undefined : (() => {
+      if (typeof value.harderThanExpected !== "boolean") throw new RequestValidationError("options.harderThanExpected must be a boolean");
+      return value.harderThanExpected;
     })(),
   };
 }
