@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parseMathTextSegments, protectCurrencyDollars } from "./math-formatting";
+import {
+  MATHJAX_SVG_FONT_CACHE,
+  parseMathTextSegments,
+  protectCurrencyDollars,
+} from "./math-formatting";
+
+describe("MathJax SVG configuration", () => {
+  it("keeps exported equations self-contained", () => {
+    expect(MATHJAX_SVG_FONT_CACHE).toBe("local");
+  });
+});
 
 describe("protectCurrencyDollars", () => {
   it("keeps multiple accounting prices out of MathJax", () => {

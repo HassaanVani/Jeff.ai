@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { protectCurrencyDollars } from "@/lib/math-formatting";
+import { MATHJAX_SVG_FONT_CACHE, protectCurrencyDollars } from "@/lib/math-formatting";
 
 interface MathRendererProps {
   text: string;
@@ -72,7 +72,10 @@ export function loadMathJax(): Promise<MathJaxRuntime | null> {
           skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
         },
         svg: {
-          fontCache: "global",
+          // PDF export serializes each expression as a standalone SVG before
+          // rasterizing it. A global cache leaves glyph paths elsewhere in the
+          // page, so the serialized image contains empty <use> references.
+          fontCache: MATHJAX_SVG_FONT_CACHE,
         },
         startup: {
           typeset: false,

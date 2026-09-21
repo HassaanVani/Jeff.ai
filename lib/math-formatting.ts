@@ -4,6 +4,9 @@ export interface MathTextSegment {
   isDisplay: boolean;
 }
 
+/** Standalone SVGs must carry their own MathJax glyph definitions. */
+export const MATHJAX_SVG_FONT_CACHE = "local" as const;
+
 /**
  * Escape dollar signs that introduce ordinary currency amounts so MathJax
  * does not pair two prices and treat the prose between them as an equation.
