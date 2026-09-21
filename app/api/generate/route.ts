@@ -8,6 +8,7 @@ import {
 } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { geminiQuotaResponse, getGeminiQuotaKind } from "@/lib/gemini/quota";
 import {
   reserveGeneration,
   rollbackGeneration,
@@ -79,7 +80,8 @@ export async function POST(request: NextRequest) {
     if (body.skipAnalysis === true || !analysis) {
       try {
         analysis = await analyzeDocuments(parts, extractedText || undefined, guidance);
-      } catch {
+      } catch (analysisError) {
+        if (getGeminiQuotaKind(analysisError)) throw analysisError;
         analysis = {
           topics: [{ topic: "General", percentage: 100, subtopics: [] }],
           styleObservations: ["Match the style of input materials"],
@@ -136,6 +138,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error("Generation API error:", error);
+    const quotaResponse = geminiQuotaResponse(error);
+    if (quotaResponse) {
+      return NextResponse.json({ error: quotaResponse.error }, { status: quotaResponse.status });
+    }
     return NextResponse.json(
       { error: "Exam generation could not be completed. Please try again." },
       { status: 502 }

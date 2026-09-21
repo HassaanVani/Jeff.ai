@@ -15,6 +15,7 @@ import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
 import { makeBlueprintHarder, normalizeBlueprint } from "../jeff/blueprint";
 import { resolveDocumentRole } from "../jeff/document-role";
 import { inspectOriginality } from "../jeff/originality";
+import { getGeminiQuotaKind } from "./quota";
 import type {
     DocumentProfile,
     DocumentRole,
@@ -164,7 +165,7 @@ const BASE_DELAY_MS = 1000;
 function isRetryableError(error: unknown): boolean {
     if (error instanceof Error) {
         const msg = error.message.toLowerCase();
-        if (msg.includes("limit: 0") || msg.includes("requests per day")) return false;
+        if (msg.includes("limit: 0") || getGeminiQuotaKind(error) === "daily") return false;
         return (
             msg.includes("503") ||
             msg.includes("429") ||

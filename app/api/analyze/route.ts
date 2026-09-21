@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { analyzeDocuments, processFiles, type ModelExecutionMetadata } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { geminiQuotaResponse } from "@/lib/gemini/quota";
 import { isBillingEnabled } from "@/lib/stripe";
 import {
   readJsonObject,
@@ -77,6 +78,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error("Analysis API error:", error);
+    const quotaResponse = geminiQuotaResponse(error);
+    if (quotaResponse) {
+      return NextResponse.json({ error: quotaResponse.error }, { status: quotaResponse.status });
+    }
     return NextResponse.json(
       { error: "Analysis could not be completed. Please try again." },
       { status: 502 }
