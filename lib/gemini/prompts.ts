@@ -88,6 +88,7 @@ Rules:
 - Use relatedTopics to identify the blueprint topics.
 - For multiple choice, correctAnswer is the exact option letter. For other types, correctAnswer is empty.
 - Reserve $...$ and $$...$$ for equations. Write currency as USD 50 or \\$50.
+- Keep English list words outside math delimiters: write "$1$, $-9$, and $7$", not "$1, -9, and 7$".
 ${options?.harderThanExpected ? `- Harder than expected mode: make this exam meaningfully more challenging than the inferred instructor difficulty, while staying within the uploaded course scope and the exact blueprint structure.
 - Each question should require synthesis, unfamiliar applications, and several justified reasoning steps; avoid difficulty that comes only from longer arithmetic, trick wording, missing information, or material absent from the uploads.
 - For multiple choice, use plausible distractors that test reasoning and provide a full explanation in the solution.` : ""}
@@ -116,7 +117,8 @@ ${JSON.stringify(issues, null, 2)}
 SOLUTION VERIFICATION DISPUTES:
 ${JSON.stringify(verification.filter((item) => item.status === "disputed"), null, 2)}
 
-Every replacement must preserve its blueprint slot and provide a complete correct solution. A source-overlap issue requires a genuinely new scenario and reasoning path.`;
+Every replacement must preserve its blueprint slot and provide a complete correct solution. A source-overlap issue requires a genuinely new scenario and reasoning path.
+Keep English list words outside math delimiters: write "$1$, $-9$, and $7$", not "$1, -9, and 7$".`;
 }
 
 export function buildVerificationPrompt(exam: GeneratedExam, questionNumbers?: number[]): string {

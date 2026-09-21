@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MATHJAX_SVG_FONT_CACHE,
+  normalizeMathProse,
   parseMathTextSegments,
   protectCurrencyDollars,
 } from "./math-formatting";
@@ -24,6 +25,9 @@ describe("protectCurrencyDollars", () => {
       "Pay \\$1,250.50 per month, then \\$900.",
     );
     expect(protectCurrencyDollars("Total: $42")).toBe("Total: \\$42");
+    expect(protectCurrencyDollars("It costs $50, then $60.")).toBe(
+      "It costs \\$50, then \\$60.",
+    );
   });
 
   it("does not change genuine inline or display equations", () => {
@@ -33,10 +37,29 @@ describe("protectCurrencyDollars", () => {
     expect(protectCurrencyDollars("Compute $50 + 60 = 110$.")).toBe(
       "Compute $50 + 60 = 110$.",
     );
+    expect(protectCurrencyDollars("Eigenvalues: $1, -9$, and $7$.")).toBe(
+      "Eigenvalues: $1, -9$, and $7$.",
+    );
   });
 
   it("does not double-escape explicit currency", () => {
     expect(protectCurrencyDollars("Price: \\$50 each")).toBe("Price: \\$50 each");
+  });
+});
+
+describe("normalizeMathProse", () => {
+  it("moves an English list connector out of inline math", () => {
+    expect(normalizeMathProse("The eigenvalues are $1, -9, and 7$."))
+      .toBe("The eigenvalues are $1, -9$, and $7$.");
+    expect(normalizeMathProse("Choose $\\lambda_1, \\lambda_2, or \\lambda_3$."))
+      .toBe("Choose $\\lambda_1, \\lambda_2$, or $\\lambda_3$.");
+    expect(normalizeMathProse("The eigenvalues are $1, -9, and7$."))
+      .toBe("The eigenvalues are $1, -9$, and $7$.");
+  });
+
+  it("leaves equations, display math, explicit TeX prose, and currency alone", () => {
+    const text = "Use $x + y = 7$, $$1, -9, and 7$$, $x, \\text{and} y$, and \\$50.";
+    expect(normalizeMathProse(text)).toBe(text);
   });
 });
 
@@ -62,6 +85,16 @@ describe("parseMathTextSegments", () => {
   it("leaves an unmatched delimiter visible", () => {
     expect(parseMathTextSegments("A stray $ should remain.")).toEqual([
       { text: "A stray $ should remain.", isMath: false, isDisplay: false },
+    ]);
+  });
+
+  it("exports list prose separately from its math values", () => {
+    expect(parseMathTextSegments("Eigenvalues: $1, -9, and 7$.")).toEqual([
+      { text: "Eigenvalues: ", isMath: false, isDisplay: false },
+      { text: "1, -9", isMath: true, isDisplay: false },
+      { text: ", and ", isMath: false, isDisplay: false },
+      { text: "7", isMath: true, isDisplay: false },
+      { text: ".", isMath: false, isDisplay: false },
     ]);
   });
 });

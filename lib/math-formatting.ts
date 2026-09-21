@@ -8,6 +8,23 @@ export interface MathTextSegment {
 export const MATHJAX_SVG_FONT_CACHE = "local" as const;
 
 /**
+ * Models occasionally put an English list connector inside inline math, e.g.
+ * `$1, -9, and 7$`. TeX ignores prose spaces there and renders `and7` as
+ * italic math letters. Move the connector back into prose while preserving
+ * the math expressions on either side.
+ */
+export function normalizeMathProse(text: string): string {
+  return text.replace(/(?<![\\$])\$([^$\n]+)\$(?!\$)/g, (match, content: string) => {
+    const list = content.match(/^(.*?),\s*(and|or)(?:\s+|(?=\d))(.+)$/i);
+    if (!list) return match;
+    const left = list[1].trimEnd();
+    const right = list[3].trimStart();
+    if (!left || !right || /\\text\s*\{/.test(content)) return match;
+    return `$${left}$, ${list[2]} $${right}$`;
+  });
+}
+
+/**
  * Escape dollar signs that introduce ordinary currency amounts so MathJax
  * does not pair two prices and treat the prose between them as an equation.
  *
@@ -16,7 +33,7 @@ export const MATHJAX_SVG_FONT_CACHE = "local" as const;
  */
 export function protectCurrencyDollars(text: string): string {
   return text.replace(
-    /(^|[^\\$])\$(\d[\d,]*(?:\.\d{1,2})?)(?=(?:\s+[A-Za-z]|\s*$|[.,;:!?)](?:\s|$)))/g,
+    /(^|[^\\$])\$(\d[\d,]*(?:\.\d{1,2})?)(?=(?:\s+[A-Za-z]|\s*$|(?:,(?!\s*[-+\d\\])|[.;:!?)])(?:\s|$)))/g,
     (_match, prefix: string, amount: string) => `${prefix}\\$${amount}`,
   );
 }
@@ -41,7 +58,7 @@ function findUnescapedDelimiter(text: string, delimiter: "$" | "$$", start: numb
  * browser renderer. Unmatched delimiters stay visible as ordinary text.
  */
 export function parseMathTextSegments(text: string): MathTextSegment[] {
-  const protectedText = protectCurrencyDollars(text);
+  const protectedText = protectCurrencyDollars(normalizeMathProse(text));
   const segments: MathTextSegment[] = [];
   let cursor = 0;
 
