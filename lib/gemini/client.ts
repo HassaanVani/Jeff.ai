@@ -16,6 +16,7 @@ import { makeBlueprintHarder, normalizeBlueprint } from "../jeff/blueprint";
 import { resolveDocumentRole } from "../jeff/document-role";
 import { inspectOriginality } from "../jeff/originality";
 import { getGeminiQuotaKind } from "./quota";
+import { DEFAULT_THINKING_LEVEL, getModelHierarchy, ModelRunner } from "./models";
 import type {
     DocumentProfile,
     DocumentRole,
@@ -83,9 +84,6 @@ export interface ExamQuestion {
 //  Model configuration
 // ---------------------------------------------------------------------------
 
-const PRIMARY_MODEL = process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
-const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-3.1-pro-preview";
-
 interface ModelOptions {
     responseSchema: Schema;
     thinkingLevel?: ThinkingLevel;
@@ -137,9 +135,7 @@ async function generateStructured(
         config: {
             responseMimeType: "application/json",
             responseSchema: opts.responseSchema,
-            // Structured exam generation benefits more from usable output space
-            // than hidden deliberation. This also makes usage more predictable.
-            thinkingConfig: { thinkingLevel: opts.thinkingLevel ?? ThinkingLevel.MINIMAL },
+            thinkingConfig: { thinkingLevel: opts.thinkingLevel ?? DEFAULT_THINKING_LEVEL },
             temperature: opts.temperature ?? 0.2,
             maxOutputTokens: opts.maxOutputTokens ?? 12000,
         },
@@ -273,25 +269,13 @@ export async function analyzeDocuments(
     const prompt = buildAnalysisPrompt(textContent, guidance);
     const modelOpts: ModelOptions = { responseSchema: ANALYSIS_SCHEMA };
 
-    try {
-        const result = await withRetry(() => generateStructured(PRIMARY_MODEL, prompt, fileParts, modelOpts));
+    const runner = new ModelRunner(getModelHierarchy());
+    return runner.run(async (model) => {
+        const result = await withRetry(() => generateStructured(model, prompt, fileParts, modelOpts));
+        const analysis = normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
         onModelExecution?.(result.execution);
-        return normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
-    } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        console.error("Primary model failed:", errorMsg);
-
-        try {
-            console.log("Trying backup model...");
-            const result = await withRetry(() => generateStructured(BACKUP_MODEL, prompt, fileParts, modelOpts));
-            onModelExecution?.(result.execution);
-            return normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
-        } catch (backupError) {
-            const backupMsg = backupError instanceof Error ? backupError.message : String(backupError);
-            console.error("Backup model also failed:", backupMsg);
-            throw new Error(`Analysis failed: ${errorMsg}`);
-        }
-    }
+        return analysis;
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -326,16 +310,18 @@ export async function generateExam(
         : predictedBlueprint;
     const prompt = buildGenerationPrompt(analysis, blueprint, options, guidance);
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA, maxOutputTokens: 12000 };
+    const runner = new ModelRunner(getModelHierarchy());
     let modelCalls = 0;
     const modelIds = new Set<string>();
 
-    const execute = async (model: string, requestPrompt: string, opts: ModelOptions, attachments: Part[] = fileParts) => {
-        modelCalls += 1;
-        modelIds.add(model);
-        const result = await withRetry(() => generateStructured(model, requestPrompt, attachments, opts));
-        onModelExecution?.(result.execution);
-        return result;
-    };
+    const execute = (requestPrompt: string, opts: ModelOptions, attachments: Part[] = fileParts) =>
+        runner.run(async (model) => {
+            modelCalls += 1;
+            modelIds.add(model);
+            const result = await withRetry(() => generateStructured(model, requestPrompt, attachments, opts));
+            onModelExecution?.(result.execution);
+            return result;
+        });
 
     type RepairResponse = {
         metadata: Pick<GeneratedExam, "title" | "instructions" | "totalPoints" | "timeLimit">;
@@ -359,12 +345,11 @@ export async function generateExam(
     };
 
     const repairExam = async (
-        model: string,
         exam: GeneratedExam,
         issues: ExamIssue[],
         verification: SolutionVerification[] = []
     ): Promise<GeneratedExam> => {
-        const result = await execute(model, buildRepairPrompt(exam, blueprint, issues, verification), {
+        const result = await execute(buildRepairPrompt(exam, blueprint, issues, verification), {
             responseSchema: REPAIR_SCHEMA,
             thinkingLevel: ThinkingLevel.LOW,
             maxOutputTokens: 12000,
@@ -372,7 +357,7 @@ export async function generateExam(
         return applyRepair(exam, JSON.parse(result.text) as RepairResponse);
     };
 
-    const verify = async (model: string, exam: GeneratedExam): Promise<SolutionVerification[]> => {
+    const verify = async (exam: GeneratedExam): Promise<SolutionVerification[]> => {
         if (options?.verifySolutions === false) return [];
         const expectedNumbers = exam.questions
             .filter((question) => question.type !== "multiple-choice")
@@ -380,7 +365,7 @@ export async function generateExam(
         if (expectedNumbers.length === 0) return [];
         const byNumber = new Map<number, SolutionVerification>();
         const verifyNumbers = async (numbers: number[]) => {
-            const result = await execute(model, buildVerificationPrompt(exam, numbers), {
+            const result = await execute(buildVerificationPrompt(exam, numbers), {
                 responseSchema: VERIFICATION_SCHEMA,
                 thinkingLevel: ThinkingLevel.LOW,
                 maxOutputTokens: 6000,
@@ -407,12 +392,12 @@ export async function generateExam(
         });
     };
 
-    const runPipeline = async (model: string): Promise<{
+    const runPipeline = async (): Promise<{
         exam: GeneratedExam;
         validation: ReturnType<typeof validateExam>;
         trace: GenerationTrace;
     }> => {
-        const initial = await execute(model, prompt, modelOpts);
+        const initial = await execute(prompt, modelOpts);
         let exam = JSON.parse(initial.text) as GeneratedExam;
         let validation = validateExam(exam, blueprint);
         let originalityWarnings = inspectOriginality(exam, sourceText);
@@ -424,7 +409,7 @@ export async function generateExam(
         encounteredValidationIssues.push(...validation.structuredIssues);
         encounteredOriginalityWarnings.push(...originalityWarnings);
         if (initialIssues.length > 0) {
-            exam = await repairExam(model, exam, initialIssues);
+            exam = await repairExam(exam, initialIssues);
             repairAttempts += 1;
             validation = validateExam(exam, blueprint);
             originalityWarnings = inspectOriginality(exam, sourceText);
@@ -432,16 +417,16 @@ export async function generateExam(
             encounteredOriginalityWarnings.push(...originalityWarnings);
         }
 
-        let verification = await verify(model, exam);
+        let verification = await verify(exam);
         const disputes = verification.filter((item) => item.status !== "verified");
         if (disputes.length > 0) {
-            exam = await repairExam(model, exam, [], disputes);
+            exam = await repairExam(exam, [], disputes);
             repairAttempts += 1;
             validation = validateExam(exam, blueprint);
             originalityWarnings = inspectOriginality(exam, sourceText);
             encounteredValidationIssues.push(...validation.structuredIssues);
             encounteredOriginalityWarnings.push(...originalityWarnings);
-            verification = await verify(model, exam);
+            verification = await verify(exam);
         }
 
         const finalErrors = [...validation.structuredIssues, ...originalityWarnings];
@@ -469,21 +454,17 @@ export async function generateExam(
         };
     };
 
-    try {
-        const result = await runPipeline(PRIMARY_MODEL);
-        return { ...result, blueprint };
-    } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        console.error("Primary model failed:", errorMsg);
-
+    let lastError: unknown;
+    while (runner.hasModel) {
         try {
-            console.log("Trying backup model...");
-            const result = await runPipeline(BACKUP_MODEL);
+            const result = await runPipeline();
             return { ...result, blueprint };
-        } catch (backupError) {
-            const backupMsg = backupError instanceof Error ? backupError.message : String(backupError);
-            console.error("Backup model also failed:", backupMsg);
-            throw new Error(`Generation failed: ${errorMsg}`);
+        } catch (error) {
+            lastError = error;
+            // An API failure already advanced the runner. A malformed or
+            // rejected draft has not, so move to the next model here.
+            if (runner.hasModel) runner.advance();
         }
     }
+    throw lastError;
 }

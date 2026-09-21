@@ -16,6 +16,17 @@ Next.js • TypeScript • Gemini • Firebase • Stripe
 
 `npm install && npm run dev`
 
+## Gemini models
+
+Analysis and exam generation use this ordered fallback hierarchy: `gemini-3.8-flash` →
+`gemini-3.7-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` →
+`gemini-3.1-flash-lite`. Set `GEMINI_MODELS` to an ordered, comma-separated list
+to override it. The same hierarchy applies to draft generation, repair, and
+solution verification; after a model fails, later calls in that request stay on
+the next working model. All calls use `LOW` thinking because 3.7 and 3.8 reject
+`MINIMAL`. Actual free-tier quotas are project-specific and can be checked in
+[Google AI Studio](https://aistudio.google.com/rate-limit).
+
 ## Billing launch checklist
 
 JEFF offers two free successful exam generations, then one-time credit packs.

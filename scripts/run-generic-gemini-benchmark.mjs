@@ -37,13 +37,13 @@ const responseSchema = {
 
 const startedAt = new Date().toISOString();
 const response = await new GoogleGenAI({ apiKey }).models.generateContent({
-  model: process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash",
+  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
   contents: [{ role: "user", parts: [{ text: `${prompt}\n\n${packet}` }] }],
   config: {
     responseMimeType: "application/json",
     responseSchema,
     temperature: 0.2,
-    thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+    thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     maxOutputTokens: 8000,
   },
 });
@@ -53,7 +53,7 @@ if (!response.text) throw new Error("Gemini returned an empty response");
 const artifact = {
   startedAt,
   completedAt: new Date().toISOString(),
-  model: process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash",
+  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
   usageMetadata: response.usageMetadata ?? null,
   exam: JSON.parse(response.text),
 };

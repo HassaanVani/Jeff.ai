@@ -20,13 +20,13 @@ const candidate = args.candidate;
 const track = args.track || "product-default";
 const repeat = Number(args.repeat || 1);
 const candidateModels = {
-  "generic-gemini": process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash",
+  "generic-gemini": process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
   "llama-3.1-8b-instruct": process.env.BENCHMARK_LLAMA_MODEL || "llama3.1:8b-instruct-q4_K_M",
   "deepseek-r1-distill-llama-8b": process.env.BENCHMARK_DEEPSEEK_MODEL
     || "hf.co/lm-kit/deepseek-r1-distill-llama-8b-gguf:Q4_K_M",
 };
 const supportedCandidates = ["jeff", ...Object.keys(candidateModels)];
-const modelId = args.model || candidateModels[candidate] || process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
+const modelId = args.model || candidateModels[candidate] || process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash";
 
 if (!datasetId) throw new Error("--dataset is required");
 if (!candidate || !supportedCandidates.includes(candidate)) {
@@ -235,7 +235,7 @@ async function runGenericGemini(files) {
       responseSchema: examSchema,
       temperature: 0.2,
       maxOutputTokens: 12000,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
   });
   if (!response.text) throw new Error("Gemini returned an empty response");
@@ -243,7 +243,7 @@ async function runGenericGemini(files) {
     model: {
       provider: "google",
       id: modelId,
-      settings: { workflow: "one-shot", calls: 1, temperature: 0.2, maxOutputTokens: 12000, thinkingLevel: "minimal" },
+      settings: { workflow: "one-shot", calls: 1, temperature: 0.2, maxOutputTokens: 12000, thinkingLevel: "low" },
       identityVerified: true,
     },
     usage: response.usageMetadata ?? null,

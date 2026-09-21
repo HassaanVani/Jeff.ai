@@ -95,7 +95,7 @@ for (const file of referenceFiles) {
   parts.push({ inlineData: { data: (await readFile(path.join(referenceDirectory, file))).toString("base64"), mimeType: "application/pdf" } });
 }
 
-const model = args.model || process.env.GEMINI_GRADER_MODEL || process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash";
+const model = args.model || process.env.GEMINI_GRADER_MODEL || process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash";
 const startedAt = new Date().toISOString();
 const response = await new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }).models.generateContent({
   model,

@@ -470,9 +470,9 @@ Processing:
   2. Rate limit check: 10/hour (free) or 50/hour (pro)
   3. processFiles() → { parts, extractedText }
   4. analyzeDocuments(parts, text) → AnalysisResult
-       ├── Primary: gemini-3.6-flash (ANALYSIS_SCHEMA)
+       ├── First: gemini-3.8-flash (ANALYSIS_SCHEMA)
        ├── Retry: 3× exponential backoff (1s × 2^attempt + jitter)
-       └── Fallback: gemini-3.1-pro-preview (configurable)
+       └── Fallbacks: 3.7 Flash → 3.6 Flash → 3.5 Flash-Lite → 3.1 Flash-Lite
   5. validateAnalysis() (lenient, warn-only)
 
 Response: { success, analysis, filesProcessed }
@@ -498,9 +498,9 @@ Processing:
   3. processFiles() → { parts }
   4. If skipAnalysis: run analyzeDocuments() internally first
   5. generateExam(parts, analysis, options) → { exam, validation }
-       ├── Primary: gemini-3.6-flash (EXAM_SCHEMA)
+       ├── First: gemini-3.8-flash (EXAM_SCHEMA)
        ├── Retry: 3× exponential backoff
-       └── Fallback: gemini-3.1-pro-preview (configurable)
+       └── Fallbacks: 3.7 Flash → 3.6 Flash → 3.5 Flash-Lite → 3.1 Flash-Lite
   6. validateExam() (checks structure, points, question count, answer keys)
   7. Roll back the reserved credit if generation fails
 
@@ -589,7 +589,7 @@ Request attempt
        └── Not retryable → throw immediately
             │
             └── Catch block in analyzeDocuments/generateExam
-                 └── Try configured backup model (default: gemini-3.1-pro-preview)
+                 └── Try the next model in GEMINI_MODELS order
                       ├── Success → return result
                       └── Fail → throw final error to client
 ```

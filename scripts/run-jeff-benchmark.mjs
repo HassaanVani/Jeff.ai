@@ -58,7 +58,7 @@ const artifact = {
   startedAt,
   completedAt: new Date().toISOString(),
   workflow: "JEFF analyze + generate",
-  model: process.env.GEMINI_PRIMARY_MODEL || "gemini-3.6-flash",
+  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
   callCount: 2,
   analysis: cappedAnalysis,
   validation: generationResponse.validation,
