@@ -1,4 +1,5 @@
 export const FREE_GENERATION_LIMIT = 2;
+export const UNLIMITED_ADMIN_EMAIL = "hassaan.vani1@gmail.com";
 
 export const CREDIT_PACKS = {
   exam: {
@@ -20,7 +21,7 @@ export const CREDIT_PACKS = {
 } as const;
 
 export type CreditPackId = keyof typeof CREDIT_PACKS;
-export type GenerationReservationKind = "free" | "credit" | "legacy-pro";
+export type GenerationReservationKind = "free" | "credit" | "legacy-pro" | "admin";
 
 export interface BillingProfile {
   role?: unknown;
@@ -28,6 +29,7 @@ export interface BillingProfile {
   freeGenerationsUsed?: unknown;
   generationCredits?: unknown;
   successfulGenerations?: unknown;
+  email?: unknown;
 }
 
 function nonnegativeInteger(value: unknown): number {
@@ -38,22 +40,33 @@ export function parseCreditPackId(value: unknown): CreditPackId | null {
   return typeof value === "string" && value in CREDIT_PACKS ? value as CreditPackId : null;
 }
 
+export function isUnlimitedAdminEmail(value: unknown): boolean {
+  return typeof value === "string" && value.trim().toLowerCase() === UNLIMITED_ADMIN_EMAIL;
+}
+
 export function billingSnapshot(profile: BillingProfile) {
   const legacyCount = nonnegativeInteger(profile.generationsCount);
-  const freeGenerationsUsed = profile.freeGenerationsUsed === undefined
+  const successfulGenerations = nonnegativeInteger(profile.successfulGenerations);
+  const storedFreeGenerationsUsed = profile.freeGenerationsUsed === undefined
     ? Math.min(legacyCount, FREE_GENERATION_LIMIT)
     : Math.min(nonnegativeInteger(profile.freeGenerationsUsed), FREE_GENERATION_LIMIT);
+  const freeGenerationsUsed = Math.min(
+    Math.max(storedFreeGenerationsUsed, successfulGenerations),
+    FREE_GENERATION_LIMIT,
+  );
   const generationCredits = nonnegativeInteger(profile.generationCredits);
   const legacyPro = profile.role === "pro";
+  const unlimitedAdmin = isUnlimitedAdminEmail(profile.email);
   return {
     freeGenerationsUsed,
     freeGenerationsRemaining: Math.max(0, FREE_GENERATION_LIMIT - freeGenerationsUsed),
     generationCredits,
-    remainingGenerations: legacyPro
+    remainingGenerations: legacyPro || unlimitedAdmin
       ? null
       : Math.max(0, FREE_GENERATION_LIMIT - freeGenerationsUsed) + generationCredits,
-    successfulGenerations: nonnegativeInteger(profile.successfulGenerations),
+    successfulGenerations,
     legacyPro,
+    unlimitedAdmin,
   };
 }
 
@@ -63,6 +76,9 @@ export function reserveGeneration(profile: BillingProfile): {
 } | null {
   const snapshot = billingSnapshot(profile);
   const successfulGenerations = snapshot.successfulGenerations + 1;
+  if (snapshot.unlimitedAdmin) {
+    return { kind: "admin", updates: { successfulGenerations } };
+  }
   if (snapshot.legacyPro) {
     return { kind: "legacy-pro", updates: { successfulGenerations } };
   }

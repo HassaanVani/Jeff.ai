@@ -8,7 +8,6 @@ import {
 } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { isBillingEnabled } from "@/lib/stripe";
 import {
   reserveGeneration,
   rollbackGeneration,
@@ -58,21 +57,19 @@ export async function POST(request: NextRequest) {
         const snapshot = await transaction.get(userRef);
         const data = snapshot.data();
         const role = typeof data?.role === "string" ? data.role : "free";
-        const reservation = reserveGeneration({ ...data, role });
-        if (isBillingEnabled && !reservation) {
+        const reservation = reserveGeneration({ ...data, role, email: authUser.email });
+        if (!reservation) {
           throw new RequestValidationError(
-            "No exam generations remain. Choose a credit pack to continue.",
+            "This account has used its two free exam generations.",
             403
           );
         }
-        const fallbackReservation = reservation || reserveGeneration({ ...data, role: "pro" });
-        if (!fallbackReservation) throw new Error("Unable to reserve a generation");
-        reservationKind = fallbackReservation.kind;
+        reservationKind = reservation.kind;
         transaction.set(userRef, {
           uid: authUser.uid,
           email: authUser.email || data?.email || "",
           role,
-          ...fallbackReservation.updates,
+          ...reservation.updates,
         }, { merge: true });
       });
       reservedUid = authUser.uid;

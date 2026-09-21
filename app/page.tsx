@@ -715,8 +715,9 @@ export default function Home() {
 
   // --- Render ---
 
-  const billing = billingSnapshot(userProfile || {});
-  const canGenerate = !isBillingEnabled || billing.legacyPro || (billing.remainingGenerations ?? 0) > 0;
+  const billing = billingSnapshot({ ...(userProfile || {}), email: user?.email });
+  const hasUnlimitedGeneration = billing.unlimitedAdmin || billing.legacyPro;
+  const canGenerate = hasUnlimitedGeneration || (billing.remainingGenerations ?? 0) > 0;
 
   if (!isFirebaseConfigured && !isLocalDevelopment) {
     return (
@@ -955,23 +956,32 @@ export default function Home() {
         )}
 
         <main className={styles.main}>
-          {state === "ready" && isBillingEnabled && !billing.legacyPro && billing.freeGenerationsUsed === 1 && billing.generationCredits === 0 && (
+          {state === "ready" && !hasUnlimitedGeneration && billing.freeGenerationsUsed === 1 && billing.generationCredits === 0 && (
             <div className={styles.upgradeBar}>
               <span>One free generation remains.</span>
-              <button onClick={() => setShowPricing(true)} className={styles.upgradeBarLink}>
-                See credit packs
-              </button>
+              {isBillingEnabled ? (
+                <button onClick={() => setShowPricing(true)} className={styles.upgradeBarLink}>
+                  See credit packs
+                </button>
+              ) : null}
             </div>
           )}
 
           {state === "ready" && (
             !canGenerate ? (
-              <PricingPanel
-                compact
-                remainingGenerations={billing.remainingGenerations}
-                purchasing={purchasing}
-                onPurchase={handlePurchase}
-              />
+              isBillingEnabled ? (
+                <PricingPanel
+                  compact
+                  remainingGenerations={billing.remainingGenerations}
+                  purchasing={purchasing}
+                  onPurchase={handlePurchase}
+                />
+              ) : (
+                <section className={styles.limitReached} aria-labelledby="limit-reached-title">
+                  <h2 id="limit-reached-title">Free generation limit reached</h2>
+                  <p>This account has used its two successful exam generations.</p>
+                </section>
+              )
             ) : (
               <>
                 <FileUpload
@@ -995,7 +1005,7 @@ export default function Home() {
                     }
                   }}
                 />
-                {isBillingEnabled && !billing.legacyPro ? (
+                {isBillingEnabled && !hasUnlimitedGeneration ? (
                   <button type="button" className={styles.pricingTeaser} onClick={() => setShowPricing(true)}>
                     <span>Need more practice?</span>
                     <strong>Credit packs from $5.99. No subscription.</strong>

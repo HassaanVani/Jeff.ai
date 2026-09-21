@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   billingSnapshot,
+  isUnlimitedAdminEmail,
   parseCreditPackId,
   reserveGeneration,
   rollbackGeneration,
 } from "./billing";
 
 describe("credit billing", () => {
+  it("recognizes only the configured admin email", () => {
+    expect(isUnlimitedAdminEmail(" HASSAAN.VANI1@GMAIL.COM ")).toBe(true);
+    expect(isUnlimitedAdminEmail("someone@example.com")).toBe(false);
+    expect(isUnlimitedAdminEmail(undefined)).toBe(false);
+  });
+
   it("recognizes only configured packs", () => {
     expect(parseCreditPackId("exam")).toBe("exam");
     expect(parseCreditPackId("semester")).toBe("semester");
@@ -19,6 +26,11 @@ describe("credit billing", () => {
       freeGenerationsRemaining: 0,
       generationCredits: 10,
       remainingGenerations: 10,
+    });
+    expect(billingSnapshot({ successfulGenerations: 2 })).toMatchObject({
+      freeGenerationsUsed: 2,
+      freeGenerationsRemaining: 0,
+      remainingGenerations: 0,
     });
   });
 
@@ -41,6 +53,18 @@ describe("credit billing", () => {
     expect(reserveGeneration({ role: "pro", generationsCount: 99 })).toEqual({
       kind: "legacy-pro",
       updates: { successfulGenerations: 1 },
+    });
+  });
+
+  it("allows the admin to generate after the account limit", () => {
+    expect(reserveGeneration({
+      email: "hassaan.vani1@gmail.com",
+      freeGenerationsUsed: 2,
+      generationCredits: 0,
+      successfulGenerations: 12,
+    })).toEqual({
+      kind: "admin",
+      updates: { successfulGenerations: 13 },
     });
   });
 
