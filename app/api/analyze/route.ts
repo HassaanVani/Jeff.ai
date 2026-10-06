@@ -14,6 +14,7 @@ import {
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
+  const modelDeadline = Date.now() + 50_000;
   try {
     const authUser = await verifyAuthToken(request);
     if (!authUser) {
@@ -69,7 +70,8 @@ export async function POST(request: NextRequest) {
       parts,
       combinedContext,
       guidance,
-      (metadata) => { modelExecution = metadata; }
+      (metadata) => { modelExecution = metadata; },
+      modelDeadline
     );
 
     return NextResponse.json({ success: true, analysis, filesProcessed: files.length, modelExecution });
@@ -81,6 +83,12 @@ export async function POST(request: NextRequest) {
     const quotaResponse = geminiQuotaResponse(error);
     if (quotaResponse) {
       return NextResponse.json({ error: quotaResponse.error }, { status: quotaResponse.status });
+    }
+    if (error instanceof Error && /timed out|timeout/i.test(error.message)) {
+      return NextResponse.json(
+        { error: "Analysis timed out while the AI service was busy. Please try again." },
+        { status: 504 }
+      );
     }
     return NextResponse.json(
       { error: "Analysis could not be completed. Please try again." },

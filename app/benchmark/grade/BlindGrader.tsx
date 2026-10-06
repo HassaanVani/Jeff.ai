@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import MathRenderer from "@/app/components/MathRenderer";
+import { readApiJson } from "@/lib/api-response";
 import type { BenchmarkRubric, HumanCandidateGrade } from "@/lib/benchmark-human-grading";
 import styles from "./grade.module.css";
 
@@ -94,7 +95,7 @@ export default function BlindGrader({ batchId }: { batchId: string }) {
     async function load() {
       try {
         const response = await fetch(`/api/benchmark-grade?batch=${encodeURIComponent(batchId)}`, { cache: "no-store" });
-        const payload = await response.json() as WorkspaceData & { error?: string };
+        const payload = await readApiJson<WorkspaceData & { error?: string }>(response);
         if (!response.ok) throw new Error(payload.error || "Unable to load the grading workspace.");
         if (cancelled) return;
         setData(payload);
@@ -163,7 +164,7 @@ export default function BlindGrader({ batchId }: { batchId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ batchId, affirmBlind, grades }),
       });
-      const result = await response.json() as { saved?: boolean; filename?: string; error?: string; issues?: string[] };
+      const result = await readApiJson<{ saved?: boolean; filename?: string; error?: string; issues?: string[] }>(response);
       if (!response.ok || !result.saved || !result.filename) {
         throw new Error(result.issues?.join(" ") || result.error || "The grade could not be saved.");
       }

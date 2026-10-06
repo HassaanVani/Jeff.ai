@@ -36,6 +36,7 @@ import {
 } from "@/lib/upload-limits";
 import { clampQuestionCount, type ExamGuidance } from "@/lib/exam-guidance";
 import { billingSnapshot, type CreditPackId } from "@/lib/billing";
+import { readApiJson } from "@/lib/api-response";
 
 const isBillingEnabled = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 const isLocalDevelopment = process.env.NODE_ENV !== "production";
@@ -272,7 +273,7 @@ export default function Home() {
         headers,
         body: JSON.stringify({ pack }),
       });
-      const data = await res.json();
+      const data = await readApiJson<{ error?: string; url?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to initiate checkout");
       if (data.url) {
         window.location.href = data.url;
@@ -293,7 +294,7 @@ export default function Home() {
         method: "POST",
         headers,
       });
-      const data = await res.json();
+      const data = await readApiJson<{ error?: string; url?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to launch billing portal");
       if (data.url) {
         window.location.href = data.url;
@@ -479,7 +480,10 @@ export default function Home() {
         body: JSON.stringify({ files: prep.converted, fastMode, guidance }),
         signal: prep.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson<{
+        error?: string;
+        analysis: AnalysisResult;
+      }>(response);
       if (!response.ok) throw new Error(data.error || "Analysis failed");
 
       finishApiCall(() => {
@@ -513,7 +517,14 @@ export default function Home() {
         }),
         signal: prep.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson<{
+        error?: string;
+        exam: GeneratedExam;
+        analysis?: AnalysisResult;
+        validation?: { insufficientQuestions?: boolean };
+        blueprint?: import("@/lib/jeff/types").ExamBlueprint;
+        trace?: import("@/lib/jeff/types").GenerationTrace;
+      }>(response);
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
       finishApiCall(async () => {
@@ -556,7 +567,13 @@ export default function Home() {
         }),
         signal: controller.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson<{
+        error?: string;
+        exam: GeneratedExam;
+        validation?: { insufficientQuestions?: boolean };
+        blueprint?: import("@/lib/jeff/types").ExamBlueprint;
+        trace?: import("@/lib/jeff/types").GenerationTrace;
+      }>(response);
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
       finishApiCall(async () => {

@@ -38,6 +38,8 @@ describe("Gemini analysis routing", () => {
     ]);
     for (const [request] of generateContent.mock.calls) {
       expect(request.config.thinkingConfig.thinkingLevel).toBe(ThinkingLevel.LOW);
+      expect(request.config.httpOptions.timeout).toBeGreaterThan(0);
+      expect(request.config.httpOptions.timeout).toBeLessThanOrEqual(45_000);
     }
   });
 });

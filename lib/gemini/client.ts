@@ -91,6 +91,21 @@ interface ModelOptions {
     maxOutputTokens?: number;
 }
 
+const MODEL_ATTEMPT_TIMEOUT_MS = 45_000;
+const DEFAULT_MODEL_BUDGET_MS = 240_000;
+
+function modelDeadline(deadlineAt?: number): number {
+    return deadlineAt ?? Date.now() + DEFAULT_MODEL_BUDGET_MS;
+}
+
+function remainingModelTime(deadlineAt: number): number {
+    const remaining = deadlineAt - Date.now();
+    if (remaining < 2_000) {
+        throw new Error("AI generation timed out before a model completed. Please try again.");
+    }
+    return Math.min(MODEL_ATTEMPT_TIMEOUT_MS, remaining);
+}
+
 export interface ModelExecutionMetadata {
     provider: "google";
     id: string;
@@ -127,8 +142,10 @@ async function generateStructured(
     model: string,
     prompt: string,
     fileParts: Part[],
-    opts: ModelOptions
+    opts: ModelOptions,
+    deadlineAt: number
 ): Promise<{ text: string; execution: ModelExecutionMetadata }> {
+    const timeout = remainingModelTime(deadlineAt);
     const response = await getClient().models.generateContent({
         model,
         contents: [{ role: "user", parts: [{ text: prompt }, ...fileParts] }],
@@ -138,6 +155,7 @@ async function generateStructured(
             thinkingConfig: { thinkingLevel: opts.thinkingLevel ?? DEFAULT_THINKING_LEVEL },
             temperature: opts.temperature ?? 0.2,
             maxOutputTokens: opts.maxOutputTokens ?? 12000,
+            httpOptions: { timeout },
         },
     });
     if (!response.text) throw new Error("Gemini returned an empty response");
@@ -155,7 +173,10 @@ async function generateStructured(
 //  Retry with exponential backoff + jitter
 // ---------------------------------------------------------------------------
 
-const MAX_RETRIES = 3;
+// Falling through the ordered model hierarchy is the primary retry strategy.
+// Keep only one same-model retry so high-demand models cannot consume the
+// entire App Hosting request window before a lower-capacity fallback is tried.
+const MAX_RETRIES = 1;
 const BASE_DELAY_MS = 1000;
 
 function isRetryableError(error: unknown): boolean {
@@ -174,7 +195,7 @@ function isRetryableError(error: unknown): boolean {
     return false;
 }
 
-async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+async function withRetry<T>(fn: () => Promise<T>, deadlineAt: number): Promise<T> {
     let lastError: unknown;
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         try {
@@ -183,6 +204,7 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
             lastError = error;
             if (attempt < MAX_RETRIES && isRetryableError(error)) {
                 const delay = BASE_DELAY_MS * Math.pow(2, attempt) + Math.random() * 500;
+                if (Date.now() + delay + 2_000 >= deadlineAt) throw error;
                 console.warn(
                     `Retryable error (attempt ${attempt + 1}/${MAX_RETRIES + 1}), retrying in ${Math.round(delay)}ms:`,
                     error instanceof Error ? error.message : String(error)
@@ -264,14 +286,19 @@ export async function analyzeDocuments(
     fileParts: Part[],
     textContent?: string,
     guidance?: ExamGuidance,
-    onModelExecution?: (metadata: ModelExecutionMetadata) => void
+    onModelExecution?: (metadata: ModelExecutionMetadata) => void,
+    deadlineAt?: number
 ): Promise<AnalysisResult> {
     const prompt = buildAnalysisPrompt(textContent, guidance);
     const modelOpts: ModelOptions = { responseSchema: ANALYSIS_SCHEMA };
+    const deadline = modelDeadline(deadlineAt);
 
     const runner = new ModelRunner(getModelHierarchy());
     return runner.run(async (model) => {
-        const result = await withRetry(() => generateStructured(model, prompt, fileParts, modelOpts));
+        const result = await withRetry(
+            () => generateStructured(model, prompt, fileParts, modelOpts, deadline),
+            deadline
+        );
         const analysis = normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
         onModelExecution?.(result.execution);
         return analysis;
@@ -295,7 +322,8 @@ export async function generateExam(
     },
     guidance?: ExamGuidance,
     onModelExecution?: (metadata: ModelExecutionMetadata) => void,
-    sourceText: string = ""
+    sourceText: string = "",
+    deadlineAt?: number
 ): Promise<{ exam: GeneratedExam; validation: ReturnType<typeof validateExam>; blueprint: ExamBlueprint; trace: GenerationTrace }> {
     const requestedCount = clampQuestionCount(
         guidance?.exactQuestionCount ?? options?.numQuestions ?? analysis.detectedQuestionCount ?? 10
@@ -310,6 +338,7 @@ export async function generateExam(
         : predictedBlueprint;
     const prompt = buildGenerationPrompt(analysis, blueprint, options, guidance);
     const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA, maxOutputTokens: 12000 };
+    const deadline = modelDeadline(deadlineAt);
     const runner = new ModelRunner(getModelHierarchy());
     let modelCalls = 0;
     const modelIds = new Set<string>();
@@ -318,7 +347,10 @@ export async function generateExam(
         runner.run(async (model) => {
             modelCalls += 1;
             modelIds.add(model);
-            const result = await withRetry(() => generateStructured(model, requestPrompt, attachments, opts));
+            const result = await withRetry(
+                () => generateStructured(model, requestPrompt, attachments, opts, deadline),
+                deadline
+            );
             onModelExecution?.(result.execution);
             return result;
         });

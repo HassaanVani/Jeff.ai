@@ -26,6 +26,9 @@ import {
 export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
+  // Reserve time for quota rollback and a JSON response before App Hosting's
+  // hard limit would replace the route response with an HTML timeout page.
+  const modelDeadline = Date.now() + 240_000;
   let reservedUid: string | null = null;
   let reservationKind: GenerationReservationKind | null = null;
   try {
@@ -79,7 +82,13 @@ export async function POST(request: NextRequest) {
     const { parts, extractedText } = await processFiles(files, body.fastMode === true);
     if (body.skipAnalysis === true || !analysis) {
       try {
-        analysis = await analyzeDocuments(parts, extractedText || undefined, guidance);
+        analysis = await analyzeDocuments(
+          parts,
+          extractedText || undefined,
+          guidance,
+          undefined,
+          modelDeadline
+        );
       } catch (analysisError) {
         if (getGeminiQuotaKind(analysisError)) throw analysisError;
         analysis = {
@@ -106,7 +115,8 @@ export async function POST(request: NextRequest) {
       options,
       guidance,
       (metadata) => { modelExecutions.push(metadata); },
-      extractedText
+      extractedText,
+      modelDeadline
     );
     return NextResponse.json({
       success: true,
@@ -141,6 +151,12 @@ export async function POST(request: NextRequest) {
     const quotaResponse = geminiQuotaResponse(error);
     if (quotaResponse) {
       return NextResponse.json({ error: quotaResponse.error }, { status: quotaResponse.status });
+    }
+    if (error instanceof Error && /timed out|timeout/i.test(error.message)) {
+      return NextResponse.json(
+        { error: "Exam generation timed out while the AI service was busy. Please try again." },
+        { status: 504 }
+      );
     }
     return NextResponse.json(
       { error: "Exam generation could not be completed. Please try again." },
