@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   MATHJAX_SVG_FONT_CACHE,
+  normalizeBareLatex,
   normalizeMathProse,
+  normalizeMathText,
   parseMathTextSegments,
   protectCurrencyDollars,
 } from "./math-formatting";
@@ -60,6 +62,35 @@ describe("normalizeMathProse", () => {
   it("leaves equations, display math, explicit TeX prose, and currency alone", () => {
     const text = "Use $x + y = 7$, $$1, -9, and 7$$, $x, \\text{and} y$, and \\$50.";
     expect(normalizeMathProse(text)).toBe(text);
+  });
+});
+
+describe("normalizeBareLatex", () => {
+  it("wraps bare vector notation from generated questions", () => {
+    const text = "Let \\mathbf{a} = \\langle 1, -2, 3 \\rangle and find \\mathbf{c} = 2\\mathbf{a} - 3\\mathbf{b}.";
+    expect(normalizeBareLatex(text)).toBe(
+      "Let $\\mathbf{a}$ = $\\langle$ 1, -2, 3 $\\rangle$ and find $\\mathbf{c}$ = 2$\\mathbf{a}$ - 3$\\mathbf{b}$.",
+    );
+  });
+
+  it("handles standalone symbols, nested arguments, and scripts", () => {
+    expect(normalizeBareLatex("Find \\theta_1 and \\frac{\\sqrt{x + 1}}{2}."))
+      .toBe("Find $\\theta_1$ and $\\frac{\\sqrt{x + 1}}{2}$.");
+  });
+
+  it("does not alter already delimited math", () => {
+    const text = "Use $\\mathbf{u} \\cdot \\mathbf{v}$, \\(\\theta\\), and $$\\frac{1}{2}$$.";
+    expect(normalizeBareLatex(text)).toBe(text);
+  });
+
+  it("keeps a complete bare matrix environment together", () => {
+    expect(normalizeBareLatex("A = \\begin{bmatrix}1 & 2 \\\\ 3 & 4\\end{bmatrix}."))
+      .toBe("A = $\\begin{bmatrix}1 & 2 \\\\ 3 & 4\\end{bmatrix}$.");
+  });
+
+  it("combines delimiter and bare-command repairs", () => {
+    expect(normalizeMathText("Values are $1, -9, and 7$ for \\mathbf{a}."))
+      .toBe("Values are $1, -9$, and $7$ for $\\mathbf{a}$.");
   });
 });
 

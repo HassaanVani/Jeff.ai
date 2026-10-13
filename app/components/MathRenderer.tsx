@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { MATHJAX_SVG_FONT_CACHE, normalizeMathProse, protectCurrencyDollars } from "@/lib/math-formatting";
+import { MATHJAX_SVG_FONT_CACHE, normalizeMathText, protectCurrencyDollars } from "@/lib/math-formatting";
 
 interface MathRendererProps {
   text: string;
@@ -150,7 +150,7 @@ function MathRendererInner({
       try {
         // Escape currency markers before MathJax sees them. Otherwise two
         // prices such as "$50 ... $60" become one accidental math block.
-        containerRef.current.textContent = protectCurrencyDollars(normalizeMathProse(text));
+        containerRef.current.textContent = protectCurrencyDollars(normalizeMathText(text));
 
         // Typeset the container
         await mathJax.typesetPromise?.([containerRef.current]);
