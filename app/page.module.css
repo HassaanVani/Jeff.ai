@@ -76,7 +76,7 @@
 .loginLegal {
   max-width: 310px;
   color: var(--text-muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 
@@ -91,6 +91,7 @@
 }
 
 .newBtn {
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   font-size: 0.75rem;
   font-weight: 500;
@@ -119,24 +120,13 @@
 }
 
 .headerBtnSmall {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   padding: var(--space-1) var(--space-2);
 }
 
-.benchmarkBtn {
-  padding: var(--space-2) var(--space-3);
-  color: var(--accent-primary-hover);
-  background: var(--accent-muted);
-  border: 1px solid rgba(99, 102, 241, 0.28);
-  border-radius: var(--radius-sm);
+.accountStatus {
+  color: var(--text-muted);
   font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.benchmarkBtn:hover {
-  color: white;
-  border-color: var(--accent-primary);
 }
 
 /* ============================================================
@@ -172,6 +162,17 @@
   border-bottom: 1px solid rgba(234, 179, 8, 0.15);
   font-size: 0.8125rem;
   color: var(--warning);
+  gap: var(--space-3);
+}
+
+.inlineRetry {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 /* ============================================================
@@ -260,7 +261,7 @@
 }
 
 .sidebarItemMeta {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -270,6 +271,8 @@
 }
 
 .sidebarActionBtn {
+  width: 36px;
+  height: 36px;
   background: none;
   border: none;
   color: var(--text-muted);
@@ -310,6 +313,10 @@
 }
 
 .sidebarRenameConfirm {
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--success);
@@ -320,6 +327,10 @@
 }
 
 .sidebarRenameCancel {
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--text-muted);
@@ -443,18 +454,6 @@
   box-shadow: 0 0 0 3px var(--accent-muted) !important;
 }
 
-.loginBenchmarkLink {
-  padding-bottom: 2px;
-  color: var(--accent-primary-hover);
-  border-bottom: 1px solid rgba(129, 140, 248, 0.35);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.loginBenchmarkLink:hover {
-  color: var(--accent-primary-hover);
-}
-
 /* ============================================================
    Initializing State
    ============================================================ */
@@ -474,31 +473,6 @@
 /* ============================================================
    Upgrade / Paywall
    ============================================================ */
-
-.upgradeBar {
-  background: var(--accent-muted);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
-  color: var(--text-secondary);
-  padding: var(--space-3) var(--space-6);
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 500;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.upgradeBarLink {
-  background: none;
-  border: none;
-  color: var(--accent-primary);
-  text-decoration: underline;
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0;
-  font-size: inherit;
-}
 
 .limitReached {
   align-self: center;
@@ -541,25 +515,6 @@
   border-bottom: 1px solid currentColor;
   cursor: pointer;
   font-size: inherit;
-}
-
-.pricingTeaser {
-  align-self: center;
-  display: flex;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-5);
-  padding: 0;
-  color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  font-size: 0.6875rem;
-  cursor: pointer;
-}
-
-.pricingTeaser strong {
-  color: var(--accent-primary-hover);
-  font-weight: 500;
-  border-bottom: 1px solid rgba(129, 140, 248, 0.35);
 }
 
 .pricingOverlay {
@@ -875,8 +830,16 @@
   background: var(--accent-muted);
 }
 
+.dropzone:focus-within {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
 .hiddenInput {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 
 .dropLabel {
@@ -954,15 +917,15 @@
   background: var(--bg-tertiary);
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .chipRemove {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 36px;
+  height: 36px;
   background: none;
   border: none;
   color: var(--text-muted);
@@ -1026,6 +989,11 @@
 
 .additionalInfo[open] .additionalInfoSummary svg {
   transform: rotate(180deg);
+}
+
+.additionalInfo > .harderOption,
+.additionalInfo > .fastModeToggle {
+  margin: var(--space-3) var(--space-4);
 }
 
 .additionalInfoBody {
@@ -1131,6 +1099,13 @@
 .actionRow {
   display: flex;
   gap: var(--space-3);
+}
+
+.actionHelp {
+  max-width: 420px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
 }
 
 .fastModeToggle {
@@ -1243,7 +1218,24 @@
   height: 100%;
   background: var(--accent-primary);
   border-radius: 2px;
-  transition: width 0.4s ease-out;
+}
+
+.progressComplete {
+  width: 100%;
+}
+
+.progressIndeterminate {
+  width: 35%;
+  animation: progressSweep 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes progressSweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(185%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressIndeterminate { animation: none; width: 100%; opacity: 0.5; }
 }
 
 .progressMsg {
@@ -1564,6 +1556,13 @@
   color: var(--text-muted);
 }
 
+.saveStatus {
+  display: block;
+  min-height: 1.25em;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
 .examActions {
   display: flex;
   align-items: center;
@@ -1611,8 +1610,8 @@
 }
 
 .navBtn {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1715,7 +1714,7 @@
 }
 
 .qPts {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-family: var(--font-mono);
   color: var(--text-muted);
   padding: 2px 6px;
@@ -1978,6 +1977,7 @@
 }
 
 .selfGradeBtn {
+  min-height: 40px;
   padding: var(--space-1) var(--space-3);
   font-size: 0.75rem;
   font-weight: 500;
@@ -2020,9 +2020,37 @@
   border-radius: var(--radius-md);
   padding: var(--space-5);
   margin-bottom: var(--space-6);
+}
+
+.feedbackSection[open] > :not(summary) {
+  margin-top: var(--space-4);
+}
+
+.feedbackSummary {
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.incompleteNotice {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  color: var(--warning);
+  background: rgba(234, 179, 8, 0.06);
+  font-size: 0.875rem;
+}
+
+.incompleteNotice button {
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .feedbackSectionTitle {
@@ -2037,6 +2065,11 @@
   font-size: 0.8125rem;
   margin: 0;
   line-height: 1.5;
+}
+
+.feedbackError {
+  color: var(--error);
+  font-size: 0.875rem;
 }
 
 .feedbackQuestionList {
@@ -2273,11 +2306,6 @@
     border-radius: 0;
   }
 
-  .pricingTeaser {
-    flex-direction: column;
-    align-items: center;
-  }
-
   .title {
     font-size: 1.25rem;
   }
@@ -2339,9 +2367,9 @@
   }
 
   .navBtn {
-    width: 28px;
-    height: 28px;
-    font-size: 0.6875rem;
+    width: 40px;
+    height: 40px;
+    font-size: 0.75rem;
   }
 
   .questions {

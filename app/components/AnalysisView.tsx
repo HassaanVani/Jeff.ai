@@ -140,7 +140,7 @@ export default function AnalysisView({
                 value={slot.topics.join(", ")}
                 onChange={(event) => updateSlot(index, { topics: event.target.value.split(",").map((topic) => topic.trim()).filter(Boolean) })}
               />
-              <select value={slot.questionType} onChange={(event) => updateSlot(index, { questionType: event.target.value as BlueprintSlot["questionType"] })}>
+              <select aria-label={`Question type for question ${slot.number}`} value={slot.questionType} onChange={(event) => updateSlot(index, { questionType: event.target.value as BlueprintSlot["questionType"] })}>
                 <option value="multiple-choice">Multiple choice</option>
                 <option value="short-answer">Short answer</option>
                 <option value="free-response">Free response</option>

@@ -11,6 +11,8 @@ interface ExamPreviewProps {
   onStartTaking: () => void;
   insufficientQuestions?: boolean;
   examId?: string | null;
+  saveStatus?: "saving" | "saved" | "device" | "error" | null;
+  onRetrySave?: () => void;
 }
 
 export default function ExamPreview({ 
@@ -18,7 +20,9 @@ export default function ExamPreview({
   onExportPDF, 
   onStartTaking, 
   insufficientQuestions,
-  examId 
+  examId,
+  saveStatus,
+  onRetrySave,
 }: ExamPreviewProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -75,6 +79,12 @@ export default function ExamPreview({
   return (
     <section className={styles.examSection}>
       {operationError && <div className={styles.warningBar}>{operationError}</div>}
+      {saveStatus === "error" && onRetrySave && (
+        <div className={styles.warningBar} role="alert">
+          <span>This exam could not be saved. Keep this page open or export a PDF.</span>
+          <button type="button" className={styles.inlineRetry} onClick={onRetrySave}>Retry save</button>
+        </div>
+      )}
       {insufficientQuestions && (
         <div className={styles.warningBar}>
           Note: We couldn&apos;t generate the full amount of requested questions while maintaining the original difficulty and style.
@@ -84,6 +94,12 @@ export default function ExamPreview({
         <div>
           <h2>{exam.title}</h2>
           <span className={styles.examMeta}>{exam.totalPoints} pts | {exam.timeLimit}</span>
+          {saveStatus && saveStatus !== "error" && (
+            <span className={styles.saveStatus} role="status">
+              {saveStatus === "saving" ? "Saving exam…" :
+                saveStatus === "saved" ? "Saved to history" : "Saved on this device"}
+            </span>
+          )}
         </div>
         <div className={styles.examActions}>
           <button 
@@ -101,7 +117,7 @@ export default function ExamPreview({
           >
             {isExporting ? "Exporting..." : "Export PDF"}
           </button>
-          <button onClick={onStartTaking} className={styles.primaryBtn} disabled={isExporting || isSharing}>Take Exam</button>
+          <button onClick={onStartTaking} className={styles.primaryBtn} disabled={isExporting || isSharing || saveStatus === "saving"}>Take Exam</button>
         </div>
       </div>
 

@@ -40,6 +40,8 @@ export default function ExamTaker({
   const [comments, setComments] = useState<Record<number, string>>({});
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmIncomplete, setConfirmIncomplete] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   const handleToggleOverlap = (qNum: number) => {
     setQuestionOverlaps((prev) => ({ ...prev, [qNum]: !prev[qNum] }));
@@ -51,6 +53,7 @@ export default function ExamTaker({
 
   const handleFeedbackSubmit = async () => {
     setSubmitting(true);
+    setFeedbackError(null);
     try {
       const payload = {
         userId: auth?.currentUser?.uid || null,
@@ -73,7 +76,7 @@ export default function ExamTaker({
       setFeedbackSubmitted(true);
     } catch (err) {
       console.error("Failed to submit feedback:", err);
-      alert("Could not submit feedback: " + (err instanceof Error ? err.message : String(err)));
+      setFeedbackError("Your report could not be sent. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -82,6 +85,16 @@ export default function ExamTaker({
   const correctCount = userAnswers.filter((a) => a.isCorrect === true && !a.isPartial).length;
   const partialCount = userAnswers.filter((a) => a.isPartial === true).length;
   const gradedTotal = userAnswers.filter((a) => a.isCorrect !== undefined).length;
+  const unansweredCount = userAnswers.filter((a) => !a.answer.trim()).length;
+  const pendingGradeCount = exam.questions.filter((question) => question.type !== "multiple-choice" &&
+    userAnswers.find((answer) => answer.questionNum === question.number)?.isCorrect === undefined).length;
+  const handleSubmitClick = () => {
+    if (unansweredCount > 0 && !confirmIncomplete) {
+      setConfirmIncomplete(true);
+      return;
+    }
+    onSubmit();
+  };
 
   // Auto-submit when time runs out
   const autoSubmitRef = useRef(false);
@@ -104,7 +117,10 @@ export default function ExamTaker({
           <h2>{exam.title}</h2>
           {showResults && (
             <span className={styles.scoreDisplay}>
-              Score: {correctCount}{partialCount > 0 ? ` + ${partialCount} partial` : ""}/{gradedTotal}
+              {gradedTotal > 0
+                ? `${pendingGradeCount > 0 ? "Score so far" : "Score"}: ${correctCount}${partialCount > 0 ? ` + ${partialCount} partial` : ""}/${gradedTotal}`
+                : "Review solutions and grade your answers"}
+              {pendingGradeCount > 0 && gradedTotal > 0 ? ` · ${pendingGradeCount} awaiting self-grade` : ""}
             </span>
           )}
         </div>
@@ -115,7 +131,9 @@ export default function ExamTaker({
             </span>
           )}
           {!showResults ? (
-            <button onClick={onSubmit} className={styles.primaryBtn}>Submit</button>
+            <button onClick={handleSubmitClick} className={styles.primaryBtn}>
+              {confirmIncomplete ? "Submit anyway" : "Submit exam"}
+            </button>
           ) : (
             <>
               {onPracticeWeakAreas && gradedTotal === exam.questions.length && (
@@ -127,7 +145,14 @@ export default function ExamTaker({
         </div>
       </div>
 
-      <nav className={styles.questionNav}>
+      {confirmIncomplete && !showResults && (
+        <div className={styles.incompleteNotice} role="status">
+          <span>{unansweredCount} {unansweredCount === 1 ? "question is" : "questions are"} unanswered. You can still submit now.</span>
+          <button type="button" onClick={() => setConfirmIncomplete(false)}>Keep answering</button>
+        </div>
+      )}
+
+      <nav className={styles.questionNav} aria-label="Exam questions">
         {exam.questions.map((q) => {
           const ua = userAnswers.find((a) => a.questionNum === q.number);
           const navClass = showResults && ua?.isCorrect !== undefined
@@ -137,6 +162,7 @@ export default function ExamTaker({
             <button
               key={q.number}
               className={`${styles.navBtn} ${navClass}`}
+              aria-label={`Go to question ${q.number}${ua?.answer ? ", answered" : ", unanswered"}`}
               onClick={() => questionRefs.current.get(q.number)?.scrollIntoView({ behavior: "smooth", block: "center" })}
             >
               {q.number}
@@ -145,8 +171,102 @@ export default function ExamTaker({
         })}
       </nav>
 
+      <div className={styles.questions}>
+        {exam.questions.map((q) => {
+          const ua = userAnswers.find((a) => a.questionNum === q.number);
+          const isMCQ = q.type === "multiple-choice" && q.options;
+          const feedbackClass = showResults && ua?.isCorrect !== undefined
+            ? ua.isPartial ? styles.partial : ua.isCorrect ? styles.correct : styles.incorrect
+            : "";
+
+          return (
+            <article
+              key={q.number}
+              ref={(el) => { if (el) questionRefs.current.set(q.number, el); }}
+              className={`${styles.question} ${feedbackClass}`}
+            >
+              <header className={styles.qHead}>
+                <span className={styles.qNum}>Q{q.number}</span>
+                <span className={styles.qPts}>{q.points} pts</span>
+              </header>
+
+              <MathRenderer text={q.question} className={styles.qText} tagName="p" />
+
+              {q.options ? (
+                <div className={styles.mcqOptions} role="group" aria-label={`Choices for question ${q.number}`}>
+                  {q.options.map((opt, i) => {
+                    const letter = String.fromCharCode(65 + i);
+                    const isSelected = ua?.answer === letter;
+                    return (
+                      <label
+                        key={i}
+                        className={`${styles.mcqOption} ${isSelected ? styles.selected : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`q${q.number}`}
+                          value={letter}
+                          checked={isSelected}
+                          onChange={() => { setConfirmIncomplete(false); onUpdateAnswer(q.number, letter); }}
+                          disabled={showResults}
+                        />
+                        <MathRenderer text={opt} tagName="span" />
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : (
+                <textarea
+                  className={styles.answerInput}
+                  aria-label={`Answer for question ${q.number}`}
+                  placeholder="Your answer..."
+                  value={ua?.answer || ""}
+                  onChange={(e) => { setConfirmIncomplete(false); onUpdateAnswer(q.number, e.target.value); }}
+                  disabled={showResults}
+                  rows={4}
+                />
+              )}
+
+              {showResults && (
+                <div className={styles.feedbackBox}>
+                  <strong>Solution:</strong>
+                  <MathRenderer text={q.solution} tagName="p" />
+                  {!isMCQ && (
+                    <div className={styles.selfGradeRow}>
+                      <span className={styles.selfGradeLabel}>How did you do?</span>
+                      <div className={styles.selfGradeBtns}>
+                        <button
+                          className={`${styles.selfGradeBtn} ${styles.selfGradeCorrect} ${ua?.isCorrect && !ua?.isPartial ? styles.selfGradeActive : ""}`}
+                          aria-label={`Mark question ${q.number} correct`}
+                          onClick={() => onSelfGrade(q.number, "correct")}
+                        >
+                          Correct
+                        </button>
+                        <button
+                          className={`${styles.selfGradeBtn} ${styles.selfGradePartial} ${ua?.isPartial ? styles.selfGradeActive : ""}`}
+                          aria-label={`Mark question ${q.number} partially correct`}
+                          onClick={() => onSelfGrade(q.number, "partial")}
+                        >
+                          Partial
+                        </button>
+                        <button
+                          className={`${styles.selfGradeBtn} ${styles.selfGradeIncorrect} ${ua?.isCorrect === false && !ua?.isPartial ? styles.selfGradeActive : ""}`}
+                          aria-label={`Mark question ${q.number} incorrect`}
+                          onClick={() => onSelfGrade(q.number, "incorrect")}
+                        >
+                          Incorrect
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })}
       {showResults && (
-        <div className={styles.feedbackSection}>
+        <details className={styles.feedbackSection}>
+          <summary className={styles.feedbackSummary}>Help improve future exams (optional)</summary>
           <h3 className={styles.feedbackSectionTitle}>Accuracy Report</h3>
           {feedbackSubmitted ? (
             <p className={styles.feedbackSectionDesc}>
@@ -177,6 +297,7 @@ export default function ExamTaker({
                       {isChecked && (
                         <input
                           type="text"
+                          aria-label={`Similarity note for question ${q.number}`}
                           placeholder="How similar? (e.g. same concept, different numbers)"
                           value={comments[q.number] || ""}
                           onChange={(e) => handleCommentChange(q.number, e.target.value)}
@@ -191,6 +312,7 @@ export default function ExamTaker({
                 <div className={styles.feedbackScoreRow}>
                   <span className={styles.feedbackScoreLabel}>Overall match:</span>
                   <select
+                    aria-label="Overall match with your real exam"
                     value={overallScore}
                     onChange={(e) => setOverallScore(Number(e.target.value))}
                     className={styles.feedbackSelect}
@@ -210,100 +332,11 @@ export default function ExamTaker({
                   {submitting ? "Submitting…" : "Submit report"}
                 </button>
               </div>
+              {feedbackError && <p className={styles.feedbackError} role="alert">{feedbackError}</p>}
             </>
           )}
-        </div>
+        </details>
       )}
-
-      <div className={styles.questions}>
-        {exam.questions.map((q) => {
-          const ua = userAnswers.find((a) => a.questionNum === q.number);
-          const isMCQ = q.type === "multiple-choice" && q.options;
-          const feedbackClass = showResults && ua?.isCorrect !== undefined
-            ? ua.isPartial ? styles.partial : ua.isCorrect ? styles.correct : styles.incorrect
-            : "";
-
-          return (
-            <article
-              key={q.number}
-              ref={(el) => { if (el) questionRefs.current.set(q.number, el); }}
-              className={`${styles.question} ${feedbackClass}`}
-            >
-              <header className={styles.qHead}>
-                <span className={styles.qNum}>Q{q.number}</span>
-                <span className={styles.qPts}>{q.points} pts</span>
-              </header>
-
-              <MathRenderer text={q.question} className={styles.qText} tagName="p" />
-
-              {q.options ? (
-                <div className={styles.mcqOptions}>
-                  {q.options.map((opt, i) => {
-                    const letter = String.fromCharCode(65 + i);
-                    const isSelected = ua?.answer === letter;
-                    return (
-                      <label
-                        key={i}
-                        className={`${styles.mcqOption} ${isSelected ? styles.selected : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name={`q${q.number}`}
-                          value={letter}
-                          checked={isSelected}
-                          onChange={() => onUpdateAnswer(q.number, letter)}
-                          disabled={showResults}
-                        />
-                        <MathRenderer text={opt} tagName="span" />
-                      </label>
-                    );
-                  })}
-                </div>
-              ) : (
-                <textarea
-                  className={styles.answerInput}
-                  placeholder="Your answer..."
-                  value={ua?.answer || ""}
-                  onChange={(e) => onUpdateAnswer(q.number, e.target.value)}
-                  disabled={showResults}
-                  rows={4}
-                />
-              )}
-
-              {showResults && (
-                <div className={styles.feedbackBox}>
-                  <strong>Solution:</strong>
-                  <MathRenderer text={q.solution} tagName="p" />
-                  {!isMCQ && (
-                    <div className={styles.selfGradeRow}>
-                      <span className={styles.selfGradeLabel}>How did you do?</span>
-                      <div className={styles.selfGradeBtns}>
-                        <button
-                          className={`${styles.selfGradeBtn} ${styles.selfGradeCorrect} ${ua?.isCorrect && !ua?.isPartial ? styles.selfGradeActive : ""}`}
-                          onClick={() => onSelfGrade(q.number, "correct")}
-                        >
-                          Correct
-                        </button>
-                        <button
-                          className={`${styles.selfGradeBtn} ${styles.selfGradePartial} ${ua?.isPartial ? styles.selfGradeActive : ""}`}
-                          onClick={() => onSelfGrade(q.number, "partial")}
-                        >
-                          Partial
-                        </button>
-                        <button
-                          className={`${styles.selfGradeBtn} ${styles.selfGradeIncorrect} ${ua?.isCorrect === false && !ua?.isPartial ? styles.selfGradeActive : ""}`}
-                          onClick={() => onSelfGrade(q.number, "incorrect")}
-                        >
-                          Incorrect
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </article>
-          );
-        })}
       </div>
     </section>
   );

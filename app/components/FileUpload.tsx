@@ -79,7 +79,7 @@ export default function FileUpload({
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <span className={styles.dropPrimary}>Click to upload or drag files here</span>
+          <span className={styles.dropPrimary}>Choose files or drag them here</span>
           <span className={styles.dropSecondary}>
             PDF and images · up to {MAX_UPLOAD_FILES} files / {formatMegabytes(MAX_TOTAL_FILE_BYTES)} total
           </span>
@@ -127,8 +127,8 @@ export default function FileUpload({
           <details className={styles.additionalInfo}>
             <summary className={styles.additionalInfoSummary}>
               <span>
-                <strong>Additional info</strong>
-                <small>{guidanceSummary || "Optional exam details"}</small>
+                <strong>Customize exam</strong>
+                <small>{guidanceSummary || "Optional settings"}</small>
               </span>
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
                 <polyline points="6 9 12 15 18 9" />
@@ -194,39 +194,39 @@ export default function FileUpload({
                 />
               </label>
             </div>
+            <label className={styles.harderOption}>
+              <input
+                type="checkbox"
+                checked={harderThanExpected}
+                onChange={(event) => onHarderThanExpectedChange(event.target.checked)}
+              />
+              <span>
+                <strong>Harder than expected</strong>
+                <small>Push beyond the predicted difficulty, using only your course material.</small>
+              </span>
+            </label>
+
+            <div className={styles.fastModeToggle}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={fastMode}
+                  onChange={(e) => onFastModeChange(e.target.checked)}
+                />
+                Fast mode (text extraction only, skips diagrams)
+              </label>
+            </div>
           </details>
 
-          <label className={styles.harderOption}>
-            <input
-              type="checkbox"
-              checked={harderThanExpected}
-              onChange={(event) => onHarderThanExpectedChange(event.target.checked)}
-            />
-            <span>
-              <strong>Harder than expected</strong>
-              <small>Push beyond the predicted difficulty, using only your course material.</small>
-            </span>
-          </label>
-
-          <div className={styles.fastModeToggle}>
-            <label>
-              <input 
-                type="checkbox" 
-                checked={fastMode} 
-                onChange={(e) => onFastModeChange(e.target.checked)} 
-              />
-              Fast mode (text extraction only, skips diagrams)
-            </label>
-          </div>
-
           <div className={styles.actionRow}>
-            <button onClick={onAnalyze} className={styles.secondaryBtn}>
-              Analyze first
-            </button>
             <button onClick={onQuickGenerate} className={styles.primaryBtn}>
               Generate exam
             </button>
+            <button onClick={onAnalyze} className={styles.secondaryBtn}>
+              Review exam plan first
+            </button>
           </div>
+          <p className={styles.actionHelp}>Review the topics and question plan before generating, or make an exam now.</p>
         </>
       )}
 

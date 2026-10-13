@@ -23,10 +23,19 @@ export interface SavedExam {
   mastery?: MasteryTopic[];
 }
 
-function getAll(): SavedExam[] {
+export interface SaveExamResult {
+  id: string;
+  savedTo: "cloud" | "device";
+}
+
+function storageKey(uid?: string | null): string {
+  return uid && uid !== "local-dev-user" ? `${STORAGE_KEY}:${uid}` : STORAGE_KEY;
+}
+
+function getAll(uid?: string | null): SavedExam[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(uid));
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((value): value is SavedExam => {
@@ -43,16 +52,26 @@ function getAll(): SavedExam[] {
   }
 }
 
-function persist(exams: SavedExam[]) {
+function persist(exams: SavedExam[], uid?: string | null) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
+  localStorage.setItem(storageKey(uid), JSON.stringify(exams));
 }
 
-export async function saveExam(
+function localExamStore(id: string, uid?: string | null): string | null | undefined {
+  if (getAll(uid).some((entry) => entry.id === id)) return uid ?? null;
+  if (uid && uid !== "local-dev-user" && getAll().some((entry) => entry.id === id)) return null;
+  return undefined;
+}
+
+function localHistory(uid?: string | null): SavedExam[] {
+  return uid && uid !== "local-dev-user" ? [...getAll(), ...getAll(uid)] : getAll(uid);
+}
+
+export async function saveExamWithStatus(
   exam: GeneratedExam,
   uid?: string | null,
   generation?: { blueprint?: ExamBlueprint; trace?: GenerationTrace }
-): Promise<string> {
+): Promise<SaveExamResult> {
   const id = `exam-${crypto.randomUUID()}`;
   const entry: SavedExam = {
     id,
@@ -71,14 +90,23 @@ export async function saveExam(
   if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
     try {
       await setDoc(doc(db, "users", uid, "exams", id), entry);
-      return id;
+      return { id, savedTo: "cloud" };
     } catch (err) {
       console.error("Failed to save exam to Firestore:", err);
     }
   }
-  const all = [entry, ...getAll()].slice(0, MAX_SAVED);
-  persist(all);
-  return id;
+  const all = [entry, ...getAll(uid)].slice(0, MAX_SAVED);
+  persist(all, uid);
+  return { id, savedTo: "device" };
+}
+
+export async function saveExam(
+  exam: GeneratedExam,
+  uid?: string | null,
+  generation?: { blueprint?: ExamBlueprint; trace?: GenerationTrace }
+): Promise<string> {
+  const result = await saveExamWithStatus(exam, uid, generation);
+  return result.id;
 }
 
 export async function upsertPracticeAttempt(
@@ -107,11 +135,12 @@ export async function upsertPracticeAttempt(
   };
   const attempts = [...(current.attempts ?? []).filter((entry) => entry.id !== attemptId), attempt].slice(-20);
   const mastery = summarizeMastery(attempts);
-  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
+  const localStore = localExamStore(id, uid);
+  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user" && localStore === undefined) {
     await setDoc(doc(db, "users", uid, "exams", id), { attempts, mastery }, { merge: true });
     return;
   }
-  persist(getAll().map((entry) => entry.id === id ? { ...entry, attempts, mastery } : entry));
+  persist(getAll(localStore).map((entry) => entry.id === id ? { ...entry, attempts, mastery } : entry), localStore);
 }
 
 export async function getSavedExams(uid?: string | null): Promise<SavedExam[]> {
@@ -122,12 +151,14 @@ export async function getSavedExams(uid?: string | null): Promise<SavedExam[]> {
       querySnapshot.forEach((doc) => {
         list.push(doc.data() as SavedExam);
       });
-      return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      const byId = new Map(localHistory(uid).map((entry) => [entry.id, entry]));
+      list.forEach((entry) => byId.set(entry.id, entry));
+      return [...byId.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     } catch (err) {
       console.error("Failed to fetch exams from Firestore:", err);
     }
   }
-  return getAll();
+  return localHistory(uid);
 }
 
 export async function loadExam(id: string, uid?: string | null): Promise<GeneratedExam | null> {
@@ -137,14 +168,17 @@ export async function loadExam(id: string, uid?: string | null): Promise<Generat
 }
 
 export async function deleteExam(id: string, uid?: string | null): Promise<void> {
-  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
+  const localStore = localExamStore(id, uid);
+  if (localStore !== undefined) {
+    persist(getAll(localStore).filter((entry) => entry.id !== id), localStore);
+  } else if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
     try {
       await deleteDoc(doc(db, "users", uid, "exams", id));
     } catch (err) {
       console.error("Failed to delete exam from Firestore:", err);
     }
   } else {
-    persist(getAll().filter((e) => e.id !== id));
+    persist(getAll(uid).filter((e) => e.id !== id), uid);
   }
 }
 
@@ -155,7 +189,8 @@ export async function updateExamScore(
   total: number,
   uid?: string | null
 ): Promise<void> {
-  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
+  const localStore = localExamStore(id, uid);
+  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user" && localStore === undefined) {
     try {
       const ref = doc(db, "users", uid, "exams", id);
       await updateDoc(ref, {
@@ -165,38 +200,40 @@ export async function updateExamScore(
       console.error("Failed to update exam score in Firestore:", err);
     }
   } else {
-    const all = getAll().map((e) =>
+    const all = getAll(localStore).map((e) =>
       e.id === id ? { ...e, lastScore: { correct, partial, total } } : e
     );
-    persist(all);
+    persist(all, localStore);
   }
 }
 
 export async function migrateLocalExams(uid: string): Promise<void> {
   if (!isFirebaseConfigured || !db) return;
-  const local = getAll();
+  const local = [...getAll(), ...getAll(uid)];
   if (local.length === 0) return;
 
   console.log(`Migrating ${local.length} local exams to Firestore for user ${uid}...`);
-  let hasFailed = false;
+  const failedIds = new Set<string>();
   for (const entry of local) {
     try {
       await setDoc(doc(db, "users", uid, "exams", entry.id), entry);
     } catch (err) {
       console.error("Migration error for exam", entry.id, err);
-      hasFailed = true;
+      failedIds.add(entry.id);
     }
   }
   
-  if (!hasFailed && typeof window !== "undefined") {
-    localStorage.removeItem(STORAGE_KEY);
+  if (typeof window !== "undefined") {
+    persist(getAll().filter((entry) => failedIds.has(entry.id)));
+    persist(getAll(uid).filter((entry) => failedIds.has(entry.id)), uid);
   }
 }
 
 export async function renameExam(id: string, newTitle: string, uid?: string | null): Promise<void> {
   const normalizedTitle = newTitle.trim().slice(0, 120);
   if (!normalizedTitle) return;
-  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user") {
+  const localStore = localExamStore(id, uid);
+  if (isFirebaseConfigured && db && uid && uid !== "local-dev-user" && localStore === undefined) {
     try {
       const ref = doc(db, "users", uid, "exams", id);
       await updateDoc(ref, {
@@ -207,9 +244,9 @@ export async function renameExam(id: string, newTitle: string, uid?: string | nu
       console.error("Failed to rename exam in Firestore:", err);
     }
   } else {
-    const all = getAll().map((e) =>
+    const all = getAll(localStore).map((e) =>
       e.id === id ? { ...e, title: normalizedTitle, exam: { ...e.exam, title: normalizedTitle } } : e
     );
-    persist(all);
+    persist(all, localStore);
   }
 }

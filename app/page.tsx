@@ -6,7 +6,7 @@ import Link from "next/link";
 import styles from "./page.module.css";
 import { AnalysisResult, GeneratedExam } from "@/lib/gemini/client";
 import { 
-  saveExam, 
+  saveExamWithStatus,
   getSavedExams, 
   loadExam, 
   deleteExam, 
@@ -85,14 +85,32 @@ export default function Home() {
   const [savedExams, setSavedExams] = useState<SavedExam[]>([]);
   const [currentExamId, setCurrentExamId] = useState<string | null>(null);
   const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "device" | "error" | null>(null);
+  const pendingGenerationRef = useRef<{
+    exam: GeneratedExam;
+    blueprint?: import("@/lib/jeff/types").ExamBlueprint;
+    trace?: import("@/lib/jeff/types").GenerationTrace;
+  } | null>(null);
   const blobUrlsRef = useRef<Set<string>>(new Set());
   const abortControllerRef = useRef<AbortController | null>(null);
   const preLoadingStateRef = useRef<AppState>("ready");
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<AppUser | null>(isLocalDevelopment ? {
+    uid: "local-dev-user",
+    displayName: "Local Developer",
+    email: "local@jeff.ai",
+    photoURL: null,
+  } : null);
+  const [authLoading, setAuthLoading] = useState(isFirebaseConfigured && !!auth && !isLocalDevelopment);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(isLocalDevelopment ? {
+    role: isBillingEnabled ? "member" : "pro",
+    generationsCount: 0,
+    freeGenerationsUsed: 0,
+    generationCredits: 0,
+  } : null);
+  const [profileStatus, setProfileStatus] = useState<"loading" | "ready" | "error">(isLocalDevelopment ? "ready" : "loading");
+  const [profileRetryKey, setProfileRetryKey] = useState(0);
   const [showPricing, setShowPricing] = useState(false);
   const [purchasing, setPurchasing] = useState<CreditPackId | null>(null);
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
@@ -112,27 +130,7 @@ export default function Home() {
 
   // Load auth state on mount
   useEffect(() => {
-    if (isLocalDevelopment) {
-      setUser({
-        uid: "local-dev-user",
-        displayName: "Local Developer",
-        email: "local@jeff.ai",
-        photoURL: null,
-      });
-      setUserProfile({
-        role: isBillingEnabled ? "member" : "pro",
-        generationsCount: 0,
-        freeGenerationsUsed: 0,
-        generationCredits: 0,
-      });
-      setAuthLoading(false);
-      return;
-    }
-
-    if (!isFirebaseConfigured || !auth) {
-      setAuthLoading(false);
-      return;
-    }
+    if (isLocalDevelopment || !isFirebaseConfigured || !auth) return;
     
     let unsubProfile: (() => void) | null = null;
     
@@ -143,6 +141,7 @@ export default function Home() {
       }
 
       if (u) {
+        setProfileStatus("loading");
         // Run migration from localStorage on first sign in
         try {
           await migrateLocalExams(u.uid);
@@ -167,19 +166,20 @@ export default function Home() {
               } else {
                 setUserProfile({ role: "free", generationsCount: 0, generationCredits: 0 });
               }
+              setProfileStatus("ready");
             },
             (profileError) => {
               // Snapshot listener errors are otherwise reported as uncaught by
               // Firestore. Keep the app usable and avoid passing the full SDK
               // error object to browser tooling that may try to serialize it.
               console.error(`Failed to load user profile: ${profileError.message}`);
-              setUserProfile({ role: "free", generationsCount: 0, generationCredits: 0 });
-              setError("Your account profile could not be loaded. Please refresh or contact support.");
+              setProfileStatus("error");
             },
           );
         }
       } else {
         setUserProfile(null);
+        setProfileStatus("loading");
       }
       setUser(u ? {
         uid: u.uid,
@@ -194,11 +194,13 @@ export default function Home() {
       unsubscribe();
       if (unsubProfile) unsubProfile();
     };
-  }, []);
+  }, [profileRetryKey]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("checkout_status") !== "success") return;
+    // Read the URL after hydration so the server and client render the same initial UI.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCheckoutMessage("Payment received. Your credits will appear here as soon as Stripe confirms the purchase.");
     params.delete("checkout_status");
     params.delete("pack");
@@ -276,7 +278,7 @@ export default function Home() {
       const data = await readApiJson<{ error?: string; url?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to initiate checkout");
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       } else {
         throw new Error("Checkout did not return a payment URL");
       }
@@ -297,7 +299,7 @@ export default function Home() {
       const data = await readApiJson<{ error?: string; url?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to launch billing portal");
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -453,6 +455,32 @@ export default function Home() {
     }, 500);
   };
 
+  const completeGeneratedExam = async (
+    generatedExam: GeneratedExam,
+    generation: { blueprint?: import("@/lib/jeff/types").ExamBlueprint; trace?: import("@/lib/jeff/types").GenerationTrace }
+  ) => {
+    pendingGenerationRef.current = { exam: generatedExam, ...generation };
+    setExam(generatedExam);
+    setCurrentExamId(null);
+    setState("exam");
+    setSaveStatus("saving");
+    try {
+      const result = await saveExamWithStatus(generatedExam, user?.uid, generation);
+      setCurrentExamId(result.id);
+      setSaveStatus(result.savedTo === "cloud" ? "saved" : "device");
+      const history = await getSavedExams(user?.uid);
+      setSavedExams(history);
+    } catch (saveError) {
+      console.error("Failed to save generated exam:", saveError);
+      setSaveStatus("error");
+    }
+  };
+
+  const retrySaveExam = () => {
+    const pending = pendingGenerationRef.current;
+    if (pending) void completeGeneratedExam(pending.exam, pending);
+  };
+
   const handleApiError = (err: unknown, fallbackState: AppState) => {
     if (err instanceof DOMException && err.name === "AbortError") return;
     setError(err instanceof Error ? err.message : "Something went wrong");
@@ -527,17 +555,12 @@ export default function Home() {
       }>(response);
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      finishApiCall(async () => {
-        setExam(data.exam);
+      finishApiCall(() => {
         if (data.analysis) setAnalysis(data.analysis);
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = await saveExam(data.exam, user?.uid, { blueprint: data.blueprint, trace: data.trace });
-        setCurrentExamId(id);
-        const history = await getSavedExams(user?.uid);
-        setSavedExams(history);
-        setState("exam");
+        void completeGeneratedExam(data.exam, { blueprint: data.blueprint, trace: data.trace });
       });
     } catch (err) {
       handleApiError(err, "ready");
@@ -576,16 +599,11 @@ export default function Home() {
       }>(response);
       if (!response.ok) throw new Error(data.error || "Generation failed");
 
-      finishApiCall(async () => {
-        setExam(data.exam);
+      finishApiCall(() => {
         if (data.validation?.insufficientQuestions) {
           setInsufficientQuestions(true);
         }
-        const id = await saveExam(data.exam, user?.uid, { blueprint: data.blueprint, trace: data.trace });
-        setCurrentExamId(id);
-        const history = await getSavedExams(user?.uid);
-        setSavedExams(history);
-        setState("exam");
+        void completeGeneratedExam(data.exam, { blueprint: data.blueprint, trace: data.trace });
       });
     } catch (err) {
       handleApiError(err, "analysis");
@@ -620,7 +638,16 @@ export default function Home() {
   };
 
   const handleReset = () => {
-    if (state !== "ready" && !window.confirm("Start over? Your current progress will be lost.")) {
+    const resetMessage = state === "exam" && (saveStatus === "saving" || saveStatus === "error")
+      ? "Start over? This exam has not been saved yet."
+      : state === "taking" && !showResults && userAnswers.some((answer) => answer.answer.trim())
+      ? "Start over? Answers in this practice attempt will be cleared."
+      : state === "generating" || state === "analyzing"
+        ? "Stop this request and start over? Your uploaded files and exam setup will be cleared."
+        : state === "analysis" || (state === "ready" && files.length > 0)
+          ? "Start over? Your uploaded files and exam setup will be cleared."
+          : null;
+    if (resetMessage && !window.confirm(resetMessage)) {
       return;
     }
     if (abortControllerRef.current) {
@@ -642,6 +669,8 @@ export default function Home() {
     setShowResults(false);
     setCurrentExamId(null);
     setCurrentAttemptId(null);
+    setSaveStatus(null);
+    pendingGenerationRef.current = null;
     setApiComplete(false);
     getSavedExams(user?.uid).then((history) => setSavedExams(history));
   };
@@ -654,6 +683,8 @@ export default function Home() {
       if (!loaded) throw new Error("Exam not found");
       setExam(loaded);
       setCurrentExamId(id);
+      setSaveStatus("saved");
+      pendingGenerationRef.current = null;
       setUserAnswers([]);
       setShowResults(false);
       setState("exam");
@@ -735,7 +766,7 @@ export default function Home() {
 
   const billing = billingSnapshot({ ...(userProfile || {}), email: user?.email });
   const hasUnlimitedGeneration = billing.unlimitedAdmin || billing.legacyPro;
-  const canGenerate = hasUnlimitedGeneration || (billing.remainingGenerations ?? 0) > 0;
+  const canGenerate = profileStatus !== "ready" || hasUnlimitedGeneration || (billing.remainingGenerations ?? 0) > 0;
 
   if (!isFirebaseConfigured && !isLocalDevelopment) {
     return (
@@ -805,11 +836,8 @@ export default function Home() {
             By continuing, you agree to the <Link href="/terms">Terms of Service</Link> and acknowledge the <Link href="/privacy">Privacy Policy</Link>.
           </p>
           {isBillingEnabled ? (
-            <p className={styles.loginPricing}>Two complete exams free. Credit packs start at $5.99 with no subscription.</p>
+            <p className={styles.loginPricing}>Your first two complete exams are free.</p>
           ) : null}
-          <Link href="/benchmark" className={styles.loginBenchmarkLink}>
-            See how JEFF is tested →
-          </Link>
         </div>
       </div>
     );
@@ -823,9 +851,6 @@ export default function Home() {
           <span>JEFF</span>
         </button>
         <div className={styles.headerRight}>
-          <Link href="/benchmark" className={`${styles.benchmarkBtn} ${styles.headerBtnSmall}`}>
-            How JEFF is tested
-          </Link>
           {state !== "ready" && (
             <button onClick={handleReset} className={styles.newBtn}>New</button>
           )}
@@ -842,12 +867,21 @@ export default function Home() {
               )}
               <span className={styles.userName}>
                 {user.displayName || user.email}
-                {userProfile?.role === "pro" && (
+                {profileStatus === "ready" && userProfile?.role === "pro" && (
                   <span className={styles.proBadge}>PRO</span>
                 )}
               </span>
-              {isBillingEnabled && (
-                userProfile?.role === "pro" ? (
+              {isBillingEnabled && (profileStatus === "error" ? (
+                <button
+                  onClick={() => setProfileRetryKey((key) => key + 1)}
+                  className={`${styles.newBtn} ${styles.headerBtnSmall}`}
+                  title="Account details are temporarily unavailable. Retry loading them."
+                >
+                  Retry account details
+                </button>
+              ) : profileStatus === "loading" ? (
+                <span className={styles.accountStatus}>Checking account…</span>
+              ) : userProfile?.role === "pro" ? (
                   <button onClick={handleManageBilling} className={`${styles.newBtn} ${styles.headerBtnSmall}`}>
                     Billing
                   </button>
@@ -974,17 +1008,6 @@ export default function Home() {
         )}
 
         <main className={styles.main}>
-          {state === "ready" && !hasUnlimitedGeneration && billing.freeGenerationsUsed === 1 && billing.generationCredits === 0 && (
-            <div className={styles.upgradeBar}>
-              <span>One free generation remains.</span>
-              {isBillingEnabled ? (
-                <button onClick={() => setShowPricing(true)} className={styles.upgradeBarLink}>
-                  See credit packs
-                </button>
-              ) : null}
-            </div>
-          )}
-
           {state === "ready" && (
             !canGenerate ? (
               isBillingEnabled ? (
@@ -1025,12 +1048,6 @@ export default function Home() {
                     }
                   }}
                 />
-                {isBillingEnabled && !hasUnlimitedGeneration ? (
-                  <button type="button" className={styles.pricingTeaser} onClick={() => setShowPricing(true)}>
-                    <span>Need more practice?</span>
-                    <strong>Credit packs from $5.99. No subscription.</strong>
-                  </button>
-                ) : null}
               </>
             )
           )}
@@ -1068,6 +1085,8 @@ export default function Home() {
               onStartTaking={startTakingExam}
               insufficientQuestions={insufficientQuestions}
               examId={currentExamId}
+              saveStatus={saveStatus}
+              onRetrySave={retrySaveExam}
             />
           )}
 
