@@ -1084,7 +1084,6 @@ export default function Home() {
               onExportPDF={() => exportPDF(exam)}
               onStartTaking={startTakingExam}
               insufficientQuestions={insufficientQuestions}
-              examId={currentExamId}
               saveStatus={saveStatus}
               onRetrySave={retrySaveExam}
             />

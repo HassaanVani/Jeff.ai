@@ -2,7 +2,7 @@ import { useState } from "react";
 import styles from "../page.module.css";
 import { GeneratedExam } from "@/lib/gemini/client";
 import MathRenderer from "./MathRenderer";
-import { doc, setDoc } from "firebase/firestore";
+import { addDoc, collection } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 
 interface ExamPreviewProps {
@@ -10,7 +10,6 @@ interface ExamPreviewProps {
   onExportPDF: () => Promise<void> | void;
   onStartTaking: () => void;
   insufficientQuestions?: boolean;
-  examId?: string | null;
   saveStatus?: "saving" | "saved" | "device" | "error" | null;
   onRetrySave?: () => void;
 }
@@ -20,7 +19,6 @@ export default function ExamPreview({
   onExportPDF, 
   onStartTaking, 
   insufficientQuestions,
-  examId,
   saveStatus,
   onRetrySave,
 }: ExamPreviewProps) {
@@ -51,9 +49,7 @@ export default function ExamPreview({
       let link = shareLink;
       if (!link) {
         if (isFirebaseConfigured && db && auth?.currentUser) {
-          const idToUse = examId || `exam-${crypto.randomUUID()}`;
-          const examRef = doc(db, "exams", idToUse);
-          await setDoc(examRef, {
+          const examRef = await addDoc(collection(db, "exams"), {
             exam,
             createdAt: new Date().toISOString(),
             createdBy: auth.currentUser.uid,
@@ -70,7 +66,11 @@ export default function ExamPreview({
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       console.error("Failed to share exam:", err);
-      setOperationError(err instanceof Error ? err.message : "Sharing failed");
+      setOperationError(
+        typeof err === "object" && err !== null && "code" in err && err.code === "permission-denied"
+          ? "We couldn't create a share link. You can export a PDF instead. If this keeps happening, contact support."
+          : err instanceof Error ? err.message : "Sharing failed"
+      );
     } finally {
       setIsSharing(false);
     }
