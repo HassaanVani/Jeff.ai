@@ -429,12 +429,11 @@ export async function exportPDF(exam: GeneratedExam) {
 
     if (!q.options || q.options.length === 0) {
       y += 4;
-      doc.setDrawColor(200);
-      for (let i = 0; i < 4; i++) {
-        checkPageBreak(10);
-        doc.line(margin, y, pageWidth - margin, y);
-        y += 10;
-      }
+      const workBoxHeight = 40;
+      checkPageBreak(workBoxHeight);
+      doc.setDrawColor(180);
+      doc.rect(margin, y, maxWidth, workBoxHeight, "S");
+      y += workBoxHeight;
     }
 
     y += 10;
