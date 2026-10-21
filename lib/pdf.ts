@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import { GeneratedExam } from "./gemini/client";
 import { loadMathJax } from "../app/components/MathRenderer";
 import { parseMathTextSegments } from "./math-formatting";
+import { mathExToPdfUnits, pointsToPdfUnits } from "./pdf-layout";
 
 /**
  * Extract raw text from a base64-encoded PDF.
@@ -201,15 +202,16 @@ function cleanText(text: string): string {
 
 interface MathImage {
   dataUrl: string;
-  widthPt: number;
-  heightPt: number;
-  verticalAlignPt: number;
+  width: number;
+  height: number;
+  verticalAlign: number;
 }
 
 async function convertMathToImage(
   latex: string, 
   isDisplay: boolean, 
-  fontSize: number
+  fontSize: number,
+  scaleFactor: number
 ): Promise<MathImage | null> {
   if (typeof window === "undefined") return null;
   const MathJax = await loadMathJax();
@@ -232,10 +234,11 @@ async function convertMathToImage(
       }
     }
     
-    const exToPt = fontSize * 0.45;
-    const widthPt = svgWidthEx * exToPt;
-    const heightPt = svgHeightEx * exToPt;
-    const verticalAlignPt = verticalAlignEx * exToPt;
+    // MathJax measures the SVG in ex, while jsPDF's font size is in points
+    // and its default page coordinates are in millimeters.
+    const width = mathExToPdfUnits(svgWidthEx, fontSize, scaleFactor);
+    const height = mathExToPdfUnits(svgHeightEx, fontSize, scaleFactor);
+    const verticalAlign = mathExToPdfUnits(verticalAlignEx, fontSize, scaleFactor);
     
     const serializer = new XMLSerializer();
     const svgString = serializer.serializeToString(svg);
@@ -245,15 +248,15 @@ async function convertMathToImage(
     return new Promise<MathImage | null>((resolve) => {
       const img = new Image();
       img.onload = () => {
-        const scale = 3;
+        const scale = 3 * scaleFactor;
         const canvas = document.createElement("canvas");
-        canvas.width = widthPt * scale;
-        canvas.height = heightPt * scale;
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(height * scale);
         
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.scale(scale, scale);
-          ctx.drawImage(img, 0, 0, widthPt, heightPt);
+          ctx.drawImage(img, 0, 0, width, height);
         }
         
         const dataUrl = canvas.toDataURL("image/png");
@@ -261,9 +264,9 @@ async function convertMathToImage(
         
         resolve({
           dataUrl,
-          widthPt,
-          heightPt,
-          verticalAlignPt
+          width,
+          height,
+          verticalAlign
         });
       };
       img.onerror = () => {
@@ -298,7 +301,7 @@ export async function exportPDF(exam: GeneratedExam) {
     fontSize: number, 
     isBold: boolean = false, 
     indent: number = 0,
-    lineSpacing: number = fontSize * 1.2
+    lineSpacing: number = pointsToPdfUnits(fontSize * 1.2, doc.internal.scaleFactor)
   ) => {
     doc.setFontSize(fontSize);
     doc.setFont("helvetica", isBold ? "bold" : "normal");
@@ -309,7 +312,7 @@ export async function exportPDF(exam: GeneratedExam) {
     const resolvedSegments: { text: string; isMath: boolean; isDisplay: boolean; math?: MathImage }[] = [];
     for (const seg of segments) {
       if (seg.isMath) {
-        const mathImg = await convertMathToImage(seg.text, seg.isDisplay, fontSize);
+        const mathImg = await convertMathToImage(seg.text, seg.isDisplay, fontSize, doc.internal.scaleFactor);
         if (mathImg) {
           resolvedSegments.push({ ...seg, math: mathImg });
         } else {
@@ -329,25 +332,25 @@ export async function exportPDF(exam: GeneratedExam) {
         const math = seg.math;
         if (seg.isDisplay) {
           y = cy + lineSpacing;
-          checkPageBreak(math.heightPt + 10);
+          checkPageBreak(math.height + 10);
           
-          const displayX = margin + (maxWidth - math.widthPt) / 2;
-          doc.addImage(math.dataUrl, "PNG", displayX, y, math.widthPt, math.heightPt);
+          const displayX = margin + (maxWidth - math.width) / 2;
+          doc.addImage(math.dataUrl, "PNG", displayX, y, math.width, math.height);
           
-          y += math.heightPt + 6;
+          y += math.height + 6;
           cy = y;
           cx = margin + indent;
         } else {
-          if (cx + math.widthPt > rightMargin) {
+          if (cx + math.width > rightMargin) {
             y = cy + lineSpacing;
-            checkPageBreak(Math.max(fontSize, math.heightPt) + 4);
+            checkPageBreak(Math.max(pointsToPdfUnits(fontSize, doc.internal.scaleFactor), math.height) + 4);
             cy = y;
             cx = margin + indent;
           }
           
-          const imgY = cy - math.heightPt - math.verticalAlignPt;
-          doc.addImage(math.dataUrl, "PNG", cx, imgY, math.widthPt, math.heightPt);
-          cx += math.widthPt + 2;
+          const imgY = cy - math.height - math.verticalAlign;
+          doc.addImage(math.dataUrl, "PNG", cx, imgY, math.width, math.height);
+          cx += math.width + 2;
         }
       } else {
         const words = seg.text.split(/(\s+)/);
@@ -359,7 +362,7 @@ export async function exportPDF(exam: GeneratedExam) {
           
           if (cx + tokenWidth > rightMargin && !token.match(/^\s+$/)) {
             y = cy + lineSpacing;
-            checkPageBreak(fontSize + 4);
+            checkPageBreak(pointsToPdfUnits(fontSize, doc.internal.scaleFactor) + 4);
             cy = y;
             cx = margin + indent;
           }
