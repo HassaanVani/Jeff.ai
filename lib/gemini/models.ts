@@ -1,22 +1,6 @@
 import { ThinkingLevel } from "@google/genai";
 
-export const DEFAULT_MODEL_HIERARCHY = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-] as const;
-
-export function getModelHierarchy(): string[] {
-  const configured = process.env.GEMINI_MODELS?.split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-  return [...new Set(configured?.length ? configured : DEFAULT_MODEL_HIERARCHY)];
-}
-
-// LOW works across the entire hierarchy. In particular, Gemini 3.7 and 3.8
-// reject MINIMAL, which was the former default for analysis and generation.
+// LOW works across the entire hierarchy, including Hydrogen and 3.8 Flash.
 export const DEFAULT_THINKING_LEVEL = ThinkingLevel.LOW;
 
 export class ModelRunner {

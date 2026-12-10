@@ -1,15 +1,16 @@
 import { ThinkingLevel } from "@google/genai";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MODEL_HIERARCHY, DEFAULT_THINKING_LEVEL, getModelHierarchy, ModelRunner } from "./models";
+import { DEFAULT_MODEL_HIERARCHY, getModelHierarchy } from "./config.mjs";
+import { DEFAULT_THINKING_LEVEL, ModelRunner } from "./models";
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Gemini model hierarchy", () => {
-  it("uses the requested five-model free-tier order", () => {
+  it("starts the free-tier hierarchy with Gemini 4 Hydrogen", () => {
     vi.stubEnv("GEMINI_MODELS", "");
     expect(getModelHierarchy()).toEqual([
+      "gemini-4-hydrogen",
       "gemini-3.8-flash",
-      "gemini-3.7-flash",
       "gemini-3.6-flash",
       "gemini-3.5-flash-lite",
       "gemini-3.1-flash-lite",
@@ -35,8 +36,8 @@ describe("Gemini model hierarchy", () => {
     expect(await runner.run(operation)).toBe("gemini-3.6-flash");
     expect(await runner.run(operation)).toBe("gemini-3.6-flash");
     expect(attempts).toEqual([
+      "gemini-4-hydrogen",
       "gemini-3.8-flash",
-      "gemini-3.7-flash",
       "gemini-3.6-flash",
       "gemini-3.6-flash",
     ]);

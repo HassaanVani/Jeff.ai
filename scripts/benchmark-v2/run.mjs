@@ -4,6 +4,7 @@ import path from "node:path";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { jsPDF } from "jspdf";
 import { PDFParse } from "pdf-parse";
+import { getGeminiApiVersion, getGeminiSamplingConfig, getModelHierarchy } from "../../lib/gemini/config.mjs";
 import {
   benchmarkRoot,
   benchmarkVersion,
@@ -19,14 +20,15 @@ const datasetId = args.dataset;
 const candidate = args.candidate;
 const track = args.track || "product-default";
 const repeat = Number(args.repeat || 1);
+const [defaultGeminiModel] = getModelHierarchy();
 const candidateModels = {
-  "generic-gemini": process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
+  "generic-gemini": defaultGeminiModel,
   "llama-3.1-8b-instruct": process.env.BENCHMARK_LLAMA_MODEL || "llama3.1:8b-instruct-q4_K_M",
   "deepseek-r1-distill-llama-8b": process.env.BENCHMARK_DEEPSEEK_MODEL
     || "hf.co/lm-kit/deepseek-r1-distill-llama-8b-gguf:Q4_K_M",
 };
 const supportedCandidates = ["jeff", ...Object.keys(candidateModels)];
-const modelId = args.model || candidateModels[candidate] || process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash";
+const modelId = args.model || candidateModels[candidate] || defaultGeminiModel;
 
 if (!datasetId) throw new Error("--dataset is required");
 if (!candidate || !supportedCandidates.includes(candidate)) {
@@ -221,7 +223,11 @@ async function runGenericGemini(files) {
   const constraintText = Object.keys(constraints).length > 0
     ? `\nKnown exam constraints supplied by the user:\n${JSON.stringify(constraints)}`
     : "";
-  const response = await new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }).models.generateContent({
+  const samplingConfig = getGeminiSamplingConfig(modelId, 0.2);
+  const response = await new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    apiVersion: getGeminiApiVersion(modelId),
+  }).models.generateContent({
     model: modelId,
     contents: [{
       role: "user",
@@ -233,7 +239,7 @@ async function runGenericGemini(files) {
     config: {
       responseMimeType: "application/json",
       responseSchema: examSchema,
-      temperature: 0.2,
+      ...samplingConfig,
       maxOutputTokens: 12000,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
@@ -243,7 +249,7 @@ async function runGenericGemini(files) {
     model: {
       provider: "google",
       id: modelId,
-      settings: { workflow: "one-shot", calls: 1, temperature: 0.2, maxOutputTokens: 12000, thinkingLevel: "low" },
+      settings: { workflow: "one-shot", calls: 1, ...samplingConfig, maxOutputTokens: 12000, thinkingLevel: "low" },
       identityVerified: true,
     },
     usage: response.usageMetadata ?? null,

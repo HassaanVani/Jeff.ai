@@ -16,7 +16,8 @@ import { makeBlueprintHarder, normalizeBlueprint } from "../jeff/blueprint";
 import { resolveDocumentRole } from "../jeff/document-role";
 import { inspectOriginality } from "../jeff/originality";
 import { getGeminiQuotaKind } from "./quota";
-import { DEFAULT_THINKING_LEVEL, getModelHierarchy, ModelRunner } from "./models";
+import { getGeminiApiVersion, getGeminiSamplingConfig, getModelHierarchy } from "./config.mjs";
+import { DEFAULT_THINKING_LEVEL, ModelRunner } from "./models";
 import type {
     DocumentProfile,
     DocumentRole,
@@ -87,7 +88,6 @@ export interface ExamQuestion {
 interface ModelOptions {
     responseSchema: Schema;
     thinkingLevel?: ThinkingLevel;
-    temperature?: number;
     maxOutputTokens?: number;
 }
 
@@ -132,10 +132,10 @@ function normalizeAnalysisResult(analysis: AnalysisResult): AnalysisResult {
     return analysis;
 }
 
-function getClient(): GoogleGenAI {
+function getClient(model: string): GoogleGenAI {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("Gemini API key is not configured");
-    return new GoogleGenAI({ apiKey });
+    return new GoogleGenAI({ apiKey, apiVersion: getGeminiApiVersion(model) });
 }
 
 async function generateStructured(
@@ -146,14 +146,14 @@ async function generateStructured(
     deadlineAt: number
 ): Promise<{ text: string; execution: ModelExecutionMetadata }> {
     const timeout = remainingModelTime(deadlineAt);
-    const response = await getClient().models.generateContent({
+    const response = await getClient(model).models.generateContent({
         model,
         contents: [{ role: "user", parts: [{ text: prompt }, ...fileParts] }],
         config: {
             responseMimeType: "application/json",
             responseSchema: opts.responseSchema,
             thinkingConfig: { thinkingLevel: opts.thinkingLevel ?? DEFAULT_THINKING_LEVEL },
-            temperature: opts.temperature ?? 0.2,
+            ...getGeminiSamplingConfig(model, 0.2),
             maxOutputTokens: opts.maxOutputTokens ?? 12000,
             httpOptions: { timeout },
         },

@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { getGeminiApiVersion, getGeminiSamplingConfig, getModelHierarchy } from "../lib/gemini/config.mjs";
 
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
@@ -36,13 +37,14 @@ const responseSchema = {
 };
 
 const startedAt = new Date().toISOString();
-const response = await new GoogleGenAI({ apiKey }).models.generateContent({
-  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
+const [model] = getModelHierarchy();
+const response = await new GoogleGenAI({ apiKey, apiVersion: getGeminiApiVersion(model) }).models.generateContent({
+  model,
   contents: [{ role: "user", parts: [{ text: `${prompt}\n\n${packet}` }] }],
   config: {
     responseMimeType: "application/json",
     responseSchema,
-    temperature: 0.2,
+    ...getGeminiSamplingConfig(model, 0.2),
     thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     maxOutputTokens: 8000,
   },
@@ -53,7 +55,7 @@ if (!response.text) throw new Error("Gemini returned an empty response");
 const artifact = {
   startedAt,
   completedAt: new Date().toISOString(),
-  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
+  model: response.modelVersion || model,
   usageMetadata: response.usageMetadata ?? null,
   exam: JSON.parse(response.text),
 };

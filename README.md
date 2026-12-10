@@ -18,14 +18,14 @@ Next.js • TypeScript • Gemini • Firebase • Stripe
 
 ## Gemini models
 
-Analysis and exam generation use this ordered fallback hierarchy: `gemini-3.8-flash` →
-`gemini-3.7-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` →
-`gemini-3.1-flash-lite`. Set `GEMINI_MODELS` to an ordered, comma-separated list
-to override it. The same hierarchy applies to draft generation, repair, and
-solution verification; after a model fails, later calls in that request stay on
-the next working model. All calls use `LOW` thinking because 3.7 and 3.8 reject
-`MINIMAL`. Actual free-tier quotas are project-specific and can be checked in
-[Google AI Studio](https://aistudio.google.com/rate-limit).
+Analysis, exam generation, repair, and solution verification use the Gemini
+Developer API `v1` with `LOW` thinking. JEFF starts with `gemini-4-hydrogen` and
+falls back through `gemini-3.8-flash`, `gemini-3.6-flash`,
+`gemini-3.5-flash-lite`, and `gemini-3.1-flash-lite`. Later calls in the same
+request stay on the model that succeeded. Set `GEMINI_MODELS` to an ordered,
+comma-separated list to override the defaults. Gemini 4 Neon and Carbon require
+a paid tier and can be selected explicitly. Check project-specific free-tier
+quotas in [Google AI Studio](https://aistudio.google.com/rate-limit).
 
 ## Billing launch checklist
 

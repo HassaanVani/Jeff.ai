@@ -1,6 +1,7 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { getGeminiApiVersion, getGeminiSamplingConfig, getModelHierarchy } from "../../lib/gemini/config.mjs";
 import { benchmarkRoot, parseArgs, readJson, validateGradeSubmission } from "./lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
@@ -95,15 +96,18 @@ for (const file of referenceFiles) {
   parts.push({ inlineData: { data: (await readFile(path.join(referenceDirectory, file))).toString("base64"), mimeType: "application/pdf" } });
 }
 
-const model = args.model || process.env.GEMINI_GRADER_MODEL || process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash";
+const model = args.model || process.env.GEMINI_GRADER_MODEL || getModelHierarchy()[0];
 const startedAt = new Date().toISOString();
-const response = await new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }).models.generateContent({
+const response = await new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: getGeminiApiVersion(model),
+}).models.generateContent({
   model,
   contents: [{ role: "user", parts }],
   config: {
     responseMimeType: "application/json",
     responseSchema,
-    temperature: 0.1,
+    ...getGeminiSamplingConfig(model, 0.1),
     maxOutputTokens: 8000,
     thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
   },

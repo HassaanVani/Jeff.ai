@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { jsPDF } from "jspdf";
+import { getModelHierarchy } from "../lib/gemini/config.mjs";
 
 const baseUrl = process.env.JEFF_BENCHMARK_URL || "http://127.0.0.1:3000";
 const packet = await readFile(new URL("../benchmarks/source-packet.md", import.meta.url), "utf8");
@@ -58,7 +59,7 @@ const artifact = {
   startedAt,
   completedAt: new Date().toISOString(),
   workflow: "JEFF analyze + generate",
-  model: process.env.GEMINI_MODELS?.split(",")[0]?.trim() || "gemini-3.8-flash",
+  model: generationResponse.modelExecution?.id || getModelHierarchy()[0],
   callCount: 2,
   analysis: cappedAnalysis,
   validation: generationResponse.validation,
