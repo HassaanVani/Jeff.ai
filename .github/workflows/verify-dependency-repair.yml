@@ -1,0 +1,34 @@
+name: Verify dependency repair
+
+on:
+  push:
+    branches:
+      - codex/jeff-ci-dependency-repair
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Resolve patched dependencies
+        run: |
+          npm pkg set 'dependencies.next=^16.4.5' 'devDependencies.eslint-config-next=^16.4.5' 'dependencies.@google/genai=^3.9.0'
+          npm pkg set 'overrides.protobufjs=7.6.6' 'overrides.cross-spawn=^7.1.1' 'overrides.dompurify=^3.4.19' 'overrides.re2js=^2.8.7' 'overrides.websocket-driver=^0.8.3' 'overrides.ws=^8.23.0'
+          npm install --package-lock-only --ignore-scripts --no-audit
+          git diff --check
+          git diff --binary -- package.json package-lock.json | gzip -n | base64 -w 72 | sed 's/^/JEFF_DEPENDENCY_PATCH /'
+      - name: Validate locked install
+        run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Run release gate
+        run: npm run check
