@@ -13,7 +13,10 @@ function grams(value: string, size = 8): string[] {
 }
 
 export function sourceOverlapRate(stem: string, sourceText: string, size = 8): number {
-  const source = new Set(grams(sourceText, size));
+  return overlapRate(stem, new Set(grams(sourceText, size)), size);
+}
+
+function overlapRate(stem: string, source: ReadonlySet<string>, size = 8): number {
   const candidate = grams(stem, size);
   if (candidate.length === 0) return 0;
   return candidate.filter((gram) => source.has(gram)).length / candidate.length;
@@ -21,8 +24,9 @@ export function sourceOverlapRate(stem: string, sourceText: string, size = 8): n
 
 export function inspectOriginality(exam: GeneratedExam, sourceText: string): ExamIssue[] {
   if (!sourceText.trim()) return [];
+  const source = new Set(grams(sourceText));
   return exam.questions.flatMap((question, index) => {
-    const overlap = sourceOverlapRate(question.question, sourceText);
+    const overlap = overlapRate(question.question, source);
     return overlap >= 0.35
       ? [{
           code: "SOURCE_STEM_OVERLAP",

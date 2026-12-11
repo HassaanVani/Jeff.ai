@@ -11,10 +11,10 @@ import {
   validateFiles,
 } from "@/lib/request-validation";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(request: NextRequest) {
-  const modelDeadline = Date.now() + 50_000;
+  const modelDeadline = Date.now() + 100_000;
   try {
     const authUser = await verifyAuthToken(request);
     if (!authUser) {
@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { parts, extractedText } = await processFiles(files, body.fastMode === true);
-    const combinedContext = [body.textContext, extractedText].filter(Boolean).join("\n\n") || undefined;
+    const combinedContext = [body.textContext, body.fastMode === true ? undefined : extractedText]
+      .filter(Boolean).join("\n\n") || undefined;
     let modelExecution: ModelExecutionMetadata | undefined;
     const analysis = await analyzeDocuments(
       parts,

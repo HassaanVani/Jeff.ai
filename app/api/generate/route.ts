@@ -8,7 +8,7 @@ import {
 } from "@/lib/gemini/client";
 import { verifyAuthToken } from "@/lib/auth-verify";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { geminiQuotaResponse, getGeminiQuotaKind } from "@/lib/gemini/quota";
+import { geminiQuotaResponse } from "@/lib/gemini/quota";
 import {
   reserveGeneration,
   rollbackGeneration,
@@ -24,6 +24,7 @@ import {
 } from "@/lib/request-validation";
 
 export const maxDuration = 300;
+const QUICK_ANALYSIS_BUDGET_MS = 35_000;
 
 export async function POST(request: NextRequest) {
   // Reserve time for quota rollback and a JSON response before App Hosting's
@@ -84,15 +85,17 @@ export async function POST(request: NextRequest) {
       try {
         analysis = await analyzeDocuments(
           parts,
-          extractedText || undefined,
+          body.fastMode === true ? undefined : extractedText || undefined,
           guidance,
           undefined,
-          modelDeadline
+          Math.min(modelDeadline, Date.now() + QUICK_ANALYSIS_BUDGET_MS)
         );
       } catch (analysisError) {
-        if (getGeminiQuotaKind(analysisError)) throw analysisError;
+        console.warn("Continuing exam generation without a separate analysis", {
+          errorType: analysisError instanceof Error ? analysisError.name : typeof analysisError,
+        });
         analysis = {
-          topics: [{ topic: "General", percentage: 100, subtopics: [] }],
+          topics: [{ topic: "Course material", percentage: 100, subtopics: [] }],
           styleObservations: ["Match the style of input materials"],
           questionStyle: {
             questionTypes: [{ type: "mixed", frequency: 100 }],

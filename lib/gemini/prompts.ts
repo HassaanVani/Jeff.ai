@@ -42,6 +42,7 @@ Analyze the uploaded packet and construct two artifacts: an observed instructor 
 
 Document handling:
 - Confirm or correct each supplied document role.
+- Use roleSource "student" for a role supplied by the student and "inferred" otherwise.
 - Exams determine format, point structure, difficulty, and historical topic coverage.
 - Solutions determine expected answer depth and reasoning style only.
 - Notes and textbooks determine eligible content.
@@ -57,7 +58,7 @@ Forecasting:
 - Blueprint slots must be numbered 1 through topLevelQuestionCount.
 - Topic percentages must sum to approximately 100.
 
-Keep the legacy topics, style, tendencies, difficulty, and recommendations fields concise for the student-facing analysis view.${buildGuidanceBlock(guidance)}${text}`;
+Keep the legacy topics, style, tendencies, difficulty, and recommendations fields concise for the student-facing analysis view. Use at most 15 entries in any descriptive list, keep descriptions under 300 characters, and use a short difficulty label.${buildGuidanceBlock(guidance)}${text}`;
 }
 
 export function buildGenerationPrompt(
@@ -86,6 +87,8 @@ Rules:
 - Solutions must be complete, independently correct, and consistent with the stem.
 - If a question has lettered subparts, solve every subpart.
 - Use relatedTopics to identify the blueprint topics.
+- If the blueprint says "Course material", identify the specific topics from the uploaded documents.
+- Keep each solution concise while showing all the reasoning necessary to verify the answer.
 - For multiple choice, correctAnswer is the exact option letter. For other types, correctAnswer is empty.
 - Reserve $...$ and $$...$$ for equations. Write currency as USD 50 or \\$50.
 - Put every TeX expression inside math delimiters, including single symbols and vectors. Never emit bare commands such as \\mathbf{a}, \\theta, or \\langle.
@@ -116,7 +119,7 @@ STRUCTURAL OR ORIGINALITY ISSUES:
 ${JSON.stringify(issues, null, 2)}
 
 SOLUTION VERIFICATION DISPUTES:
-${JSON.stringify(verification.filter((item) => item.status === "disputed"), null, 2)}
+${JSON.stringify(verification.filter((item) => item.status !== "verified"), null, 2)}
 
 Every replacement must preserve its blueprint slot and provide a complete correct solution. A source-overlap issue requires a genuinely new scenario and reasoning path.
 Put every TeX expression inside math delimiters. Never emit bare TeX commands.
@@ -137,6 +140,7 @@ export function buildVerificationPrompt(exam: GeneratedExam, questionNumbers?: n
 For each question, solve it independently before comparing with the proposed solution. Check every subpart, arithmetic step, logical implication, unit, accounting treatment, and unsupported claim. Do not accept persuasive prose in place of a valid derivation.
 
 Return verified only when the proposed solution is materially correct and complete. Return unverifiable when the stem lacks enough information for any reliable answer.
+Return exactly one result per question. Keep the independent answer and any issue descriptions concise.
 
 QUESTIONS:
 ${JSON.stringify(candidates, null, 2)}`;

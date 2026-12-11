@@ -14,8 +14,12 @@ export async function extractTextFromPDF(base64Data: string): Promise<string> {
     const buffer = Buffer.from(base64Data, "base64");
     const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: buffer });
-    const result = await parser.getText();
-    return result.text?.trim() || "";
+    try {
+      const result = await parser.getText();
+      return result.text?.trim() || "";
+    } finally {
+      await parser.destroy();
+    }
   } catch (err) {
     console.warn("PDF text extraction failed, falling back to multimodal:", err);
     return "";
@@ -457,7 +461,8 @@ export async function exportPDF(exam: GeneratedExam) {
 
     doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
-    doc.text(`${q.number}.`, margin, y);
+    const unverified = exam.unverifiedQuestionNumbers?.includes(q.number);
+    doc.text(`${q.number}.${unverified ? " Independent solution check incomplete" : ""}`, margin, y);
     y += 5;
 
     await renderParagraph(q.solution, 10, false, 0);

@@ -171,7 +171,7 @@ function parseBlueprint(value: unknown): ExamBlueprint | undefined {
       throw new RequestValidationError(`analysis.blueprint.slots[${index}].difficulty is invalid`);
     }
     for (const [key, max] of [["points", 1_000], ["estimatedMinutes", 1_440], ["subpartCount", 20]] as const) {
-      if (!Number.isInteger(slot[key]) || (slot[key] as number) < (key === "subpartCount" ? 0 : 1) || (slot[key] as number) > max) {
+      if (!Number.isInteger(slot[key]) || (slot[key] as number) < (key === "points" ? 1 : 0) || (slot[key] as number) > max) {
         throw new RequestValidationError(`analysis.blueprint.slots[${index}].${key} is invalid`);
       }
     }

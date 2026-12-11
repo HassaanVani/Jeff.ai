@@ -79,6 +79,11 @@ export default function ExamPreview({
   return (
     <section className={styles.examSection}>
       {operationError && <div className={styles.warningBar}>{operationError}</div>}
+      {Boolean(exam.unverifiedQuestionNumbers?.length) && (
+        <div className={styles.warningBar} role="status">
+          Independent solution checking was incomplete for questions {exam.unverifiedQuestionNumbers?.join(", ")}.
+        </div>
+      )}
       {saveStatus === "error" && onRetrySave && (
         <div className={styles.warningBar} role="alert">
           <span>This exam could not be saved. Keep this page open or export a PDF.</span>

@@ -87,7 +87,8 @@ export function validateExam(exam: GeneratedExam, expected: number | ExamBluepri
         if (slot) {
             if (question.points !== slot.points) structuredIssues.push(issue("SLOT_POINTS", `${path}.points`, `Question ${question.number} has ${question.points} points; blueprint requires ${slot.points}`));
             if (question.type !== slot.questionType) structuredIssues.push(issue("SLOT_TYPE", `${path}.type`, `Question ${question.number} type ${question.type} does not match ${slot.questionType}`));
-            if (!slot.topics.some((topic) => question.relatedTopics.some((related) => related.toLowerCase().includes(topic.toLowerCase()) || topic.toLowerCase().includes(related.toLowerCase())))) {
+            const relatedTopics = question.relatedTopics.filter((related) => related.trim());
+            if (!relatedTopics.length || !slot.topics.some((topic) => topic === "Course material" || relatedTopics.some((related) => related.toLowerCase().includes(topic.toLowerCase()) || topic.toLowerCase().includes(related.toLowerCase())))) {
                 structuredIssues.push(issue("SLOT_TOPIC", `${path}.relatedTopics`, `Question ${question.number} does not identify its blueprint topic`));
             }
         }

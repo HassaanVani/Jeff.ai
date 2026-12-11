@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel, type Part, type Schema } from "@google/genai";
+import { GoogleGenAI, type Part, type Schema } from "@google/genai";
 import { extractTextFromPDF } from "../pdf";
 import {
     buildAnalysisPrompt,
@@ -12,12 +12,12 @@ import {
 } from "./prompts";
 import { validateAnalysis, validateExam } from "./validation";
 import { clampQuestionCount, type ExamGuidance } from "../exam-guidance";
+import { validateAnalysis as validateAnalysisRequest } from "../request-validation";
 import { makeBlueprintHarder, normalizeBlueprint } from "../jeff/blueprint";
 import { resolveDocumentRole } from "../jeff/document-role";
 import { inspectOriginality } from "../jeff/originality";
-import { getGeminiQuotaKind } from "./quota";
 import { getGeminiApiVersion, getGeminiSamplingConfig, getModelHierarchy } from "./config.mjs";
-import { DEFAULT_THINKING_LEVEL, ModelRunner } from "./models";
+import { DEFAULT_THINKING_LEVEL, ModelDeadlineError, ModelRunner } from "./models";
 import type {
     DocumentProfile,
     DocumentRole,
@@ -67,6 +67,7 @@ export interface GeneratedExam {
     timeLimit: string;
     formatNotes?: string;
     questions: ExamQuestion[];
+    unverifiedQuestionNumbers?: number[];
 }
 
 export interface ExamQuestion {
@@ -87,8 +88,8 @@ export interface ExamQuestion {
 
 interface ModelOptions {
     responseSchema: Schema;
-    thinkingLevel?: ThinkingLevel;
     maxOutputTokens?: number;
+    timeoutMs?: number;
 }
 
 const MODEL_ATTEMPT_TIMEOUT_MS = 45_000;
@@ -98,12 +99,12 @@ function modelDeadline(deadlineAt?: number): number {
     return deadlineAt ?? Date.now() + DEFAULT_MODEL_BUDGET_MS;
 }
 
-function remainingModelTime(deadlineAt: number): number {
+function remainingModelTime(deadlineAt: number, timeoutMs: number): number {
     const remaining = deadlineAt - Date.now();
     if (remaining < 2_000) {
-        throw new Error("AI generation timed out before a model completed. Please try again.");
+        throw new ModelDeadlineError();
     }
-    return Math.min(MODEL_ATTEMPT_TIMEOUT_MS, remaining);
+    return Math.min(timeoutMs, remaining);
 }
 
 export interface ModelExecutionMetadata {
@@ -129,7 +130,7 @@ function normalizeAnalysisResult(analysis: AnalysisResult): AnalysisResult {
     if (!validation.valid) {
         throw new Error(`Analysis contract rejected the response: ${validation.issues.join("; ")}`);
     }
-    return analysis;
+    return { ...validateAnalysisRequest(analysis), forecast: analysis.forecast };
 }
 
 function getClient(model: string): GoogleGenAI {
@@ -145,19 +146,23 @@ async function generateStructured(
     opts: ModelOptions,
     deadlineAt: number
 ): Promise<{ text: string; execution: ModelExecutionMetadata }> {
-    const timeout = remainingModelTime(deadlineAt);
+    const timeout = remainingModelTime(deadlineAt, opts.timeoutMs ?? MODEL_ATTEMPT_TIMEOUT_MS);
     const response = await getClient(model).models.generateContent({
         model,
         contents: [{ role: "user", parts: [{ text: prompt }, ...fileParts] }],
         config: {
             responseMimeType: "application/json",
             responseSchema: opts.responseSchema,
-            thinkingConfig: { thinkingLevel: opts.thinkingLevel ?? DEFAULT_THINKING_LEVEL },
+            thinkingConfig: { thinkingLevel: DEFAULT_THINKING_LEVEL },
             ...getGeminiSamplingConfig(model, 0.2),
             maxOutputTokens: opts.maxOutputTokens ?? 12000,
-            httpOptions: { timeout },
+            httpOptions: { timeout, retryOptions: { attempts: 1 } },
         },
     });
+    const finishReason = response.candidates?.[0]?.finishReason;
+    if (finishReason && finishReason !== "STOP") {
+        throw new Error(`Gemini stopped before completing structured output (${finishReason})`);
+    }
     if (!response.text) throw new Error("Gemini returned an empty response");
     return {
         text: response.text,
@@ -167,55 +172,6 @@ async function generateStructured(
             usage: response.usageMetadata ?? null,
         },
     };
-}
-
-// ---------------------------------------------------------------------------
-//  Retry with exponential backoff + jitter
-// ---------------------------------------------------------------------------
-
-// Falling through the ordered model hierarchy is the primary retry strategy.
-// Keep only one same-model retry so high-demand models cannot consume the
-// entire App Hosting request window before a lower-capacity fallback is tried.
-const MAX_RETRIES = 1;
-const BASE_DELAY_MS = 1000;
-
-function isRetryableError(error: unknown): boolean {
-    if (error instanceof Error) {
-        const msg = error.message.toLowerCase();
-        if (msg.includes("limit: 0") || getGeminiQuotaKind(error) === "daily") return false;
-        return (
-            msg.includes("503") ||
-            msg.includes("429") ||
-            msg.includes("500") ||
-            msg.includes("overloaded") ||
-            msg.includes("resource exhausted") ||
-            msg.includes("rate limit")
-        );
-    }
-    return false;
-}
-
-async function withRetry<T>(fn: () => Promise<T>, deadlineAt: number): Promise<T> {
-    let lastError: unknown;
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        try {
-            return await fn();
-        } catch (error) {
-            lastError = error;
-            if (attempt < MAX_RETRIES && isRetryableError(error)) {
-                const delay = BASE_DELAY_MS * Math.pow(2, attempt) + Math.random() * 500;
-                if (Date.now() + delay + 2_000 >= deadlineAt) throw error;
-                console.warn(
-                    `Retryable error (attempt ${attempt + 1}/${MAX_RETRIES + 1}), retrying in ${Math.round(delay)}ms:`,
-                    error instanceof Error ? error.message : String(error)
-                );
-                await new Promise((resolve) => setTimeout(resolve, delay));
-            } else {
-                throw error;
-            }
-        }
-    }
-    throw lastError;
 }
 
 // ---------------------------------------------------------------------------
@@ -295,10 +251,7 @@ export async function analyzeDocuments(
 
     const runner = new ModelRunner(getModelHierarchy());
     return runner.run(async (model) => {
-        const result = await withRetry(
-            () => generateStructured(model, prompt, fileParts, modelOpts, deadline),
-            deadline
-        );
+        const result = await generateStructured(model, prompt, fileParts, modelOpts, deadline);
         const analysis = normalizeAnalysisResult(JSON.parse(result.text) as AnalysisResult);
         onModelExecution?.(result.execution);
         return analysis;
@@ -337,166 +290,202 @@ export async function generateExam(
         ? makeBlueprintHarder(predictedBlueprint)
         : predictedBlueprint;
     const prompt = buildGenerationPrompt(analysis, blueprint, options, guidance);
-    const modelOpts: ModelOptions = { responseSchema: EXAM_SCHEMA, maxOutputTokens: 12000 };
     const deadline = modelDeadline(deadlineAt);
     const runner = new ModelRunner(getModelHierarchy());
     let modelCalls = 0;
     const modelIds = new Set<string>();
 
-    const execute = (requestPrompt: string, opts: ModelOptions, attachments: Part[] = fileParts) =>
-        runner.run(async (model) => {
-            modelCalls += 1;
-            modelIds.add(model);
-            const result = await withRetry(
-                () => generateStructured(model, requestPrompt, attachments, opts, deadline),
-                deadline
-            );
-            onModelExecution?.(result.execution);
-            return result;
-        });
+    const execute = async <T>(
+        model: string,
+        requestPrompt: string,
+        opts: ModelOptions,
+        attachments: Part[]
+    ): Promise<T> => {
+        modelCalls += 1;
+        modelIds.add(model);
+        const result = await generateStructured(model, requestPrompt, attachments, opts, deadline);
+        const value: T = JSON.parse(result.text);
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+            throw new Error("Gemini returned an invalid structured response");
+        }
+        onModelExecution?.(result.execution);
+        return value;
+    };
 
     type RepairResponse = {
         metadata: Pick<GeneratedExam, "title" | "instructions" | "totalPoints" | "timeLimit">;
-        questionReplacements: GeneratedExam["questions"];
+        questionReplacements: ExamQuestion[];
     };
 
-    const applyRepair = (exam: GeneratedExam, repair: RepairResponse): GeneratedExam => {
-        const replacements = new Map(repair.questionReplacements.map((question) => [question.number, question]));
-        const existing = new Map(exam.questions.map((question) => [question.number, question]));
+    const normalizeDraft = (exam: GeneratedExam): GeneratedExam => {
+        if (!Array.isArray(exam.questions)) throw new Error("Gemini returned no question list");
+        const byNumber = new Map(exam.questions.map((question) => [question.number, question]));
+        const hasEverySlot = blueprint.slots.every((slot) => byNumber.has(slot.number));
+        const complete = exam.questions.length === requestedCount;
+        const questions = complete && hasEverySlot
+            ? [...exam.questions].sort((first, second) => first.number - second.number)
+            : exam.questions;
+
         return {
             ...exam,
-            ...repair.metadata,
-            questions: blueprint.slots.map((slot) => {
-                const question = replacements.get(slot.number) ?? existing.get(slot.number);
-                if (!question) {
-                    throw new Error(`Repair omitted missing question ${slot.number}`);
-                }
-                return question;
+            totalPoints: blueprint.totalPoints,
+            timeLimit: `${blueprint.timeLimitMinutes} minutes`,
+            questions: questions.map((question, index) => {
+                const number = complete ? index + 1 : question.number;
+                const slot = blueprint.slots[number - 1];
+                const correctAnswer = question.type === "multiple-choice"
+                    ? question.correctAnswer?.trim().toUpperCase() ?? ""
+                    : "";
+                return {
+                    ...question,
+                    number,
+                    points: slot?.points ?? question.points,
+                    correctAnswer,
+                };
             }),
         };
     };
 
     const repairExam = async (
+        model: string,
         exam: GeneratedExam,
         issues: ExamIssue[],
-        verification: SolutionVerification[] = []
+        disputes: SolutionVerification[] = []
     ): Promise<GeneratedExam> => {
-        const result = await execute(buildRepairPrompt(exam, blueprint, issues, verification), {
-            responseSchema: REPAIR_SCHEMA,
-            thinkingLevel: ThinkingLevel.LOW,
-            maxOutputTokens: 12000,
-        }, []);
-        return applyRepair(exam, JSON.parse(result.text) as RepairResponse);
-    };
-
-    const verify = async (exam: GeneratedExam): Promise<SolutionVerification[]> => {
-        if (options?.verifySolutions === false) return [];
-        const expectedNumbers = exam.questions
-            .filter((question) => question.type !== "multiple-choice")
-            .map((question) => question.number);
-        if (expectedNumbers.length === 0) return [];
-        const byNumber = new Map<number, SolutionVerification>();
-        const verifyNumbers = async (numbers: number[]) => {
-            const result = await execute(buildVerificationPrompt(exam, numbers), {
-                responseSchema: VERIFICATION_SCHEMA,
-                thinkingLevel: ThinkingLevel.LOW,
-                maxOutputTokens: 6000,
-            }, []);
-            const parsed = JSON.parse(result.text) as { results: SolutionVerification[] };
-            for (const entry of parsed.results ?? []) {
-                if (numbers.includes(entry.questionNumber)) byNumber.set(entry.questionNumber, entry);
-            }
-        };
-        for (let index = 0; index < expectedNumbers.length; index += 4) {
-            await verifyNumbers(expectedNumbers.slice(index, index + 4));
+        const repair = await execute<RepairResponse>(
+            model,
+            buildRepairPrompt(exam, blueprint, issues, disputes),
+            { responseSchema: REPAIR_SCHEMA, timeoutMs: 55_000 },
+            []
+        );
+        if (!Array.isArray(repair.questionReplacements) || !repair.metadata) {
+            throw new Error("Gemini returned an incomplete exam repair");
         }
-        const missing = expectedNumbers.filter((questionNumber) => !byNumber.has(questionNumber));
-        if (missing.length > 0) await verifyNumbers(missing);
-        return expectedNumbers.map((questionNumber) => {
-            const entry = byNumber.get(questionNumber);
-            if (entry && ["verified", "disputed", "unverifiable"].includes(entry.status)) return entry;
-            return {
-                questionNumber,
-                status: "disputed",
-                independentAnswer: "",
-                issues: [{ type: "unsupported-claim", description: "The verifier omitted this question." }],
-            };
+        const targets = new Set(disputes.map((item) => item.questionNumber));
+        const replacements = new Map(repair.questionReplacements
+            .filter((question) => targets.size === 0 || targets.has(question.number))
+            .map((question) => [question.number, question]));
+        if ([...targets].some((number) => !replacements.has(number))) {
+            throw new Error("Gemini omitted a question with a reported solution dispute");
+        }
+        const existing = new Map(exam.questions.map((question) => [question.number, question]));
+        return normalizeDraft({
+            ...exam,
+            ...repair.metadata,
+            questions: blueprint.slots.map((slot) => {
+                const question = replacements.get(slot.number) ?? existing.get(slot.number);
+                if (!question) throw new Error(`Repair omitted missing question ${slot.number}`);
+                return question;
+            }),
         });
     };
 
-    const runPipeline = async (): Promise<{
-        exam: GeneratedExam;
-        validation: ReturnType<typeof validateExam>;
-        trace: GenerationTrace;
-    }> => {
-        const initial = await execute(prompt, modelOpts);
-        let exam = JSON.parse(initial.text) as GeneratedExam;
-        let validation = validateExam(exam, blueprint);
-        let originalityWarnings = inspectOriginality(exam, sourceText);
-        let repairAttempts = 0;
-        const encounteredValidationIssues: ExamIssue[] = [];
-        const encounteredOriginalityWarnings: ExamIssue[] = [];
-
-        const initialIssues = [...validation.structuredIssues, ...originalityWarnings];
-        encounteredValidationIssues.push(...validation.structuredIssues);
-        encounteredOriginalityWarnings.push(...originalityWarnings);
-        if (initialIssues.length > 0) {
-            exam = await repairExam(exam, initialIssues);
-            repairAttempts += 1;
-            validation = validateExam(exam, blueprint);
-            originalityWarnings = inspectOriginality(exam, sourceText);
-            encounteredValidationIssues.push(...validation.structuredIssues);
-            encounteredOriginalityWarnings.push(...originalityWarnings);
+    const verify = async (model: string, exam: GeneratedExam, numbers: number[]) => {
+        if (numbers.length === 0) return [];
+        try {
+            const response = await execute<{ results: SolutionVerification[] }>(
+                model,
+                buildVerificationPrompt(exam, numbers),
+                { responseSchema: VERIFICATION_SCHEMA, maxOutputTokens: 8_000, timeoutMs: 30_000 },
+                []
+            );
+            if (!Array.isArray(response.results)) throw new Error("Gemini omitted verification results");
+            const results = new Map<number, SolutionVerification>();
+            for (const result of response.results) {
+                if (!result || !numbers.includes(result.questionNumber) ||
+                    !["verified", "disputed", "unverifiable"].includes(result.status) ||
+                    !Array.isArray(result.issues)) continue;
+                // A duplicate approval must never overwrite a reported problem.
+                if (result.status !== "verified" || !results.has(result.questionNumber)) {
+                    results.set(result.questionNumber, result);
+                }
+            }
+            return [...results.values()];
+        } catch (error) {
+            if (options?.verifySolutions === true) throw error;
+            console.warn("Independent exam verification unavailable", {
+                model,
+                errorType: error instanceof Error ? error.name : typeof error,
+            });
+            return [];
         }
+    };
 
-        let verification = await verify(exam);
+    return runner.run(async (model) => {
+        let exam = normalizeDraft(await execute<GeneratedExam>(
+            model, prompt, {
+                responseSchema: EXAM_SCHEMA,
+                maxOutputTokens: Math.max(12_000, requestedCount * 1_100),
+                timeoutMs: 75_000,
+            }, fileParts
+        ));
+        const validationIssues: ExamIssue[] = [];
+        const originalityWarnings: ExamIssue[] = [];
+        const inspect = (draft: GeneratedExam) => {
+            const validation = validateExam(draft, blueprint);
+            const originality = inspectOriginality(draft, sourceText);
+            validationIssues.push(...validation.structuredIssues);
+            originalityWarnings.push(...originality);
+            return { validation, issues: [...validation.structuredIssues, ...originality] };
+        };
+        const requireValid = (issues: ExamIssue[]) => {
+            if (issues.length) {
+                throw new Error(`Exam compiler rejected the draft: ${issues.map((entry) => entry.code).join(", ")}`);
+            }
+        };
+
+        let review = inspect(exam);
+        let repairAttempts = 0;
+        if (review.issues.length > 0) {
+            exam = await repairExam(model, exam, review.issues);
+            repairAttempts += 1;
+            review = inspect(exam);
+        }
+        requireValid(review.issues);
+
+        const expected = options?.verifySolutions === false ? [] : exam.questions
+            .filter((question) => question.type !== "multiple-choice")
+            .map((question) => question.number);
+        let verification = await verify(model, exam, expected);
         const disputes = verification.filter((item) => item.status !== "verified");
         if (disputes.length > 0) {
-            exam = await repairExam(exam, [], disputes);
+            exam = await repairExam(model, exam, [], disputes);
             repairAttempts += 1;
-            validation = validateExam(exam, blueprint);
-            originalityWarnings = inspectOriginality(exam, sourceText);
-            encounteredValidationIssues.push(...validation.structuredIssues);
-            encounteredOriginalityWarnings.push(...originalityWarnings);
-            verification = await verify(exam);
+            review = inspect(exam);
+            requireValid(review.issues);
+
+            const affected = disputes.map((item) => item.questionNumber);
+            const rechecked = await verify(model, exam, affected);
+            if (!affected.every((number) => rechecked.some(
+                (item) => item.questionNumber === number && item.status === "verified"
+            ))) {
+                throw new Error("Exam compiler could not resolve reported solution disputes");
+            }
+            verification = [...verification.filter((item) => item.status === "verified"), ...rechecked];
         }
 
-        const finalErrors = [...validation.structuredIssues, ...originalityWarnings];
-        const remainingDisputes = verification.filter((item) => item.status !== "verified");
-        if (finalErrors.length > 0 || remainingDisputes.length > 0) {
-            throw new Error(`Exam compiler rejected the draft: ${[
-                ...finalErrors.map((entry) => entry.message),
-                ...remainingDisputes.flatMap((entry) => entry.issues.map((item) => `Question ${entry.questionNumber}: ${item.description}`)),
-            ].join("; ")}`);
+        const unverified = expected.filter((number) => !verification.some((item) => item.questionNumber === number));
+        if (unverified.length && options?.verifySolutions === true) {
+            throw new Error("Independent solution verification was incomplete");
         }
-
+        // This metadata is set by the pipeline rather than taken from model output.
+        const finalExam = { ...exam };
+        delete finalExam.unverifiedQuestionNumbers;
+        if (unverified.length) finalExam.unverifiedQuestionNumbers = unverified;
         return {
-            exam,
-            validation,
+            exam: finalExam,
+            validation: review.validation,
+            blueprint,
             trace: {
-                pipelineVersion: 2,
+                pipelineVersion: 2 as const,
                 repaired: repairAttempts > 0,
                 repairAttempts,
-                validationIssues: encounteredValidationIssues,
+                validationIssues,
                 verification,
-                originalityWarnings: encounteredOriginalityWarnings,
+                originalityWarnings,
                 modelCalls,
                 modelIds: [...modelIds],
             },
         };
-    };
-
-    let lastError: unknown;
-    while (runner.hasModel) {
-        try {
-            const result = await runPipeline();
-            return { ...result, blueprint };
-        } catch (error) {
-            lastError = error;
-            // An API failure already advanced the runner. A malformed or
-            // rejected draft has not, so move to the next model here.
-            if (runner.hasModel) runner.advance();
-        }
-    }
-    throw lastError;
+    });
 }
